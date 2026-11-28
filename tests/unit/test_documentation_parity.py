@@ -685,6 +685,7 @@ _PORTAL_PAGES = (
     "docs/getting-started/installation.md",
     "docs/getting-started/quickstart.md",
     "docs/cli/reference.md",
+    "docs/ci/github-actions.md",
     "docs/rules/catalog.md",
     "docs/guards/sql-security-guard.md",
     "docs/mcp/server-and-ides.md",
@@ -841,3 +842,45 @@ def test_readme_documents_action_and_precommit_hooks() -> None:
     assert "id: verity-scan" in text
     assert "verity-scan-configs" in text
     assert "verity-scan-uvx" in text
+
+
+def test_portal_github_action_doc_matches_action_yml_and_precommit_hooks() -> None:
+    """docs/ci/github-actions.md must mirror action.yml and .pre-commit-hooks.yaml."""
+    import yaml
+
+    action_path = REPO_ROOT / "action.yml"
+    hooks_path = REPO_ROOT / ".pre-commit-hooks.yaml"
+    doc_path = REPO_ROOT / "docs" / "ci" / "github-actions.md"
+    assert action_path.is_file(), "action.yml must exist"
+    assert hooks_path.is_file(), ".pre-commit-hooks.yaml must exist"
+    assert doc_path.is_file(), "docs/ci/github-actions.md must exist"
+
+    action = yaml.safe_load(action_path.read_text(encoding="utf-8"))
+    hooks = yaml.safe_load(hooks_path.read_text(encoding="utf-8"))
+    text = doc_path.read_text(encoding="utf-8")
+
+    assert not _STALE_PACKAGE_RE.search(text), (
+        "docs/ci/github-actions.md references the retired 'verity-core' package"
+    )
+    assert "JMartynov/verity-scan-action@v1" in text
+
+    for input_name in action["inputs"]:
+        assert f"`{input_name}`" in text, (
+            f"docs/ci/github-actions.md must document action input {input_name!r}"
+        )
+    for output_name in action["outputs"]:
+        assert f"`{output_name}`" in text, (
+            f"docs/ci/github-actions.md must document action output {output_name!r}"
+        )
+
+    assert isinstance(hooks, list) and hooks
+    for hook in hooks:
+        hook_id = hook["id"]
+        assert f"`{hook_id}`" in text, (
+            f"docs/ci/github-actions.md must document pre-commit hook {hook_id!r}"
+        )
+
+    for recipe in ("diff-pr", "extra-packages", "upload-sarif"):
+        assert recipe in text, (
+            f"docs/ci/github-actions.md must document the {recipe!r} recipe"
+        )
