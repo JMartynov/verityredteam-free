@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verity Control Center</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+<h1>Verity Control Center</h1>
+<nav aria-label="Views">
+<button data-tab="findings" type="button">Findings</button>
+<button data-tab="scan-studio" type="button">Scan Studio</button>
+<button data-tab="guards" type="button">Guards</button>
+<button data-tab="intel" type="button">Intel</button>
+<button data-tab="sbom" type="button">SBOM</button>
+<button data-tab="stream" type="button">Stream</button>
+</nav>
+<button type="button" popovertarget="help-popover">Help</button>
+<div id="help-popover" popover>Verity viewer help.</div>
+<p id="status" role="status"></p>
+</header>
+<main>
+<section id="findings" data-tab-panel="findings"></section>
+<section id="scan-studio" data-tab-panel="scan-studio"></section>
+<section id="guards" data-tab-panel="guards"></section>
+<section id="intel" data-tab-panel="intel"></section>
+<section id="sbom" data-tab-panel="sbom"></section>
+<section id="stream" data-tab-panel="stream"></section>
+</main>
+<details hidden="until-found" id="glossary">
+<summary>Glossary</summary>
+<p>Verity viewer glossary.</p>
+</details>
+<dialog id="detail-dialog"><p>Details</p></dialog>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

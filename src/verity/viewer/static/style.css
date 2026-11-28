@@ -1,0 +1,43 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0f1116);
+  --fg: light-dark(#1a1a1a, #e6e6e6);
+  --accent: light-dark(#0050b3, #4ea1ff);
+  --muted: light-dark(#5a5a5a, #9aa3ad);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, sans-serif;
+}
+
+header {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--muted);
+}
+
+nav button {
+  margin: 0 0.25rem 0 0;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+[popover] {
+  border: 1px solid var(--accent);
+  padding: 1rem;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}

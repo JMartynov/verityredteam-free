@@ -45,6 +45,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "verity.data" = ["*.json.gz"]
+"verity.viewer" = ["static/*", "static/**/*"]
 
 [tool.pytest.ini_options]
 addopts = "-q --strict-markers"

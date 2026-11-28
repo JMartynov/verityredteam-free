@@ -1172,6 +1172,25 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     else:
         _emit(_render_scan(report, args.format), args.output)
 
+    if getattr(args, "view", False):
+        try:
+            from datetime import UTC, datetime
+
+            from verity.viewer.server import run_viewer
+
+            reports_dir = Path.cwd() / ".verity" / "reports"
+            reports_dir.mkdir(parents=True, exist_ok=True)
+            ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+            report_path = reports_dir / f"verity_scan_{ts}.json"
+            report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+            run_viewer(
+                port=8766,
+                artifact_paths=[report_path, Path.cwd()],
+                workspace_root=Path.cwd(),
+            )
+        except Exception as exc:  # pragma: no cover - defensive
+            print(f"Viewer failed: {exc}", file=sys.stderr)
+
     if (
         getattr(args, "fail_on_drift", False)
         and report.get("inventory_drift", {}).get("has_drift")
@@ -1571,6 +1590,27 @@ def _cmd_test(args: argparse.Namespace) -> int:
 
     _emit(_render_test(results, args.format), args.output)
 
+    if getattr(args, "view", False):
+        try:
+            from datetime import UTC, datetime
+
+            from verity.viewer.server import run_viewer
+
+            reports_dir = Path.cwd() / ".verity" / "reports"
+            reports_dir.mkdir(parents=True, exist_ok=True)
+            ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+            report_path = reports_dir / f"verity_test_{ts}.json"
+            report_path.write_text(
+                json.dumps({"results": results}, indent=2), encoding="utf-8"
+            )
+            run_viewer(
+                port=8766,
+                artifact_paths=[report_path, Path.cwd()],
+                workspace_root=Path.cwd(),
+            )
+        except Exception as exc:  # pragma: no cover - defensive
+            print(f"Viewer failed: {exc}", file=sys.stderr)
+
     if rc_override:
         return rc_override
     if any(str(r.get("status", "")).upper() == "FAIL" for r in results):
@@ -1583,6 +1623,35 @@ def _cmd_serve(args: argparse.Namespace) -> int:
 
     run_server(host=args.host, port=args.port, transport=args.transport)
     return 0
+
+
+def _cmd_view(args: argparse.Namespace) -> int:
+    """Launch the loopback control center."""
+    from verity.viewer.server import run_viewer, validate_loopback_host
+
+    try:
+        validate_loopback_host(args.host)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+
+    paths = [Path(p) for p in (getattr(args, "paths", None) or [])] or None
+    workspace_root = Path.cwd()
+    if paths:
+        first = paths[0]
+        workspace_root = first if first.is_dir() else first.parent
+
+    return run_viewer(
+        host=args.host,
+        port=args.port,
+        strict_port=args.strict_port,
+        strict_auth=args.strict_auth,
+        read_only=args.read_only,
+        watch=args.watch,
+        no_open=args.no_open,
+        artifact_paths=paths,
+        workspace_root=workspace_root,
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1761,6 +1830,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Return exit code 2 when inventory drift is detected.",
     )
+    scan.add_argument(
+        "--view",
+        action="store_true",
+        help="Open the loopback control center after scanning.",
+    )
     scan.set_defaults(func=_cmd_scan)
 
     test = subparsers.add_parser("test", help="Run defensive probes and checks.")
@@ -1800,6 +1874,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Compare the MCP target's canonical tool hashes against this JSON baseline.",
     )
+    test.add_argument(
+        "--view",
+        action="store_true",
+        help="Open the loopback control center after testing.",
+    )
     test.set_defaults(func=_cmd_test)
 
     serve = subparsers.add_parser("serve", help="Serve the Verity MCP server.")
@@ -1812,6 +1891,50 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--host", default="127.0.0.1", help="Bind host for network transports.")
     serve.add_argument("--port", type=int, default=8765, help="Bind port for network transports.")
     serve.set_defaults(func=_cmd_serve)
+
+    view = subparsers.add_parser(
+        "view", help="Launch the loopback control center."
+    )
+    view.add_argument(
+        "paths",
+        nargs="*",
+        default=None,
+        help="Artifact files or directories to index.",
+    )
+    view.add_argument(
+        "--host", default="127.0.0.1", help="Loopback host to bind."
+    )
+    view.add_argument("--port", type=int, default=8766, help="Bind port.")
+    view.add_argument(
+        "--strict-port",
+        action="store_true",
+        help="Fail if the requested port is busy.",
+    )
+    view.add_argument(
+        "--watch",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Poll the workspace for new artifacts.",
+    )
+    view.add_argument(
+        "--read-only",
+        action="store_true",
+        help="Reject mutating viewer actions.",
+    )
+    view.add_argument(
+        "--strict-auth",
+        action="store_true",
+        help="Require the session token on all API routes.",
+    )
+    view.add_argument(
+        "--no-open", action="store_true", help="Do not open a browser."
+    )
+    view.add_argument(
+        "--allow-live-scan",
+        action="store_true",
+        help="Permit actions to trigger live MCP probes.",
+    )
+    view.set_defaults(func=_cmd_view)
 
     return parser
 
