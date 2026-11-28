@@ -1087,3 +1087,38 @@ def test_test_action_workflow_contract() -> None:
     assert "version: local" in raw or "version: 'local'" in raw or 'version: "local"' in raw
     assert "GITHUB_STEP_SUMMARY" in raw
     assert "git status --porcelain" in raw
+
+
+def test_sync_scan_action_workflow_contract() -> None:
+    """Verify .github/workflows/sync-scan-action.yml triggers, pins, action.yml check, and token preflight."""
+    sync_path = WORKFLOWS_DIR / "sync-scan-action.yml"
+    assert sync_path.is_file(), ".github/workflows/sync-scan-action.yml must exist"
+    raw = sync_path.read_text(encoding="utf-8")
+    wf = load_workflow(sync_path)
+    raw_on = _raw_on(wf)
+    assert isinstance(raw_on, dict), "sync-scan-action.yml must define an 'on' mapping"
+
+    wf_run = raw_on.get("workflow_run")
+    assert isinstance(wf_run, dict), "sync-scan-action.yml must define on.workflow_run"
+    assert wf_run.get("workflows") == ["Publish to PyPI"]
+    assert wf_run.get("types") == ["completed"]
+
+    push = raw_on.get("push")
+    assert isinstance(push, dict), "sync-scan-action.yml must define on.push"
+    assert push.get("branches") == ["main"]
+    assert push.get("paths") == ["action.yml"]
+
+    assert "workflow_dispatch" in raw_on
+
+    uses = _iter_uses(wf)
+    assert EXPECTED_CHECKOUT_REF in uses
+    assert EXPECTED_SETUP_UV_REF in uses
+    assert not _pin_violations(wf)
+
+    assert "action.yml" in raw
+    assert "yaml" in raw.lower()
+    assert "ACTION_SYNC_TOKEN" in raw
+    assert "REPO_DISPATCH_PAT" in raw
+    assert "::warning::" in raw
+    assert "JMartynov/verity-scan-action" in raw
+    assert "verity_core_updated" in raw
