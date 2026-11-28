@@ -831,3 +831,13 @@ def test_precommit_hooks_entries_validate_against_cli_parser() -> None:
         if hook.get("pass_filenames", True):
             argv.append("mcp.json" if hook.get("id") == "verity-scan-configs" else "app.py")
         parser.parse_args(argv)
+
+
+def test_readme_documents_action_and_precommit_hooks() -> None:
+    """AC-32.3: README.md documents verity-scan-action@v1 and all 3 pre-commit hooks."""
+    text = README_PATH.read_text(encoding="utf-8")
+    assert "JMartynov/verity-scan-action@v1" in text
+    assert ".pre-commit-config.yaml" in text
+    assert "id: verity-scan" in text
+    assert "verity-scan-configs" in text
+    assert "verity-scan-uvx" in text

@@ -18,14 +18,14 @@ verity
 - `terminal` is the default for both `scan` and `test`.
 - Color is enabled only when stderr is a TTY and `NO_COLOR` is unset.
 - Reports go to stdout (or `--output`); diagnostics and progress go to stderr.
-- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.2` and exits `0`).
+- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.3` and exits `0`).
 - Repeated scans and tests are deterministic: the same input produces the same fingerprints.
 
 ### Global options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-V`, `--version` | flag | — | Print `verity 0.2.2` and exit 0 |
+| `-V`, `--version` | flag | — | Print `verity 0.2.3` and exit 0 |
 | `--help` | flag | — | Print help for the command and exit 0 |
 
 ### Exit codes
@@ -186,7 +186,7 @@ verity scan --offline --compare-inventory-baseline .verity-inventory.json --fail
 ### Terminal output
 
 ~~~text
-verity 0.2.2 — scan
+verity 0.2.3 — scan
 root: /Users/ivan/app
 mode: offline (no live probes)
 
@@ -237,7 +237,7 @@ Finding object fields:
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.2" },
+  "tool": { "name": "verity", "version": "0.2.3" },
   "scan": {
     "path": "/Users/ivan/app",
     "offline": true,
@@ -278,7 +278,7 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
 {
   "version": "2.1.0",
   "runs": [{
-    "tool": { "driver": { "name": "verity", "version": "0.2.2" } },
+    "tool": { "driver": { "name": "verity", "version": "0.2.3" } },
     "results": [{
       "ruleId": "VERITY-STATIC-SHELL-DROPPER",
       "level": "error",
@@ -379,7 +379,7 @@ verity test --command 'python3 server.py' --baseline .verity-test-baseline.json
 ### Terminal output
 
 ~~~text
-verity 0.2.2 — test
+verity 0.2.3 — test
 mode: demo (4 cases)
 
 CWE-89   SQL injection            vulnerable  payload: ' OR 1=1 --        result: bypass
@@ -409,7 +409,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.2" },
+  "tool": { "name": "verity", "version": "0.2.3" },
   "suite": "demo",
   "cases": [
     {
@@ -528,6 +528,8 @@ GitHub Actions upload:
 
 ### GitHub Actions
 
+Use the official composite action [`JMartynov/verity-scan-action@v1`](https://github.com/JMartynov/verity-scan-action) for cached `uv` execution, single-pass JSON/summary generation, and `${{ runner.temp }}/verity/` artifact isolation:
+
 ~~~yaml
 name: verity
 on: [push, pull_request]
@@ -536,33 +538,61 @@ jobs:
   security:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: JMartynov/verity-scan-action@v1
+        with:
+          fail-on-severity: HIGH
+~~~
+
+Enable brownfield PR-diff mode (`diff-pr: "true"` with `fetch-depth: 0`) or air-gapped scanning (`offline: "true"`):
+
+~~~yaml
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: JMartynov/verity-scan-action@v1
+        with:
+          diff-pr: "true"
+          offline: "true"
+          fail-on-severity: HIGH
+~~~
+
+- **Key inputs:** `path` (`.`), `config-file`, `schema-file`, `fail-on-severity` (`HIGH`), `offline` (`false`), `live-probe` (`false`), `upload-sarif` (`true`), `sarif-category` (`verity-mcp-scan`), `diff-pr` (`false`), `version` (`latest`), `python-version` (`3.12`), `cache` (`true`), `extra-packages`.
+- **Outputs:** `findings-count`, `critical-count`, `high-count`, `has-critical-or-high`, `json-file`, `sarif-file`, `sarif-generated`, `exit-code`.
+- **`[Pro]` SARIF v2.1.0 upload:** Supply `verity-pro` via `extra-packages` to emit SARIF v2.1.0 (`sarif-generated=true`) and trigger `github/codeql-action/upload-sarif@v3`. In Free, `--format sarif` `[Pro]` returns `PRO_FEATURE_REQUIRED` (exit code `2`) with zero partial files, leaving `sarif-generated=false`.
+
+Direct CLI alternative (`actions/checkout@v5` + `astral-sh/setup-uv@v6`):
+
+~~~yaml
+name: verity-cli
+on: [push, pull_request]
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      - run: pipx install verity-redteam-core
-      - name: Scan (Pro SARIF export)
-        # `--format sarif` requires verity-pro; Free exits 2 and writes no file.
+      - run: uv tool install verity-redteam-core
+      - name: Scan (JSON)
         run: |
           verity scan --path . --offline \
-            --format sarif --output verity.sarif \
+            --format json --output verity.json \
             --fail-on-findings
       - name: Payload tests
         run: verity test --demo --format json --output tests.json
-      - uses: github/codeql-action/upload-sarif@v3
-        if: always()
-        with:
-          sarif_file: verity.sarif
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: verity-reports
           path: |
-            verity.sarif
+            verity.json
             tests.json
 ~~~
 
-Install `verity-pro` in the job to enable `--format sarif`. Without it, use `--format json` and upload the JSON report.
+Install `verity-pro` in the job to enable `--format sarif` `[Pro]`. Without it, `--format sarif` `[Pro]` returns `PRO_FEATURE_REQUIRED` (exit code `2`) and writes no file, so use `--format json` and upload the JSON report.
 
 ### GitLab CI
 
@@ -585,6 +615,25 @@ verity:
 Emit `scan.sarif` with `[Pro]` (`verity-pro` installed) when GitLab's SAST report ingestion is required.
 
 ### pre-commit
+
+Use the official `.pre-commit-hooks.yaml` repository in `.pre-commit-config.yaml` (all hooks default to `--offline` for `<1s` local commits):
+
+~~~yaml
+repos:
+  - repo: https://github.com/JMartynov/verityredteam-free
+    rev: v0.2.3
+    hooks:
+      - id: verity-scan
+      # Optional:
+      # - id: verity-scan-configs
+      # - id: verity-scan-uvx
+~~~
+
+- `verity-scan` — scans staged `.py`, `.json`, and `.yaml` files with `verity scan --offline --fail-on-findings --path` (`language: python`).
+- `verity-scan-configs` — audits staged MCP client/workspace configs (`.cursor/mcp.json`, `.vscode/mcp.json`, `.mcp.json`, `claude.json`, `claude_desktop_config.json`, `mcp.json`, `librechat.yaml`) via `--config-file`.
+- `verity-scan-uvx` — runs `uvx verity-redteam-core scan --offline --fail-on-findings --path .` (`language: system`) with zero pre-commit virtualenv build overhead.
+
+Local hook alternative (if `verity` is already on `PATH`):
 
 ~~~yaml
 repos:

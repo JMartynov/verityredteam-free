@@ -652,7 +652,40 @@ These thirteen capabilities are requested by teams that already run Tier 1 in CI
 
 ## CI/CD Integration & Reproducible Empty-Container Verification
 
-Drop this workflow into `.github/workflows/` to gate every pull request:
+### 1) Drop-In Official GitHub Action (`JMartynov/verity-scan-action@v1`)
+
+Add this 6-line workflow in `.github/workflows/verity.yml` to gate pull requests and pushes with cached `uv` execution, `$GITHUB_STEP_SUMMARY` tables, and `${{ runner.temp }}/verity/` artifact isolation:
+
+```yaml
+name: Verity Security Scan
+on: [push, pull_request]
+jobs:
+  verity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: JMartynov/verity-scan-action@v1
+        with:
+          fail-on-severity: HIGH
+```
+
+For brownfield repositories (PR-diff gating against base commit findings) or air-gapped runners, set `diff-pr: "true"` (with `fetch-depth: 0`) or `offline: "true"`:
+
+```yaml
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: JMartynov/verity-scan-action@v1
+        with:
+          diff-pr: "true"
+          offline: "true"
+          fail-on-severity: HIGH
+```
+
+- **Outputs:** `findings-count`, `critical-count`, `high-count`, `has-critical-or-high`, `json-file`, `sarif-file`, `sarif-generated`, and `exit-code`.
+- **`[Pro]` SARIF v2.1.0 Upload:** When `verity-pro` is supplied via `extra-packages`, `action.yml` automatically emits `%SRCROOT%`-normalized SARIF v2.1.0 (`sarif-generated=true`) and uploads it via `github/codeql-action/upload-sarif@v3`. In Free, `--format sarif` `[Pro]` returns `PRO_FEATURE_REQUIRED` with exit code `2` and zero partial files, so `sarif-generated` stays `false` and the upload step is skipped cleanly.
+
+Or invoke the CLI directly in your own job step:
 
 ```yaml
 name: verity-security
@@ -661,7 +694,7 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: pip install verity-redteam-core
       - name: Scan MCP agents
         run: |
@@ -677,6 +710,24 @@ verity scan --offline --format cyclonedx --scanners vuln --output bom.cdx.json
 verity scan --offline --save-inventory-baseline .verity-inventory.json
 verity scan --offline --compare-inventory-baseline .verity-inventory.json --fail-on-drift
 ```
+
+### 2) Official Pre-Commit Hooks (`.pre-commit-hooks.yaml`)
+
+Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plaintext secrets, and dangerous Python sinks in `<1s` before commits leave your laptop:
+
+```yaml
+repos:
+  - repo: https://github.com/JMartynov/verityredteam-free
+    rev: v0.2.3
+    hooks:
+      - id: verity-scan
+```
+
+All three official hooks default to `--offline` (zero outbound network calls) and `--fail-on-findings`:
+
+- `verity-scan` — audits staged `.py`, `.json`, and `.yaml` files via `verity scan --offline --fail-on-findings --path` (`language: python`).
+- `verity-scan-configs` — targets staged MCP client/workspace manifests (`.cursor/mcp.json`, `.vscode/mcp.json`, `.mcp.json`, `claude.json`, `claude_desktop_config.json`, `mcp.json`, `librechat.yaml`) via `--config-file`.
+- `verity-scan-uvx` — runs `uvx verity-redteam-core scan --offline --fail-on-findings --path .` (`language: system`) with zero pre-commit virtualenv build overhead.
 
 Every command in this README was captured from empty containers. See
 [`tests/e2e_containers/README.md`](tests/e2e_containers/README.md) for the ground-zero

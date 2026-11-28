@@ -133,13 +133,22 @@ The first command rejects stacked statements via `SqlSecurityGuard`. The second 
 
 ### 4. Missing CI/CD Security Gates
 
-Without a gate, MCP configuration and agent code changes merge unreviewed. Add Verity to the pipeline with a severity threshold and publish JSON/SARIF for code scanning dashboards.
+Without a gate, MCP configuration and agent code changes merge unreviewed. Add the official [`JMartynov/verity-scan-action@v1`](cli/reference.md#github-actions) GitHub Action or [`.pre-commit-hooks.yaml`](cli/reference.md#pre-commit) (`rev: v0.2.3`) to enforce deterministic severity thresholds on every commit and pull request:
+
+~~~yaml
+- uses: actions/checkout@v5
+- uses: JMartynov/verity-scan-action@v1
+  with:
+    fail-on-severity: HIGH
+~~~
+
+Or invoke the CLI directly in any pipeline:
 
 ~~~bash
 verity scan --path . --format json --output verity.json --fail-on-findings
 ~~~
 
-A non-zero exit fails the job when medium-or-higher findings exist, while SARIF preserves rule metadata for triage.
+A non-zero exit fails the job when medium-or-higher findings exist, while `[Pro]` SARIF v2.1.0 (`--format sarif`, returning `PRO_FEATURE_REQUIRED` with exit code `2` in Free) preserves rule metadata for code-scanning dashboards.
 
 ---
 
@@ -360,7 +369,7 @@ The CLI and MCP server share one discovery and analysis core, so IDE-driven scan
 
 ~~~bash
 $ uv run python -c "import verity; print(verity.__version__)"
-0.2.2
+0.2.3
 
 $ verity test --target sqlite-basic --demo --format json
 ~~~
@@ -369,7 +378,7 @@ $ verity test --target sqlite-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "target": {
     "name": "sqlite-basic",
     "cwe": "CWE-89",
@@ -406,7 +415,7 @@ $ verity test --target postgres-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "target": {
     "name": "postgres-basic",
     "cwe": "CWE-639",
@@ -444,7 +453,7 @@ $ verity test --target code-exec-basic --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "scan": {
     "target": "code-exec-basic",
     "cwe": "CWE-94",
@@ -495,4 +504,4 @@ The non-zero exit code fails a CI gate configured with `--fail-on-findings`, whi
 - [Install Verity](getting-started/installation.md) for your environment (or run `brew tap JMartynov/tap && brew install verity` on macOS/Linux for an isolated, zero-Python-setup install).
 - Run `verity test --demo` and `verity scan --path . --format terminal` on an existing MCP configuration.
 - Add `verity serve` to your IDE and ask the assistant to scan the current workspace.
-- Wire `--fail-on-findings` into CI and upload JSON/SARIF artifacts.
+- Gate commits with [`.pre-commit-hooks.yaml`](cli/reference.md#pre-commit) (`rev: v0.2.3`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](cli/reference.md#github-actions).

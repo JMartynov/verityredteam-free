@@ -16,7 +16,7 @@ The four tutorials are independent. Tutorial 1 needs no project files.
 
 - **Homebrew (macOS / Linux):** zero Python or virtualenv management required (`JMartynov/homebrew-tap` builds an isolated virtualenv with `python@3.13`, `libyaml`, and pinned SHA-256 resources).
 - **PyPI (`pip` / `uvx`):** Python 3.12+ (`>=3.12,<3.15`).
-- `verity-redteam-core` 0.2.2+
+- `verity-redteam-core` 0.2.3+
 - No network access for Tutorials 1, 3, and 4
 
 ## Install
@@ -67,7 +67,7 @@ verity scan --path . --format terminal
 ### Step 2. Read the summary
 
 ~~~text
-verity 0.2.2 — scan
+verity 0.2.3 — scan
 root: /Users/ivan
 mode: offline (no live probes)
 
@@ -432,6 +432,7 @@ git add .verity-baseline.json && git commit -m "chore: refresh verity tool basel
 ## Next steps
 
 - Full flag reference: [CLI reference](../cli/reference.md).
-- CI wiring: see the CI/CD pipelines section of the CLI reference.
+- GitHub Actions: drop in [`JMartynov/verity-scan-action@v1`](../cli/reference.md#github-actions) (`fail-on-severity: HIGH`, `diff-pr: "true"`, `offline: "true"`).
+- Pre-commit: enable `verity-scan`, `verity-scan-configs`, or `verity-scan-uvx` via [`.pre-commit-hooks.yaml`](../cli/reference.md#pre-commit) (`rev: v0.2.3`).
 - Machine output: `--format json` (SARIF via `--format sarif` is `[Pro]`).
 - Keep probes offline unless you are explicitly testing a live target.

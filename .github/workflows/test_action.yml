@@ -34,11 +34,14 @@ jobs:
           fail-on-severity: HIGH
           upload-sarif: 'false'
       - name: Assert clean scan
+        # Note: GITHUB_STEP_SUMMARY is step-scoped in GitHub Actions, so summary rendering
+        # is verified in unit tests while outputs.json-file and outputs.exit-code are asserted here.
         shell: bash
         run: |
           set -euo pipefail
           test "${{ steps.verity.outputs.has-critical-or-high }}" = "false"
-          test -s "${GITHUB_STEP_SUMMARY}"
+          test "${{ steps.verity.outputs.exit-code }}" = "0"
+          test -s "${{ steps.verity.outputs.json-file }}"
           test -z "$(git status --porcelain)"
 
   vulnerable-scan:
@@ -70,7 +73,7 @@ jobs:
           set -euo pipefail
           test "${{ steps.verity.outputs.has-critical-or-high }}" = "true"
           test "${{ steps.verity.outputs.exit-code }}" = "1"
-          test -s "${GITHUB_STEP_SUMMARY}"
+          test -s "${{ steps.verity.outputs.json-file }}"
 
   sarif-validation:
     runs-on: ubuntu-latest
@@ -96,9 +99,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s "${GITHUB_STEP_SUMMARY}"
           test "${{ steps.verity.outputs.sarif-generated }}" = "false"
-          test -f "${{ steps.verity.outputs.json-file }}"
+          test -s "${{ steps.verity.outputs.json-file }}"
           echo "sarif-generated=${{ steps.verity.outputs.sarif-generated }}"
 
   offline-scan:
@@ -126,7 +128,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s "${GITHUB_STEP_SUMMARY}"
+          test "${{ steps.verity.outputs.exit-code }}" = "0"
+          test -s "${{ steps.verity.outputs.json-file }}"
           test -z "$(git status --porcelain)"
 
   diff-pr-scan:
@@ -157,5 +160,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s "${GITHUB_STEP_SUMMARY}"
+          test "${{ steps.verity.outputs.exit-code }}" = "0"
+          test -s "${{ steps.verity.outputs.json-file }}"
           test -z "$(git status --porcelain)"

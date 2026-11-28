@@ -2,14 +2,14 @@
 task_id: M32
 alias: TASK-81
 title: "Official GitHub Action (verity-scan-action@v1) & Pre-Commit Hooks"
-status: Not Done
+status: Done
 priority: High (P0)
 size: M
 estimate_days: 3
 board:
   project_number: 5
   item_id: PVTI_lAHOD-xmQM4Br351zhLJPcI
-target_repos: [verityredteam-free]
+target_repos: [verityredteam-free, JMartynov/verity-scan-action]
 ---
 
 # M32 (`TASK-81`): Official GitHub Action (`verity-scan-action@v1`) & Pre-Commit Hooks
@@ -23,9 +23,18 @@ target_repos: [verityredteam-free]
 | File | Change |
 | :--- | :--- |
 | `.pre-commit-hooks.yaml` | Define `verity-scan`, `verity-scan-configs`, and `verity-scan-uvx` hooks |
-| `README.md` | Document pre-commit and GitHub Action CI usage snippets |
+| `action.yml` | Composite GitHub Action (`setup-uv@v6`, `actions/cache@v4`, single-pass JSON/SARIF/summary, `diff-pr`, `RUNNER_TEMP` isolation, `branding:`) |
+| `.github/workflows/test_action.yml` | Self-test workflow covering `clean-scan`, `vulnerable-scan`, `sarif-validation`, `offline-scan`, `diff-pr-scan` |
+| `README.md`, `docs/cli/reference.md`, `docs/getting-started/{installation,quickstart}.md`, `docs/index.md` | Document `.pre-commit-config.yaml` (`rev: v0.2.3`) and live `JMartynov/verity-scan-action@v1` |
 | `tests/unit/test_precommit_hooks.py` | Validate hook schema, `--offline` defaults, and `build_parser()` flag compatibility |
 | `tests/unit/test_documentation_parity.py` | Validate README YAML pre-commit & Action CLI snippets |
+| `tests/unit/test_workflow_hygiene.py` | Validate `action.yml` and `.github/workflows/test_action.yml` contracts |
+
+## Delivered Artifacts
+- Release target: `v0.2.3` (`verity-redteam-core==0.2.3`)
+- Live Action repo: `JMartynov/verity-scan-action@v1` (`v1.0.0` / `v1`)
+- Free hooks & workflow: `.pre-commit-hooks.yaml`, `action.yml`, `.github/workflows/test_action.yml`
+- Pro SARIF boundary: `--format sarif` remains Pro-gated (`_load_sarif_exporter()`, returning `PRO_FEATURE_REQUIRED` / exit code `2` in Free per `M40`) unless `verity-pro` is supplied via `extra-packages`.
 
 ## ATDD Traceability Matrix
 | AC ID | Acceptance Criterion | Paired Benign / Negative Control | Verification Tier | Test Target |

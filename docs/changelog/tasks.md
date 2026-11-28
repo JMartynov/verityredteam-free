@@ -62,7 +62,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M29** — Populate Exact GitHub Project #5 Item IDs & Links Across `TASK_BOARD.md` (`M1`–`M29`) (Done)
 - **M30** — `uvx` Single-Token Execution & Homebrew Distribution (`TASK-79`) (Done)
 - **M31** — CLI CI Prerequisites & Brownfield Baseline / Ignore Engine (`TASK-80`) (Done)
-- **M32** — Official GitHub Action (`verity-scan-action@v1`) & Pre-Commit Hooks (`TASK-81`) (Not Done)
+- **M32** — Official GitHub Action (`verity-scan-action@v1`) & Pre-Commit Hooks (`TASK-81`) (Done)
 - **M33** — TypeScript / JavaScript MCP SAST Scanner (`TASK-90`) (Not Done)
 - **M34** — Agent Skill / Instruction File Scanner & Cross-Tool Toxic Flow Analysis (`TASK-91`) (Not Done)
 - **M35** — Authenticated Remote Probing (OAuth/Bearer) & `--identify-as` Bait-and-Switch Detection (`TASK-92`) (Not Done)
@@ -122,7 +122,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | — | M29 | Done | `uv run pytest tests/unit -q` |
 | TASK-79 | M30 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-80 | M31 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-81 | M32 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-81 | M32 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-90 | M33 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-91 | M34 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-92 | M35 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -400,8 +400,8 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M32 — Official GitHub Action (`verity-scan-action@v1`) & Pre-Commit Hooks (`TASK-81`)
 
 - **Phase:** Hardening & Parity
-- **Status:** Not Done
-- **Scope:** `.pre-commit-hooks.yaml` (`verity-scan`, `verity-scan-configs`, `verity-scan-uvx`), README snippet, `JMartynov/verity-scan-action`
+- **Status:** Done
+- **Scope:** `.pre-commit-hooks.yaml` (`verity-scan`, `verity-scan-configs`, `verity-scan-uvx`), `action.yml`, `.github/workflows/test_action.yml`, README/portal docs, live `JMartynov/verity-scan-action@v1` (`v0.2.3`)
 - **Task references:** TASK-81
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
