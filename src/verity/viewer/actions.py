@@ -241,12 +241,24 @@ def run_test_action(
     _emit("start")
     try:
         if mode == "demo":
-            from verity.targets import run_all_demo_probes
+            from verity.targets import SYNTHETIC_TARGETS, get_synthetic_target
 
             target = payload.get("target")
-            demo_results = run_all_demo_probes(
-                target_id=None if not target or target == "all" else str(target)
-            )
+            if target and target != "all":
+                targets_to_run = [get_synthetic_target(str(target))]
+            else:
+                targets_to_run = list(SYNTHETIC_TARGETS.values())
+            demo_results: list[dict[str, Any]] = []
+            for registered in targets_to_run:
+                instance = type(registered)()
+                try:
+                    probe = instance.run_demo_probe()
+                finally:
+                    close = getattr(instance, "close", None)
+                    if callable(close):
+                        with contextlib.suppress(Exception):
+                            close()
+                demo_results.append(probe)
             if isinstance(demo_results, list):
                 for item in demo_results:
                     if not isinstance(item, dict):
