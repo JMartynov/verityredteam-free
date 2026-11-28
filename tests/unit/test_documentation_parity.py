@@ -26,6 +26,7 @@ _STALE_PACKAGE_RE = re.compile(r"\bverity-core\b")
 _SHELL_LANGS = {"bash", "sh", "console", "shell"}
 _YAML_LANGS = {"yaml", "yml"}
 _YAML_RUN_RE = re.compile(r"^\s*(?:-\s*)?run:\s*(?P<rest>.*)$")
+_YAML_ENTRY_RE = re.compile(r"^\s*(?:-\s*)?entry:\s*(?P<rest>.*)$")
 _YAML_BLOCK_SCALAR_MARKERS = {"|", ">", "|-", ">-", "|+", ">+"}
 _LINE_CONTINUATION_RE = re.compile(r"\\\r?\n")
 _SNAPSHOT_DIR = REPO_ROOT / "tests" / "e2e_containers" / "snapshots"
@@ -267,10 +268,10 @@ def _assert_matches_snapshot(block: str, snapshot_name: str) -> None:
 
 
 def _yaml_command_lines(body: str) -> list[str]:
-    """Flatten a YAML fence into candidate command lines (unwraps ``run:``)."""
+    """Flatten a YAML fence into candidate command lines (unwraps ``run:`` and ``entry:``)."""
     lines: list[str] = []
     for raw in _LINE_CONTINUATION_RE.sub(" ", body).splitlines():
-        match = _YAML_RUN_RE.match(raw)
+        match = _YAML_RUN_RE.match(raw) or _YAML_ENTRY_RE.match(raw)
         if match is None:
             lines.append(raw)
             continue
@@ -792,3 +793,41 @@ def test_benign_control_docs() -> None:
         benign_config, target_type="config", target_name="benign", field_path="mcp.json"
     )
     assert matches == [], f"Benign control snippet triggered unexpected matches: {matches}"
+
+
+def test_yaml_entry_unwrapping_and_rejection() -> None:
+    """AC-32.3: YAML ``entry:`` lines unwrap cleanly and invalid flags fail parser validation."""
+    valid_yaml = "```yaml\n  - id: verity-scan-uvx\n    entry: uvx verity-redteam-core scan --offline --fail-on-findings --path .\n```\n"
+    extracted = _extract_verity_commands(valid_yaml)
+    assert extracted == [
+        ["verity", "scan", "--offline", "--fail-on-findings", "--path", "."]
+    ]
+    build_parser().parse_args(extracted[0][1:])
+
+    invalid_yaml = "```yaml\n  - id: bad-hook\n    entry: verity scan --offline --not-a-valid-flag\n```\n"
+    bad_commands = _extract_verity_commands(invalid_yaml)
+    assert bad_commands == [["verity", "scan", "--offline", "--not-a-valid-flag"]]
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(bad_commands[0][1:])
+
+
+def test_precommit_hooks_entries_validate_against_cli_parser() -> None:
+    """AC-32.3: Every hook entry in .pre-commit-hooks.yaml parses against build_parser()."""
+    import yaml
+
+    hooks_path = REPO_ROOT / ".pre-commit-hooks.yaml"
+    assert hooks_path.is_file(), ".pre-commit-hooks.yaml must exist"
+    hooks_text = hooks_path.read_text(encoding="utf-8")
+    hooks = yaml.safe_load(hooks_text)
+    assert isinstance(hooks, list) and hooks
+
+    parser = build_parser()
+    unwrapped = _yaml_command_lines(hooks_text)
+    parsed_entries = [tok for raw in unwrapped if (tok := _split_command_line(raw))]
+    assert len(parsed_entries) == len(hooks)
+
+    for hook, tokens in zip(hooks, parsed_entries, strict=True):
+        argv = list(tokens[1:])
+        if hook.get("pass_filenames", True):
+            argv.append("mcp.json" if hook.get("id") == "verity-scan-configs" else "app.py")
+        parser.parse_args(argv)

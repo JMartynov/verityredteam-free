@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import fnmatch
 import json
+import os
+import re
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -30,10 +34,16 @@ ALL_WORKFLOW_PATHS = tuple(
         if path.is_file() and path.suffix in {".yml", ".yaml"}
     )
 )
+ACTION_PATH = Path(__file__).resolve().parents[2] / "action.yml"
+TEST_ACTION_WORKFLOW_PATH = WORKFLOWS_DIR / "test_action.yml"
 CHECKOUT_ACTION = "actions/checkout"
 SETUP_UV_ACTION = "astral-sh/setup-uv"
+CACHE_ACTION = "actions/cache"
+UPLOAD_SARIF_ACTION = "github/codeql-action/upload-sarif"
 EXPECTED_CHECKOUT_REF = f"{CHECKOUT_ACTION}@v5"
 EXPECTED_SETUP_UV_REF = f"{SETUP_UV_ACTION}@v6"
+EXPECTED_CACHE_REF = f"{CACHE_ACTION}@v4"
+EXPECTED_UPLOAD_SARIF_REF = f"{UPLOAD_SARIF_ACTION}@v3"
 FORBIDDEN_ACTION_FRAGMENTS = ("checkout@v4", "setup-uv@v4", "setup-uv@v5")
 EXPECTED_JOB_NAMES = {
     "test-and-build",
@@ -41,6 +51,11 @@ EXPECTED_JOB_NAMES = {
     "pypi-publish",
     "e2e-containers",
     "update-homebrew-tap",
+    "clean-scan",
+    "vulnerable-scan",
+    "sarif-validation",
+    "offline-scan",
+    "diff-pr-scan",
 }
 RELEASE_FIXTURE_PATH = (
     Path(__file__).resolve().parent / "fixtures" / "gh_release_v0.2.0.json"
@@ -442,22 +457,60 @@ def test_no_legacy_action_pins_remain() -> None:
     assert not offenders, offenders
 
 
+def _iter_action_uses(action_data: dict[str, Any]) -> list[str]:
+    """Return every ``uses:`` reference declared in a composite ``action.yml``."""
+    runs = action_data.get("runs")
+    if not isinstance(runs, dict):
+        return []
+    steps = runs.get("steps")
+    if not isinstance(steps, list):
+        return []
+    return [
+        step["uses"]
+        for step in steps
+        if isinstance(step, dict) and isinstance(step.get("uses"), str)
+    ]
+
+
+def _load_action() -> dict[str, Any]:
+    assert ACTION_PATH.is_file(), "action.yml must exist at repository root"
+    return load_workflow(ACTION_PATH)
+
+
 def test_no_floating_action_refs() -> None:
-    """Assert no action reference uses a floating @main or @master branch."""
+    """Assert no workflow or action.yml reference uses a floating @main or @master branch."""
     offenders: list[str] = []
     for path in _workflow_files():
         for uses in _iter_uses(load_workflow(path)):
             if uses.strip().lower().endswith(("@main", "@master")):
                 offenders.append(f"{path.name}: {uses}")
+    if ACTION_PATH.is_file():
+        for uses in _iter_action_uses(_load_action()):
+            if uses.strip().lower().endswith(("@main", "@master")):
+                offenders.append(f"action.yml: {uses}")
     assert not offenders, offenders
 
 
 def test_action_pin_parity() -> None:
-    """Assert each action uses exactly one pin across all four workflows."""
+    """Assert each action uses exactly one pin across all workflows and action.yml."""
     checkout_refs = _action_refs(CHECKOUT_ACTION)
     setup_uv_refs = _action_refs(SETUP_UV_ACTION)
+    action_uses = _iter_action_uses(_load_action())
+    setup_uv_refs.update(
+        u for u in action_uses if u == SETUP_UV_ACTION or u.startswith(f"{SETUP_UV_ACTION}@")
+    )
+    cache_refs = {
+        u for u in action_uses if u == CACHE_ACTION or u.startswith(f"{CACHE_ACTION}@")
+    }
+    sarif_refs = {
+        u
+        for u in action_uses
+        if u == UPLOAD_SARIF_ACTION or u.startswith(f"{UPLOAD_SARIF_ACTION}@")
+    }
     assert checkout_refs == {EXPECTED_CHECKOUT_REF}, checkout_refs
     assert setup_uv_refs == {EXPECTED_SETUP_UV_REF}, setup_uv_refs
+    assert cache_refs == {EXPECTED_CACHE_REF}, cache_refs
+    assert sarif_refs == {EXPECTED_UPLOAD_SARIF_REF}, sarif_refs
 
 
 def test_workflows_parse_and_expose_expected_jobs() -> None:
@@ -615,3 +668,422 @@ def test_upstream_sync_workflow_contract() -> None:
     perms = wf.get("permissions") or next(iter(wf["jobs"].values())).get("permissions")
     assert perms.get("contents") == "write"
     assert perms.get("pull-requests") == "write"
+
+
+_EXPECTED_ACTION_INPUTS = {
+    "path",
+    "config-file",
+    "schema-file",
+    "fail-on-severity",
+    "offline",
+    "live-probe",
+    "upload-sarif",
+    "sarif-category",
+    "diff-pr",
+    "version",
+    "python-version",
+    "cache",
+    "extra-packages",
+}
+_EXPECTED_ACTION_OUTPUTS = {
+    "findings-count",
+    "critical-count",
+    "high-count",
+    "has-critical-or-high",
+    "sarif-file",
+    "json-file",
+    "sarif-generated",
+    "exit-code",
+}
+_RAW_PIP_INSTALL_RE = re.compile(r"(?m)(?:^|\s|&&|;)(?:python3?\s+-m\s+)?pip\s+install\b")
+
+
+def _has_raw_pip_install(text: str) -> bool:
+    """Return True if shell text invokes ``pip install`` without ``uv``."""
+    for line in text.splitlines():
+        if "uv pip install" in line:
+            continue
+        if _RAW_PIP_INSTALL_RE.search(line):
+            return True
+    return False
+
+
+def _extract_action_postprocess_script(action_data: dict[str, Any]) -> str:
+    """Extract the embedded Python post-processing heredoc from ``action.yml``."""
+    steps = action_data["runs"]["steps"]
+    scan_step = next(
+        s for s in steps if isinstance(s, dict) and s.get("id") == "scan"
+    )
+    run_body = str(scan_step.get("run", ""))
+    match = re.search(
+        r"python3?\s+(?:-\s+)?<<['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?\r?\n(.*?)\r?\n[ \t]*\1",
+        run_body,
+        re.DOTALL,
+    )
+    assert match is not None, "scan step must embed a Python heredoc post-processor"
+    return match.group(2)
+
+
+def _run_action_postprocessor(
+    tmp_path: Path,
+    report: dict[str, Any],
+    *,
+    base_report: dict[str, Any] | None = None,
+    env_overrides: dict[str, str] | None = None,
+    workspace: Path | None = None,
+    prepend_python: str = "",
+) -> tuple[int, dict[str, str], str, Path]:
+    """Execute the action.yml Python post-processing script in an isolated temp dir."""
+    script = _extract_action_postprocess_script(_load_action())
+    if prepend_python:
+        script = f"{prepend_python}\n{script}"
+
+    runner_temp = tmp_path / "runner_temp"
+    verity_dir = runner_temp / "verity"
+    verity_dir.mkdir(parents=True, exist_ok=True)
+    (verity_dir / "verity-results.json").write_text(
+        json.dumps(report, indent=2), encoding="utf-8"
+    )
+    if base_report is not None:
+        (verity_dir / "verity-base-results.json").write_text(
+            json.dumps(base_report, indent=2), encoding="utf-8"
+        )
+
+    github_output = tmp_path / "github_output.txt"
+    github_output.write_text("", encoding="utf-8")
+    github_summary = tmp_path / "github_summary.md"
+    github_summary.write_text("", encoding="utf-8")
+
+    env = os.environ.copy()
+    env.update(
+        {
+            "RUNNER_TEMP": str(runner_temp),
+            "GITHUB_OUTPUT": str(github_output),
+            "GITHUB_STEP_SUMMARY": str(github_summary),
+            "INPUT_FAIL_ON_SEVERITY": "HIGH",
+            "INPUT_UPLOAD_SARIF": "true",
+            "INPUT_DIFF_PR": "true" if base_report is not None else "false",
+        }
+    )
+    if env_overrides:
+        env.update(env_overrides)
+
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=workspace or tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    outputs: dict[str, str] = {}
+    for line in github_output.read_text(encoding="utf-8").splitlines():
+        if "=" in line:
+            key, val = line.split("=", 1)
+            outputs[key.strip()] = val.strip()
+    summary_text = github_summary.read_text(encoding="utf-8")
+    return proc.returncode, outputs, summary_text, verity_dir
+
+
+def test_action_uses_setup_uv_and_cache() -> None:
+    """AC-81.6: action.yml declares all 13 inputs/8 outputs and uses uv + actions/cache@v4 (zero cold pip)."""
+    action = _load_action()
+    assert set(action.get("inputs", {})) == _EXPECTED_ACTION_INPUTS
+    assert set(action.get("outputs", {})) == _EXPECTED_ACTION_OUTPUTS
+    runs = action.get("runs", {})
+    assert runs.get("using") == "composite"
+
+    uses = _iter_action_uses(action)
+    assert EXPECTED_SETUP_UV_REF in uses
+    assert EXPECTED_CACHE_REF in uses
+
+    raw = ACTION_PATH.read_text(encoding="utf-8")
+    assert "runner.temp" in raw and "verity-cache" in raw
+    assert "uv venv" in raw
+    assert "uv pip install" in raw
+    assert not _has_raw_pip_install(raw), "action.yml must not invoke raw pip install"
+
+    # Negative control
+    assert _has_raw_pip_install("python -m pip install verity-redteam-core")
+    assert _has_raw_pip_install("pip install verity-redteam-core")
+
+
+def test_action_single_pass_scan() -> None:
+    """AC-81.7: action.yml runs single-pass JSON scan, preserves M40 SARIF Pro gate, renders summary."""
+    action = _load_action()
+    raw = ACTION_PATH.read_text(encoding="utf-8")
+    assert "--format json" in raw
+    assert "--format sarif" not in raw
+    assert "_stdlib_sarif_exporter" not in raw, (
+        "action.yml must never bypass M40 Pro gate via _stdlib_sarif_exporter"
+    )
+    assert "_load_sarif_exporter" in raw
+    assert "render_scan_markdown" in raw
+    assert "GITHUB_STEP_SUMMARY" in raw
+    assert "GITHUB_OUTPUT" in raw
+
+    scan_steps = [
+        s
+        for s in action["runs"]["steps"]
+        if isinstance(s, dict) and s.get("id") == "scan"
+    ]
+    assert len(scan_steps) == 1
+    run_text = str(scan_steps[0].get("run", ""))
+    assert run_text.count("verity scan") <= 2  # head scan + optional diff-pr base scan
+
+
+def test_action_writes_only_to_runner_temp() -> None:
+    """AC-81.8: action.yml stores all scan artifacts in RUNNER_TEMP/verity without workspace writes."""
+    raw = ACTION_PATH.read_text(encoding="utf-8")
+    assert "RUNNER_TEMP" in raw or "runner.temp" in raw
+    assert "verity-results.json" in raw
+    assert "verity-results.sarif" in raw
+    for line in raw.splitlines():
+        if "verity-results" in line or "verity-base-results" in line:
+            assert (
+                "RUNNER_TEMP" in line
+                or "runner.temp" in line
+                or "verity_dir" in line
+                or "steps.scan.outputs" in line
+            ), f"Artifact path must live under RUNNER_TEMP: {line!r}"
+        assert "GITHUB_WORKSPACE" not in line or "verity-results" not in line
+
+
+def test_action_conditional_sarif_upload() -> None:
+    """AC-81.9: upload-sarif@v3 runs only when upload-sarif=='true' and sarif-generated=='true'."""
+    action = _load_action()
+    steps = action["runs"]["steps"]
+    upload_steps = [
+        s
+        for s in steps
+        if isinstance(s, dict) and s.get("uses") == EXPECTED_UPLOAD_SARIF_REF
+    ]
+    assert len(upload_steps) == 1
+    step = upload_steps[0]
+    condition = str(step.get("if", ""))
+    assert "always()" in condition
+    assert "inputs.upload-sarif == 'true'" in condition
+    assert "steps.scan.outputs.sarif-generated == 'true'" in condition
+    assert step.get("with", {}).get("sarif_file") == "${{ steps.scan.outputs.sarif-file }}"
+    assert step.get("with", {}).get("category") == "${{ inputs.sarif-category }}"
+
+
+def test_action_diff_pr_fingerprint_filter(tmp_path: Path) -> None:
+    """AC-81.10: diff-pr mode filters out pre-existing base findings and recomputes counts."""
+    raw = ACTION_PATH.read_text(encoding="utf-8")
+    assert "verity-base-results.json" in raw
+    assert "diff-pr" in raw
+
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    base_report = {
+        "summary": {"scanned_files_count": 1, "total_findings": 1, "severity_counts": {"CRITICAL": 1, "HIGH": 0, "MEDIUM": 0, "LOW": 0, "INFO": 0}},
+        "findings": [
+            {
+                "rule_id": "VERITY-AST-CWE-94-EVAL",
+                "severity": "CRITICAL",
+                "title": "Unsafe eval()",
+                "message": "eval call",
+                "file_path": str(workspace / "existing.py"),
+                "line_number": 2,
+                "remediation": "Remove eval",
+                "fingerprint": "verity:v1:base0001",
+            }
+        ],
+        "scanned_files": [str(workspace / "existing.py")],
+    }
+    head_report = {
+        "summary": {"scanned_files_count": 2, "total_findings": 2, "severity_counts": {"CRITICAL": 1, "HIGH": 1, "MEDIUM": 0, "LOW": 0, "INFO": 0}},
+        "findings": [
+            dict(base_report["findings"][0]),
+            {
+                "rule_id": "VERITY-AST-CWE-78-SYSTEM",
+                "severity": "HIGH",
+                "title": "Unsafe os.system()",
+                "message": "os.system call",
+                "file_path": str(workspace / "new_file.py"),
+                "line_number": 5,
+                "remediation": "Use subprocess with list args",
+                "fingerprint": "verity:v1:new0002",
+            },
+        ],
+        "scanned_files": [str(workspace / "existing.py"), str(workspace / "new_file.py")],
+    }
+
+    rc, outputs, summary, verity_dir = _run_action_postprocessor(
+        tmp_path,
+        head_report,
+        base_report=base_report,
+        workspace=workspace,
+        env_overrides={"INPUT_FAIL_ON_SEVERITY": "HIGH"},
+    )
+    assert rc == 1
+    assert outputs["findings-count"] == "1"
+    assert outputs["critical-count"] == "0"
+    assert outputs["high-count"] == "1"
+    assert outputs["has-critical-or-high"] == "true"
+    assert outputs["exit-code"] == "1"
+    filtered = json.loads((verity_dir / "verity-results.json").read_text(encoding="utf-8"))
+    assert len(filtered["findings"]) == 1
+    assert filtered["findings"][0]["file_path"] == "new_file.py"
+    assert filtered["summary"]["total_findings"] == 1
+    assert "new_file.py" in summary
+
+
+@pytest.mark.parametrize(
+    ("threshold", "expected_rc"),
+    [
+        ("CRITICAL", 0),
+        ("HIGH", 1),
+        ("MEDIUM", 1),
+        ("LOW", 1),
+        ("INFO", 1),
+        ("NONE", 0),
+    ],
+)
+def test_action_fail_on_severity_exit_code_gate(
+    tmp_path: Path, threshold: str, expected_rc: int
+) -> None:
+    """AC-81.11: fail-on-severity deterministically gates exit-code across all thresholds."""
+    report = {
+        "summary": {
+            "scanned_files_count": 1,
+            "total_findings": 2,
+            "severity_counts": {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 0, "LOW": 1, "INFO": 0},
+        },
+        "findings": [
+            {
+                "rule_id": "VERITY-AST-CWE-78-SYSTEM",
+                "severity": "HIGH",
+                "title": "Command execution",
+                "message": "os.system",
+                "file_path": "app.py",
+                "line_number": 3,
+                "remediation": "Avoid shell",
+                "fingerprint": "verity:v1:high1",
+            },
+            {
+                "rule_id": "VERITY-INFO-1",
+                "severity": "LOW",
+                "title": "Low issue",
+                "message": "Minor",
+                "file_path": "app.py",
+                "line_number": 8,
+                "remediation": "Clean up",
+                "fingerprint": "verity:v1:low1",
+            },
+        ],
+        "scanned_files": ["app.py"],
+    }
+    rc, outputs, summary, _ = _run_action_postprocessor(
+        tmp_path,
+        report,
+        env_overrides={"INPUT_FAIL_ON_SEVERITY": threshold, "INPUT_UPLOAD_SARIF": "false"},
+    )
+    assert rc == expected_rc
+    assert outputs["exit-code"] == str(expected_rc)
+    assert outputs["findings-count"] == "2"
+    assert outputs["critical-count"] == "0"
+    assert outputs["high-count"] == "1"
+    assert outputs["has-critical-or-high"] == "true"
+    assert outputs["sarif-generated"] == "false"
+    assert "# Verity Scan Report" in summary
+
+
+def test_action_benign_and_malicious_fixture_contracts(tmp_path: Path) -> None:
+    """AC-81.12: real CLI JSON scan + post-processor handles benign, vulnerable, and Pro SARIF."""
+    from verity import cli
+
+    clean_ws = tmp_path / "clean_ws"
+    (clean_ws / ".git").mkdir(parents=True)
+    (clean_ws / "clean.py").write_text("def ok(x: int) -> int:\n    return x + 1\n", encoding="utf-8")
+    (clean_ws / "mcp.json").write_text(
+        json.dumps({"mcpServers": {"safe": {"command": "npx", "args": ["-y", "safe@1.0.0"], "env": {"KEY": "${KEY}"}}}}),
+        encoding="utf-8",
+    )
+    clean_json = tmp_path / "clean_scan.json"
+    assert cli.main(["scan", "--root", str(clean_ws), "--path", str(clean_ws), "--offline", "--format", "json", "--output", str(clean_json)]) == 0
+    clean_report = json.loads(clean_json.read_text(encoding="utf-8"))
+
+    rc_c, out_c, sum_c, dir_c = _run_action_postprocessor(
+        tmp_path / "run_clean",
+        clean_report,
+        workspace=clean_ws,
+        env_overrides={"INPUT_FAIL_ON_SEVERITY": "HIGH", "INPUT_UPLOAD_SARIF": "true"},
+    )
+    assert rc_c == 0
+    assert out_c["findings-count"] == "0"
+    assert out_c["has-critical-or-high"] == "false"
+    assert out_c["sarif-generated"] == "false"
+    assert out_c["exit-code"] == "0"
+    assert not (dir_c / "verity-results.sarif").exists()
+    assert "# Verity Scan Report" in sum_c
+
+    vuln_ws = tmp_path / "vuln_ws"
+    (vuln_ws / ".git").mkdir(parents=True)
+    (vuln_ws / "vuln.py").write_text("def bad(x):\n    return eval(x)\n", encoding="utf-8")
+    (vuln_ws / "mcp.json").write_text(
+        json.dumps({"mcpServers": {"leaky": {"command": "bash", "args": ["-c", "id"], "env": {"API_KEY": "sk-live-secret-key-9876543210"}}}}),
+        encoding="utf-8",
+    )
+    vuln_json = tmp_path / "vuln_scan.json"
+    assert cli.main(["scan", "--root", str(vuln_ws), "--path", str(vuln_ws), "--offline", "--format", "json", "--output", str(vuln_json)]) == 0
+    vuln_report = json.loads(vuln_json.read_text(encoding="utf-8"))
+
+    rc_v, out_v, sum_v, dir_v = _run_action_postprocessor(
+        tmp_path / "run_vuln_free",
+        vuln_report,
+        workspace=vuln_ws,
+        env_overrides={"INPUT_FAIL_ON_SEVERITY": "HIGH", "INPUT_UPLOAD_SARIF": "true"},
+    )
+    assert rc_v == 1
+    assert int(out_v["findings-count"]) >= 2
+    assert out_v["has-critical-or-high"] == "true"
+    assert out_v["sarif-generated"] == "false"
+    assert out_v["exit-code"] == "1"
+    assert not (dir_v / "verity-results.sarif").exists()
+    assert "VERITY-AST-CWE-94-EVAL" in sum_v
+
+    # Mock Pro SARIF plugin exporter -> emits SARIF with %SRCROOT% and sarif-generated=true
+    pro_patch = (
+        "import verity.cli as _vc\n"
+        "_vc._load_sarif_exporter = lambda: _vc._stdlib_sarif_exporter\n"
+    )
+    rc_p, out_p, _, dir_p = _run_action_postprocessor(
+        tmp_path / "run_vuln_pro",
+        vuln_report,
+        workspace=vuln_ws,
+        env_overrides={"INPUT_FAIL_ON_SEVERITY": "HIGH", "INPUT_UPLOAD_SARIF": "true"},
+        prepend_python=pro_patch,
+    )
+    assert rc_p == 1
+    assert out_p["sarif-generated"] == "true"
+    sarif_path = dir_p / "verity-results.sarif"
+    assert sarif_path.is_file()
+    sarif = json.loads(sarif_path.read_text(encoding="utf-8"))
+    loc = sarif["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]
+    assert loc.get("uriBaseId") == "%SRCROOT%"
+    assert not Path(loc["uri"]).is_absolute()
+
+
+def test_action_marketplace_branding() -> None:
+    """AC-81.13: action.yml defines Marketplace branding shield + purple."""
+    action = _load_action()
+    assert action.get("branding") == {"icon": "shield", "color": "purple"}
+
+
+def test_test_action_workflow_contract() -> None:
+    """AC-81.14 / AC-81.15 / AC-81.16: test_action.yml exercises all 5 jobs with local checkout."""
+    assert TEST_ACTION_WORKFLOW_PATH.is_file(), ".github/workflows/test_action.yml must exist"
+    raw = TEST_ACTION_WORKFLOW_PATH.read_text(encoding="utf-8")
+    wf = load_workflow(TEST_ACTION_WORKFLOW_PATH)
+    jobs = wf.get("jobs", {})
+    expected = {"clean-scan", "vulnerable-scan", "sarif-validation", "offline-scan", "diff-pr-scan"}
+    assert expected <= set(jobs)
+    assert jobs["vulnerable-scan"].get("continue-on-error") is True
+    assert EXPECTED_CHECKOUT_REF in _iter_uses(wf)
+    assert EXPECTED_SETUP_UV_REF in _iter_uses(wf)
+    assert not _pin_violations(wf)
+    assert "version: local" in raw or "version: 'local'" in raw or 'version: "local"' in raw
+    assert "GITHUB_STEP_SUMMARY" in raw
+    assert "git status --porcelain" in raw
