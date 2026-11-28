@@ -1,0 +1,72 @@
+name: Sync Verity Scan Action
+
+on:
+  workflow_run:
+    workflows: ["Publish to PyPI"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ["action.yml"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release semver (e.g. 0.2.3). Defaults to pyproject.toml version."
+        required: false
+
+jobs:
+  sync-scan-action:
+    name: Sync Verity Scan Action
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Validate action.yml
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run --with pyyaml python -c "import yaml; data = yaml.safe_load(open('action.yml', encoding='utf-8')); assert isinstance(data, dict) and 'runs' in data, 'Invalid action.yml'"
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.version }}" ]; then
+            VERSION="${{ inputs.version }}"
+          elif [ "${{ github.event_name }}" = "workflow_run" ] && [[ "${{ github.event.workflow_run.head_branch }}" == v* ]]; then
+            VERSION="${{ github.event.workflow_run.head_branch }}"
+          else
+            VERSION="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          fi
+          VERSION="${VERSION#v}"
+          echo "resolved=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Preflight token and dispatch
+        shell: bash
+        env:
+          ACTION_SYNC_TOKEN: ${{ secrets.ACTION_SYNC_TOKEN }}
+          REPO_DISPATCH_PAT: ${{ secrets.REPO_DISPATCH_PAT }}
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ steps.version.outputs.resolved }}
+        run: |
+          set -euo pipefail
+          TOKEN="${ACTION_SYNC_TOKEN:-${REPO_DISPATCH_PAT:-${HOMEBREW_TAP_TOKEN:-}}}"
+          if [ -z "${TOKEN}" ]; then
+            echo "::warning::ACTION_SYNC_TOKEN / REPO_DISPATCH_PAT secret is not configured; JMartynov/verity-scan-action will auto-sync via its scheduled sync_and_release.yml workflow"
+            exit 0
+          fi
+          if ! GH_TOKEN="$TOKEN" gh api repos/JMartynov/verity-scan-action/dispatches -f event_type=verity_core_updated -f "client_payload[core_version]=${VERSION}" -f "client_payload[source_sha]=${GITHUB_SHA}"; then
+            echo "::warning::Failed to dispatch repository_dispatch to JMartynov/verity-scan-action (token may lack scope); it will auto-sync via its scheduled sync_and_release.yml workflow"
+          fi
+          exit 0
