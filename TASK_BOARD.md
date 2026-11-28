@@ -113,7 +113,7 @@ flowchart TD
 
 - `M49` (`Partially Done` — `--llm-assist` Semantic Alignment & Path B Router wiring)
 - `M48` (`Partially Done` — `verity init` & `verity fix` config hygiene)
-- `M47` (`Not Done` — `verity view` local web viewer)
+- `M47` (`Not Done` — `verity view` local web control center & report explorer)
 - `M50` (`Not Done` — `PRO_FEATURE_REQUIRED` hooks for `--autofix`/`--explain`)
 - `M51` (`Not Done` — Snapshot `.json.gz` sync, Sigstore & config scanner dedup)
 - `M52` (`Not Done` — LangChain/CrewAI/AutoGen SAST & YARA)
@@ -187,7 +187,7 @@ flowchart TD
 | **M44** | **Free Read-Only Guard & Router Decoupling (`TASK-106-FREE`)** | Destructive-verb blocking in `readonly_guard.py` and formula de-hardcoding in `dual_path_router.py` | [M44_TASK_106_FREE_READONLY_GUARD_AND_ROUTER_DECOUPLING.md](docs/tasks/M44_TASK_106_FREE_READONLY_GUARD_AND_ROUTER_DECOUPLING.md) | `Done` | [View Item #M44](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhLvmgk`) |
 | **M45** | **Free README Tier 1/2 Focus, Pro Showcase & Parity (`TASK-110-FREE`)** | `README.md` Tier 1 / Tier 2 focus, Pro showcase, and registry / badge parity | [M45_TASK_110_FREE_README_TIER1_2_FOCUS_PRO_SHOWCASE_AND_PARITY.md](docs/tasks/M45_TASK_110_FREE_README_TIER1_2_FOCUS_PRO_SHOWCASE_AND_PARITY.md) | `Done` | [View Item #M45](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhLvnMQ`) |
 | **M46** | **Unified `verity scan` CLI (`mcp-fingerprints` + `mcp-vulnerabilities`, SBOM & Drift) (`TASK-82-FREE`)** | 17-client discovery with JSONC, composable `--scanners`, offline BK-Tree typosquat, conflicts, reachability, OWASP scorecards, CycloneDX/SPDX SBOM, inventory drift, MCP parity (`v0.2.2`) | [M46_TASK_82_FREE_UNIFIED_SCAN_CLI_SBOM_AND_DRIFT.md](docs/tasks/M46_TASK_82_FREE_UNIFIED_SCAN_CLI_SBOM_AND_DRIFT.md) | `Done` | [View Item #M46](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhMEjAI`) |
-| **M47** | **Zero-Signup Local Web Viewer (`verity view` Core SPA & Server) (`TASK-83-FREE`)** | Loopback HTTP+SSE server, DNS-rebinding/CSP/token guards, JSON/JSONL artifact indexer, zero-build ES module SPA, `ViewerRegistry` | [M47_TASK_83_FREE_LOCAL_WEB_VIEWER_SPA.md](docs/tasks/M47_TASK_83_FREE_LOCAL_WEB_VIEWER_SPA.md) | `Not Done` | [View Item #M47](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhMEjFQ`) |
+| **M47** | **Zero-Signup Local Web Control Center & Report Explorer (`verity view`) (`TASK-83-FREE`)** | Interactive loopback HTTP+SSE control center, Hero Quick-Launch & 6 full-feature views, 4-layer DNS-rebinding/CSP/token security, `activity.py` 1-line logger, secret-scrubbed indexer, `ViewerRegistry` | [M47_TASK_83_FREE_LOCAL_WEB_VIEWER_SPA.md](docs/tasks/M47_TASK_83_FREE_LOCAL_WEB_VIEWER_SPA.md) | `Not Done` | [View Item #M47](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhMEjFQ`) |
 | **M48** | **Interactive Onboarding Wizard (`verity init`) & Safe Config Fix (`verity fix`) (`TASK-84-FREE`)** | Lossless `JsoncPatcher`, `AtomicBackupManager` rollback, `verity init` wizard & `verity fix` dry-run/write config remediation | [M48_TASK_84_FREE_INTERACTIVE_INIT_AND_SAFE_FIX.md](docs/tasks/M48_TASK_84_FREE_INTERACTIVE_INIT_AND_SAFE_FIX.md) | `Partially Done` | [View Item #M48](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhMEjKw`) |
 | **M49** | **Opt-In `--llm-assist` Semantic Alignment Analyzer on UCP Path B (`TASK-87-FREE`)** | Wire `DualPathRouter` in `auditor.py`, fix `TEMPLATE_INDICATORS`, pure-stdlib `semantic_assist.py` with exact `evidence_span` guard, `--llm-assist` | [M49_TASK_87_FREE_OPT_IN_LLM_ASSIST_SEMANTIC_ALIGNMENT.md](docs/tasks/M49_TASK_87_FREE_OPT_IN_LLM_ASSIST_SEMANTIC_ALIGNMENT.md) | `Partially Done` | [View Item #M49](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhMEjOY`) |
 | **M50** | **Free `PRO_FEATURE_REQUIRED` Plugin Hooks for `--autofix` and `--explain` (`TASK-88-89-FREE`)** | `set_autofix_provider`/`set_explain_provider`, `synthesize_verified_patch`/`explain_finding_context` schemas, `PRO_FEATURE_REQUIRED` gates | [M50_TASK_88_89_FREE_AUTOFIX_AND_EXPLAIN_PLUGIN_HOOKS.md](docs/tasks/M50_TASK_88_89_FREE_AUTOFIX_AND_EXPLAIN_PLUGIN_HOOKS.md) | `Not Done` | [View Item #M50](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhMEjTI`) |
@@ -1132,15 +1132,16 @@ Plan: [`FEATURE_REALISM_ACTION_PLAN_AND_TASKS.md`](docs/reports/FEATURE_REALISM_
 - Additive OWASP MCP/LLM Top 10 enrichment & compliance scorecards (`--compliance`, `--fail-on-non-compliant`), CycloneDX 1.6 (`--format cyclonedx`) & SPDX 2.3 (`--format spdx`) SBOM export, inventory drift (`--save-inventory-baseline`, `--compare-inventory-baseline`, `--fail-on-drift` exiting `2`), and `verity_security_scan` MCP parity.
 - Released as `v0.2.2` on PyPI & Homebrew tap; verified green (`895 passed, 1 skipped` in `uv run pytest tests/`, `uv run ruff check src tests scripts`, `uv run verity test --demo`, `uv run mkdocs build --strict`).
 
-### M47: Zero-Signup Local Web Viewer (`verity view` Core SPA & Server) (`TASK-83-FREE`)
+### M47: Zero-Signup Local Web Control Center & Report Explorer (`verity view`) (`TASK-83-FREE`)
 
 **Task Spec**
 - [`M47_TASK_83_FREE_LOCAL_WEB_VIEWER_SPA.md`](docs/tasks/M47_TASK_83_FREE_LOCAL_WEB_VIEWER_SPA.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhMEjFQ`)
 
 **Status & Deliverables**
 - **Status:** `Not Done` (P1, L)
-- Loopback-only HTTP + SSE server with DNS-rebinding, CSP, and token guards (`--watch`, `--allow-live-scan`).
-- JSON/JSONL artifact indexer and zero-build ES module SPA with `ViewerRegistry`.
+- Interactive-by-default loopback HTTP + SSE control center (`--read-only` opt-out, `--allow-live-scan` backward-compatible alias, `--view` on `scan`/`test`), 4-layer localhost security gate (loopback bind, literal `Host` DNS-rebinding block, `Sec-Fetch-Site`/`Origin` check, 256-bit `#token=` -> `X-Verity-View-Token`), and zero-inline strict CSP.
+- Concise 1-line backend terminal & SSE `ActivityLogBuffer` (`activity.py`, zero `GET 200` static/health noise, ANSI/control-char + `_scrub_secrets()` sanitization) plus secret-scrubbed `ArtifactIndex` (`verity.scan.v1`, `verity.test.v1`, `verity.sbom.v1`, `verity.stream.jsonl`, offline `.sarif`).
+- Zero-build native ES module SPA (`importlib.resources` wheel packaging, `<dialog closedby="any">`, `[popover]`, `light-dark()`, `tbody.moveBefore()`, `textContent`-only XSS immunity) featuring the top Hero Quick-Launch bar, 6 full-feature `verity-redteam-core` control views, `M40` `PRO_FEATURE_REQUIRED` gates on live SARIF export & `/api/v1/explain`, and `ViewerRegistry` plugin hooks.
 
 ### M48: Interactive Onboarding Wizard (`verity init`) & Safe Config Fix (`verity fix`) (`TASK-84-FREE`)
 
