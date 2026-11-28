@@ -1,0 +1,25 @@
+- id: verity-scan
+  name: Verity MCP Security Scan (Python AST & Configs)
+  description: Offline static AST & MCP configuration security check using Verity RedTeam Core.
+  entry: verity scan --offline --fail-on-findings --path
+  language: python
+  types_or: [python, json, yaml]
+  require_serial: true
+  pass_filenames: true
+
+- id: verity-scan-configs
+  name: Verity MCP Config & Schema Audit
+  description: Scan staged MCP client/workspace configs (.cursor/mcp.json, mcp.json, claude.json, etc.) for hardcoded secrets, unsafe shell wrappers, and OSV CVEs.
+  entry: verity scan --offline --fail-on-findings --config-file
+  language: python
+  files: (^|/)(\.cursor/mcp\.json|\.vscode/mcp\.json|\.mcp\.json|claude(\.json|_desktop_config\.json)|mcp\.json|librechat\.yaml)$
+  require_serial: true
+  pass_filenames: true
+
+- id: verity-scan-uvx
+  name: Verity MCP Security Scan (uvx zero-venv)
+  description: Run Verity scan via ephemeral uvx without pre-commit virtualenv build overhead.
+  entry: uvx verity-redteam-core scan --offline --fail-on-findings --path .
+  language: system
+  types_or: [python, json, yaml]
+  pass_filenames: false

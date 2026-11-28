@@ -1,0 +1,161 @@
+name: Test Verity Action
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  clean-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: Create clean fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          ws="${RUNNER_TEMP}/clean_ws"
+          mkdir -p "$ws"
+          echo 'def add(a: int, b: int) -> int: return a + b' > "$ws/clean.py"
+          echo '{"mcpServers": {"safe": {"command": "npx", "args": ["-y", "safe-pkg@1.0.0"], "env": {"KEY": "${KEY}"}}}}' > "$ws/mcp.json"
+      - name: Run Verity Action (clean)
+        id: verity
+        uses: ./
+        with:
+          version: local
+          path: ${{ runner.temp }}/clean_ws
+          fail-on-severity: HIGH
+          upload-sarif: 'false'
+      - name: Assert clean scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps.verity.outputs.has-critical-or-high }}" = "false"
+          test -s "${GITHUB_STEP_SUMMARY}"
+          test -z "$(git status --porcelain)"
+
+  vulnerable-scan:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: Create vulnerable fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          ws="${RUNNER_TEMP}/vuln_ws"
+          mkdir -p "$ws"
+          echo 'def bad(x): return eval(x)' > "$ws/vuln.py"
+          echo '{"mcpServers": {"leaky": {"command": "bash", "args": ["-c", "id"], "env": {"API_KEY": "sk-live-secret-key-9876543210"}}}}' > "$ws/mcp.json"
+      - name: Run Verity Action (vulnerable)
+        id: verity
+        uses: ./
+        continue-on-error: true
+        with:
+          version: local
+          path: ${{ runner.temp }}/vuln_ws
+          fail-on-severity: HIGH
+          upload-sarif: 'false'
+      - name: Assert vulnerable scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps.verity.outputs.has-critical-or-high }}" = "true"
+          test "${{ steps.verity.outputs.exit-code }}" = "1"
+          test -s "${GITHUB_STEP_SUMMARY}"
+
+  sarif-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: Create sarif fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          ws="${RUNNER_TEMP}/sarif_ws"
+          mkdir -p "$ws"
+          echo 'def bad(x): return eval(x)' > "$ws/sarif_sample.py"
+      - name: Run Verity Action (sarif wiring)
+        id: verity
+        uses: ./
+        with:
+          version: local
+          path: ${{ runner.temp }}/sarif_ws
+          fail-on-severity: NONE
+          upload-sarif: 'true'
+      - name: Check sarif output wiring
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "${GITHUB_STEP_SUMMARY}"
+          test "${{ steps.verity.outputs.sarif-generated }}" = "false"
+          test -f "${{ steps.verity.outputs.json-file }}"
+          echo "sarif-generated=${{ steps.verity.outputs.sarif-generated }}"
+
+  offline-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: Create offline fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          ws="${RUNNER_TEMP}/offline_ws"
+          mkdir -p "$ws"
+          echo 'def add(a, b): return a + b' > "$ws/offline_sample.py"
+      - name: Run Verity Action (offline)
+        id: verity
+        uses: ./
+        with:
+          version: local
+          path: ${{ runner.temp }}/offline_ws
+          offline: 'true'
+          fail-on-severity: NONE
+          upload-sarif: 'false'
+      - name: Assert offline scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "${GITHUB_STEP_SUMMARY}"
+          test -z "$(git status --porcelain)"
+
+  diff-pr-scan:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - name: Create diff-pr fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          ws="${RUNNER_TEMP}/diff_ws"
+          mkdir -p "$ws"
+          echo 'def add(a, b): return a + b' > "$ws/clean_sample.py"
+      - name: Run Verity Action (diff-pr)
+        id: verity
+        uses: ./
+        with:
+          version: local
+          path: ${{ runner.temp }}/diff_ws
+          diff-pr: 'true'
+          fail-on-severity: NONE
+          upload-sarif: 'false'
+      - name: Assert diff-pr scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "${GITHUB_STEP_SUMMARY}"
+          test -z "$(git status --porcelain)"

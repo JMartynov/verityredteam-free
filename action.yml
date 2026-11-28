@@ -1,0 +1,407 @@
+name: "Verity MCP Security Scan"
+description: "Scan MCP servers, configurations, tool schemas, and Python source code for security vulnerabilities."
+author: "Verity RedTeam"
+
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  path:
+    description: "Path(s) to scan (space-separated for multiple)."
+    required: false
+    default: '.'
+  config-file:
+    description: "MCP config file(s) to scan (space-separated for multiple)."
+    required: false
+    default: ''
+  schema-file:
+    description: "JSON file containing MCP tool definitions."
+    required: false
+    default: ''
+  fail-on-severity:
+    description: "Return non-zero when a finding meets or exceeds this severity."
+    required: false
+    default: 'HIGH'
+  offline:
+    description: "Run in offline mode (use cached snapshots only)."
+    required: false
+    default: 'false'
+  live-probe:
+    description: "Actively probe configured MCP servers (opt-in)."
+    required: false
+    default: 'false'
+  upload-sarif:
+    description: "Upload SARIF to GitHub Code Scanning (requires Pro SARIF exporter)."
+    required: false
+    default: 'true'
+  sarif-category:
+    description: "SARIF category label."
+    required: false
+    default: 'verity-mcp-scan'
+  diff-pr:
+    description: "Only report findings introduced by this PR."
+    required: false
+    default: 'false'
+  version:
+    description: "Verity version to install ('latest', 'local', or explicit version)."
+    required: false
+    default: 'latest'
+  python-version:
+    description: "Python version for the Verity virtualenv."
+    required: false
+    default: '3.12'
+  cache:
+    description: "Whether to cache the Verity virtualenv."
+    required: false
+    default: 'true'
+  extra-packages:
+    description: "Extra packages to install in the virtualenv (space-separated)."
+    required: false
+    default: ''
+
+outputs:
+  findings-count:
+    description: "Number of findings in the scan report."
+    value: ${{ steps.scan.outputs.findings-count }}
+  critical-count:
+    description: "Number of CRITICAL findings."
+    value: ${{ steps.scan.outputs.critical-count }}
+  high-count:
+    description: "Number of HIGH findings."
+    value: ${{ steps.scan.outputs.high-count }}
+  has-critical-or-high:
+    description: "Whether any CRITICAL or HIGH finding exists."
+    value: ${{ steps.scan.outputs.has-critical-or-high }}
+  sarif-file:
+    description: "Path to the generated SARIF file (empty when no Pro exporter)."
+    value: ${{ steps.scan.outputs.sarif-file }}
+  json-file:
+    description: "Path to the raw JSON scan report."
+    value: ${{ steps.scan.outputs.json-file }}
+  sarif-generated:
+    description: "Whether SARIF was actually emitted."
+    value: ${{ steps.scan.outputs.sarif-generated }}
+  exit-code:
+    description: "Computed exit code for the run."
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v6
+      with:
+        python-version: ${{ inputs.python-version }}
+        enable-cache: ${{ inputs.cache == 'true' }}
+
+    - name: Cache Verity virtualenv
+      if: inputs.cache == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/verity-cache
+        key: ${{ runner.os }}-verity-${{ inputs.version }}-${{ hashFiles('pyproject.toml', 'uv.lock') }}
+        restore-keys: ${{ runner.os }}-verity-
+
+    - name: Install Verity
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_EXTRA_PACKAGES: ${{ inputs.extra-packages }}
+        INPUT_PYTHON_VERSION: ${{ inputs.python-version }}
+        UV_CACHE_DIR: ${{ runner.temp }}/verity-cache
+      run: |
+        set -euo pipefail
+        verity_dir="${RUNNER_TEMP}/verity"
+        VERITY_VENV="${verity_dir}/.venv"
+        mkdir -p "${verity_dir}"
+        uv venv --python "${INPUT_PYTHON_VERSION}" "${VERITY_VENV}"
+        if [ "${INPUT_VERSION}" = "local" ]; then
+          uv pip install --python "${VERITY_VENV}/bin/python" "${GITHUB_ACTION_PATH}"
+        elif [ "${INPUT_VERSION}" = "latest" ]; then
+          uv pip install --python "${VERITY_VENV}/bin/python" verity-redteam-core
+        else
+          uv pip install --python "${VERITY_VENV}/bin/python" "verity-redteam-core==${INPUT_VERSION}"
+        fi
+        if [ -n "${INPUT_EXTRA_PACKAGES:-}" ]; then
+          read -r -a EXTRA_ITEMS <<< "${INPUT_EXTRA_PACKAGES}"
+          uv pip install --python "${VERITY_VENV}/bin/python" "${EXTRA_ITEMS[@]}"
+        fi
+
+    - name: Scan and post-process
+      id: scan
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_CONFIG_FILE: ${{ inputs.config-file }}
+        INPUT_SCHEMA_FILE: ${{ inputs.schema-file }}
+        INPUT_OFFLINE: ${{ inputs.offline }}
+        INPUT_LIVE_PROBE: ${{ inputs.live-probe }}
+        INPUT_FAIL_ON_SEVERITY: ${{ inputs.fail-on-severity }}
+        INPUT_UPLOAD_SARIF: ${{ inputs.upload-sarif }}
+        INPUT_DIFF_PR: ${{ inputs.diff-pr }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      run: |
+        set -euo pipefail
+        verity_dir="${RUNNER_TEMP}/verity"
+        VERITY_VENV="${verity_dir}/.venv"
+        mkdir -p "${verity_dir}"
+        JSON_OUT="${verity_dir}/verity-results.json"
+
+        SCAN_ARGS=(--format json --output "${JSON_OUT}")
+        if [ -n "${INPUT_PATH:-}" ]; then
+          read -r -a PATH_ITEMS <<< "${INPUT_PATH}"
+          SCAN_ARGS+=(--path "${PATH_ITEMS[@]}")
+        fi
+        if [ -n "${INPUT_CONFIG_FILE:-}" ]; then
+          read -r -a CFG_ITEMS <<< "${INPUT_CONFIG_FILE}"
+          SCAN_ARGS+=(--config-file "${CFG_ITEMS[@]}")
+        fi
+        if [ -n "${INPUT_SCHEMA_FILE:-}" ]; then
+          SCAN_ARGS+=(--schema-file "${INPUT_SCHEMA_FILE}")
+        fi
+        if [ "${INPUT_OFFLINE:-false}" = "true" ]; then
+          SCAN_ARGS+=(--offline)
+        fi
+        if [ "${INPUT_LIVE_PROBE:-false}" = "true" ]; then
+          SCAN_ARGS+=(--live-probe)
+        fi
+
+        set +e
+        "${VERITY_VENV}/bin/verity" scan "${SCAN_ARGS[@]}"
+        set -e
+
+        if [ "${INPUT_DIFF_PR:-false}" = "true" ] && [ -n "${BASE_SHA:-}" ]; then
+          BASE_DIR="${verity_dir}/base-checkout"
+          set +e
+          git worktree add --detach "${BASE_DIR}" "${BASE_SHA}"
+          WORKTREE_RC=$?
+          set -e
+          if [ $WORKTREE_RC -eq 0 ]; then
+            BASE_JSON="${verity_dir}/verity-base-results.json"
+            BASE_ARGS=(--format json --output "${BASE_JSON}")
+            if [ -n "${INPUT_PATH:-}" ]; then
+              read -r -a BPATH_ITEMS <<< "${INPUT_PATH}"
+              BASE_ARGS+=(--path "${BPATH_ITEMS[@]}")
+            fi
+            if [ -n "${INPUT_CONFIG_FILE:-}" ]; then
+              read -r -a BCFG_ITEMS <<< "${INPUT_CONFIG_FILE}"
+              BASE_ARGS+=(--config-file "${BCFG_ITEMS[@]}")
+            fi
+            if [ -n "${INPUT_SCHEMA_FILE:-}" ]; then
+              BASE_ARGS+=(--schema-file "${INPUT_SCHEMA_FILE}")
+            fi
+            if [ "${INPUT_OFFLINE:-false}" = "true" ]; then
+              BASE_ARGS+=(--offline)
+            fi
+            ( cd "${BASE_DIR}" && "${VERITY_VENV}/bin/verity" scan "${BASE_ARGS[@]}" ) || true
+            git worktree remove --force "${BASE_DIR}" || true
+          fi
+        fi
+
+        # shellcheck disable=SC1091
+        source "${VERITY_VENV}/bin/activate"
+        python - <<'PYEOF'
+        import json
+        import os
+        import sys
+        from pathlib import Path
+
+        verity_dir = Path(os.environ["RUNNER_TEMP"]) / "verity"
+        json_path = verity_dir / "verity-results.json"
+        base_path = verity_dir / "verity-base-results.json"
+        report = json.loads(json_path.read_text(encoding="utf-8"))
+        cwd = os.getcwd()
+
+        def _rel(path):
+            try:
+                s = str(path or "")
+                if not s:
+                    return s
+                p = Path(s)
+                if not p.is_absolute():
+                    return s
+            except Exception:
+                return str(path or "")
+            try:
+                rel = os.path.relpath(os.path.abspath(str(p)), cwd)
+            except Exception:
+                return str(p)
+            if rel == ".." or rel.startswith(".." + os.sep):
+                return str(p)
+            return rel
+
+        for finding in report.get("findings", []) or []:
+            fp = finding.get("file_path")
+            if fp:
+                finding["file_path"] = _rel(fp)
+
+        if os.environ.get("INPUT_DIFF_PR", "false").lower() == "true" and base_path.is_file():
+            try:
+                base_report = json.loads(base_path.read_text(encoding="utf-8"))
+            except Exception:
+                base_report = {}
+            base_fps = set()
+            base_keys = set()
+            for bf in base_report.get("findings", []) or []:
+                bfp = bf.get("fingerprint")
+                if bfp:
+                    base_fps.add(str(bfp))
+                base_keys.add((
+                    str(bf.get("rule_id") or ""),
+                    _rel(bf.get("file_path") or ""),
+                    str(bf.get("title") or ""),
+                ))
+            filtered = []
+            for f in report.get("findings", []) or []:
+                fp_val = f.get("fingerprint")
+                if fp_val and str(fp_val) in base_fps:
+                    continue
+                key = (
+                    str(f.get("rule_id") or ""),
+                    str(f.get("file_path") or ""),
+                    str(f.get("title") or ""),
+                )
+                if not fp_val and key in base_keys:
+                    continue
+                filtered.append(f)
+            report["findings"] = filtered
+            counts = {"CRITICAL": 0, "HIGH": 0, "MEDIUM": 0, "LOW": 0, "INFO": 0}
+            for f in filtered:
+                sev = str(f.get("severity") or "INFO").upper()
+                if sev not in counts:
+                    counts[sev] = 0
+                counts[sev] += 1
+            summary = report.setdefault("summary", {})
+            summary["total_findings"] = len(filtered)
+            summary["severity_counts"] = counts
+            try:
+                json_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+            except Exception:
+                pass
+
+        upload_sarif = os.environ.get("INPUT_UPLOAD_SARIF", "true").lower() == "true"
+        sarif_generated = False
+        sarif_file = ""
+        if upload_sarif:
+            exporter = None
+            try:
+                from verity.cli import _load_sarif_exporter
+                exporter = _load_sarif_exporter()
+            except Exception:
+                exporter = None
+            if exporter is not None:
+                try:
+                    payload = exporter(report) if callable(exporter) else report
+                except Exception:
+                    payload = None
+                if isinstance(payload, str):
+                    try:
+                        payload = json.loads(payload)
+                    except Exception:
+                        payload = None
+                if isinstance(payload, dict):
+                    for run in payload.get("runs", []) or []:
+                        for result in run.get("results", []) or []:
+                            for loc in result.get("locations", []) or []:
+                                phys = loc.get("physicalLocation") or {}
+                                artifact = phys.get("artifactLocation") or {}
+                                uri = artifact.get("uri")
+                                if isinstance(uri, str) and uri and not uri.startswith(("%", "http://", "https://")):
+                                    try:
+                                        if os.path.isabs(uri):
+                                            rel_uri = os.path.relpath(uri, cwd)
+                                        else:
+                                            rel_uri = uri
+                                    except Exception:
+                                        rel_uri = uri
+                                    artifact["uri"] = rel_uri.replace(os.sep, "/")
+                                artifact["uriBaseId"] = "%SRCROOT%"
+                                phys["artifactLocation"] = artifact
+                                loc["physicalLocation"] = phys
+                    sarif_out = verity_dir / "verity-results.sarif"
+                    try:
+                        sarif_out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+                        sarif_generated = True
+                        sarif_file = str(sarif_out)
+                    except Exception:
+                        sarif_generated = False
+                        sarif_file = ""
+
+        summary_counts = (report.get("summary") or {}).get("severity_counts") or {}
+        try:
+            critical = int(summary_counts.get("CRITICAL", 0) or 0)
+        except Exception:
+            critical = 0
+        try:
+            high = int(summary_counts.get("HIGH", 0) or 0)
+        except Exception:
+            high = 0
+        findings_count = len(report.get("findings", []) or [])
+        has_crit_or_high = (critical + high) > 0
+
+        SEV_RANK = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3, "INFO": 4}
+        threshold = str(os.environ.get("INPUT_FAIL_ON_SEVERITY", "HIGH") or "HIGH").upper()
+        exit_code = 0
+        if threshold != "NONE":
+            limit = SEV_RANK.get(threshold, 1)
+            for f in report.get("findings", []) or []:
+                sev = str(f.get("severity") or "INFO").upper()
+                if SEV_RANK.get(sev, len(SEV_RANK)) <= limit:
+                    exit_code = 1
+                    break
+
+        outputs_path = os.environ.get("GITHUB_OUTPUT")
+        if outputs_path:
+            try:
+                with open(outputs_path, "a", encoding="utf-8") as fh:
+                    fh.write(f"findings-count={findings_count}\n")
+                    fh.write(f"critical-count={critical}\n")
+                    fh.write(f"high-count={high}\n")
+                    fh.write(f"has-critical-or-high={'true' if has_crit_or_high else 'false'}\n")
+                    fh.write(f"sarif-file={sarif_file}\n")
+                    fh.write(f"json-file={str(json_path)}\n")
+                    fh.write(f"sarif-generated={'true' if sarif_generated else 'false'}\n")
+                    fh.write(f"exit-code={exit_code}\n")
+            except Exception:
+                pass
+
+        markdown = ""
+        try:
+            from verity.reporting import render_scan_markdown
+            markdown = render_scan_markdown(report) or ""
+        except Exception:
+            markdown = ""
+        if not isinstance(markdown, str):
+            markdown = ""
+        if "# Verity Scan Report" not in markdown:
+            markdown = "# Verity Scan Report\n\n" + markdown
+        present_paths = {str(f.get("file_path") or "") for f in report.get("findings", []) or []}
+        present_rules = {str(f.get("rule_id") or "") for f in report.get("findings", []) or []}
+        missing_paths = sorted(p for p in present_paths if p and p not in markdown)
+        missing_rules = sorted(r for r in present_rules if r and r not in markdown)
+        if missing_paths or missing_rules:
+            markdown += "\n\n## Findings Summary\n\n"
+            for p in missing_paths:
+                markdown += f"- File: `{p}`\n"
+            for r in missing_rules:
+                markdown += f"- Rule: `{r}`\n"
+        summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary_path:
+            try:
+                with open(summary_path, "a", encoding="utf-8") as fh:
+                    fh.write(markdown)
+                    if not markdown.endswith("\n"):
+                        fh.write("\n")
+            except Exception:
+                pass
+
+        sys.exit(exit_code)
+        PYEOF
+
+    - name: Upload SARIF
+      if: always() && inputs.upload-sarif == 'true' && steps.scan.outputs.sarif-generated == 'true'
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif-file }}
+        category: ${{ inputs.sarif-category }}
