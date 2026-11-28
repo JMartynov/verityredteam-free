@@ -204,11 +204,11 @@ steps:
       fail-on-severity: HIGH
 ~~~
 
-Supply `verity-pro` via `extra-packages` to enable `[Pro]` SARIF v2.1.0 upload (`github/codeql-action/upload-sarif@v3`). See the [CI/CD pipelines reference](../cli/reference.md#cicd-pipelines) for all inputs and outputs.
+Supply `verity-pro` via `extra-packages` to enable `[Pro]` SARIF v2.1.0 upload (`github/codeql-action/upload-sarif@v3`). See the [GitHub Action & Pre-Commit guide](../ci/github-actions.md) for all 13 inputs, 8 outputs, and workflow recipes.
 
 ### Official Pre-Commit Hooks (`.pre-commit-hooks.yaml`)
 
-Add Verity to `.pre-commit-config.yaml` (all hooks run `--offline` in `<1s` on staged files):
+Add Verity to `.pre-commit-config.yaml` (all hooks run `--offline` in `<1s` on staged files; see [Companion Pre-Commit Hooks](../ci/github-actions.md#companion-pre-commit-hooks)):
 
 ~~~yaml
 repos:

@@ -432,7 +432,7 @@ git add .verity-baseline.json && git commit -m "chore: refresh verity tool basel
 ## Next steps
 
 - Full flag reference: [CLI reference](../cli/reference.md).
-- GitHub Actions: drop in [`JMartynov/verity-scan-action@v1`](../cli/reference.md#github-actions) (`fail-on-severity: HIGH`, `diff-pr: "true"`, `offline: "true"`).
-- Pre-commit: enable `verity-scan`, `verity-scan-configs`, or `verity-scan-uvx` via [`.pre-commit-hooks.yaml`](../cli/reference.md#pre-commit) (`rev: v0.2.3`).
+- GitHub Actions: drop in [`JMartynov/verity-scan-action@v1`](../ci/github-actions.md) (`fail-on-severity: HIGH`, `diff-pr: "true"`, `offline: "true"`).
+- Pre-commit: enable `verity-scan`, `verity-scan-configs`, or `verity-scan-uvx` via [`.pre-commit-hooks.yaml`](../ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.3`).
 - Machine output: `--format json` (SARIF via `--format sarif` is `[Pro]`).
 - Keep probes offline unless you are explicitly testing a live target.

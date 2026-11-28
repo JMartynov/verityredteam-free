@@ -269,6 +269,9 @@ flowchart LR
     MAP --> WRITE[Write artifact atomically]
 ```
 
+!!! tip "Automated GitHub Code Scanning Upload"
+    To run `verity scan` in CI and automatically upload OASIS SARIF v2.1.0 with `%SRCROOT%` URI normalization to GitHub Code Scanning (`github/codeql-action/upload-sarif@v3`), configure [`JMartynov/verity-scan-action@v1`](../ci/github-actions.md#6-github-code-scanning-sarif-v210-upload-pro) with `extra-packages: "verity-pro"` and `upload-sarif: "true"`.
+
 ## Agent-Native MCP Server Actions
 
 The Free `verity serve` surface exposes four tools — `verity_security_scan`,

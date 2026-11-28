@@ -71,6 +71,8 @@ nav:
       - Quickstart: getting-started/quickstart.md
   - CLI Reference:
       - Command Reference: cli/reference.md
+  - CI/CD & GitHub Action:
+      - GitHub Action & Pre-Commit: ci/github-actions.md
   - Security Rules:
       - Rule Catalog (22 Rules): rules/catalog.md
   - Guards & Runtime:

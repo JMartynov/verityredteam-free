@@ -2,7 +2,7 @@
 
 **Find the exploitable path before an attacker does.** Verity is a zero-Docker, MCP-native red-team toolkit for MCP servers, AI database agents, and the IDE clients that connect them. It combines static configuration analysis, AST-aware source review, dialect-specific SQL validation, live exploit verification, and an MCP server that lets assistants invoke security tooling directly.
 
-[Quick start](getting-started/installation.md) · [Homebrew Tap](getting-started/installation.md#install-with-homebrew) · [Feature matrix](#feature-matrix) · [Architecture](#architecture) · [Walkthroughs](#end-to-end-walkthroughs)
+[Quick start](getting-started/installation.md) · [Homebrew Tap](getting-started/installation.md#install-with-homebrew) · [GitHub Action & CI/CD](ci/github-actions.md) · [Feature matrix](#feature-matrix) · [Architecture](#architecture) · [Walkthroughs](#end-to-end-walkthroughs)
 
 ---
 
@@ -133,7 +133,7 @@ The first command rejects stacked statements via `SqlSecurityGuard`. The second 
 
 ### 4. Missing CI/CD Security Gates
 
-Without a gate, MCP configuration and agent code changes merge unreviewed. Add the official [`JMartynov/verity-scan-action@v1`](cli/reference.md#github-actions) GitHub Action or [`.pre-commit-hooks.yaml`](cli/reference.md#pre-commit) (`rev: v0.2.3`) to enforce deterministic severity thresholds on every commit and pull request:
+Without a gate, MCP configuration and agent code changes merge unreviewed. Add the official [`JMartynov/verity-scan-action@v1`](ci/github-actions.md) GitHub Action or [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.3`) to enforce deterministic severity thresholds on every commit and pull request:
 
 ~~~yaml
 - uses: actions/checkout@v5
@@ -504,4 +504,4 @@ The non-zero exit code fails a CI gate configured with `--fail-on-findings`, whi
 - [Install Verity](getting-started/installation.md) for your environment (or run `brew tap JMartynov/tap && brew install verity` on macOS/Linux for an isolated, zero-Python-setup install).
 - Run `verity test --demo` and `verity scan --path . --format terminal` on an existing MCP configuration.
 - Add `verity serve` to your IDE and ask the assistant to scan the current workspace.
-- Gate commits with [`.pre-commit-hooks.yaml`](cli/reference.md#pre-commit) (`rev: v0.2.3`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](cli/reference.md#github-actions).
+- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.3`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).

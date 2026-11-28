@@ -528,6 +528,9 @@ GitHub Actions upload:
 
 ### GitHub Actions
 
+!!! tip "Dedicated CI/CD & GitHub Action Guide"
+    For the complete 13-input & 8-output reference tables, Mermaid pipeline architecture, 6 copy-paste workflow recipes (`diff-pr`, `.verity-baseline.json`, air-gapped `offline`, downstream step outputs, `[Pro]` SARIF v2.1.0 Code Scanning upload), and companion pre-commit hooks, see [GitHub Action & Pre-Commit Hooks](../ci/github-actions.md).
+
 Use the official composite action [`JMartynov/verity-scan-action@v1`](https://github.com/JMartynov/verity-scan-action) for cached `uv` execution, single-pass JSON/summary generation, and `${{ runner.temp }}/verity/` artifact isolation:
 
 ~~~yaml
@@ -557,8 +560,7 @@ Enable brownfield PR-diff mode (`diff-pr: "true"` with `fetch-depth: 0`) or air-
           fail-on-severity: HIGH
 ~~~
 
-- **Key inputs:** `path` (`.`), `config-file`, `schema-file`, `fail-on-severity` (`HIGH`), `offline` (`false`), `live-probe` (`false`), `upload-sarif` (`true`), `sarif-category` (`verity-mcp-scan`), `diff-pr` (`false`), `version` (`latest`), `python-version` (`3.12`), `cache` (`true`), `extra-packages`.
-- **Outputs:** `findings-count`, `critical-count`, `high-count`, `has-critical-or-high`, `json-file`, `sarif-file`, `sarif-generated`, `exit-code`.
+- **Inputs & Outputs:** Supports 13 inputs (`path`, `config-file`, `schema-file`, `fail-on-severity`, `offline`, `live-probe`, `upload-sarif`, `sarif-category`, `diff-pr`, `version`, `python-version`, `cache`, `extra-packages`) and emits 8 step outputs (`findings-count`, `critical-count`, `high-count`, `has-critical-or-high`, `sarif-file`, `json-file`, `sarif-generated`, `exit-code`). See the [complete inputs and outputs tables](../ci/github-actions.md#complete-action-inputs-reference).
 - **`[Pro]` SARIF v2.1.0 upload:** Supply `verity-pro` via `extra-packages` to emit SARIF v2.1.0 (`sarif-generated=true`) and trigger `github/codeql-action/upload-sarif@v3`. In Free, `--format sarif` `[Pro]` returns `PRO_FEATURE_REQUIRED` (exit code `2`) with zero partial files, leaving `sarif-generated=false`.
 
 Direct CLI alternative (`actions/checkout@v5` + `astral-sh/setup-uv@v6`):
@@ -616,7 +618,7 @@ Emit `scan.sarif` with `[Pro]` (`verity-pro` installed) when GitLab's SAST repor
 
 ### pre-commit
 
-Use the official `.pre-commit-hooks.yaml` repository in `.pre-commit-config.yaml` (all hooks default to `--offline` for `<1s` local commits):
+Use the official `.pre-commit-hooks.yaml` repository in `.pre-commit-config.yaml` (all hooks default to `--offline` for `<1s` local commits; see the [Pre-Commit Hooks Guide](../ci/github-actions.md#companion-pre-commit-hooks) for hook comparison and daily commands):
 
 ~~~yaml
 repos:
