@@ -454,6 +454,8 @@ def run_lookup_action(payload: dict[str, Any], activity: Any) -> dict[str, Any]:
             results: list[Any] = []
             if identifier:
                 raw = engine.query(str(identifier), version=payload.get("version"))
+                if hasattr(raw, "to_dict"):
+                    raw = raw.to_dict()
                 if raw is not None:
                     results = raw if isinstance(raw, list) else [raw]
             else:

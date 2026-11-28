@@ -8,33 +8,77 @@
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header>
-<h1>Verity Control Center</h1>
-<nav aria-label="Views">
-<button data-tab="findings" type="button">Findings</button>
-<button data-tab="scan-studio" type="button">Scan Studio</button>
-<button data-tab="guards" type="button">Guards</button>
-<button data-tab="intel" type="button">Intel</button>
-<button data-tab="sbom" type="button">SBOM</button>
-<button data-tab="stream" type="button">Stream</button>
-</nav>
-<button type="button" popovertarget="help-popover">Help</button>
-<div id="help-popover" popover>Verity viewer help.</div>
-<p id="status" role="status"></p>
+<a class="skip-link" href="#main-title">Skip to main content</a>
+<header class="topbar">
+<div class="brand"><span class="brand-mark" aria-hidden="true">◆</span><h1 id="main-title" tabindex="-1">Verity Control Center</h1></div>
+<span id="workspace-pill" class="pill" aria-live="off">Workspace: —</span>
+<span id="server-status-pill" class="pill pill--ok" aria-live="polite">Loopback · Watch ON</span>
+<span id="pro-badge" class="pill pill--accent" hidden>Pro</span>
+<div class="topbar-actions">
+<button type="button" id="command-palette-open" class="btn btn-secondary" commandfor="command-palette" command="show-modal" aria-keyshortcuts="Control+K Meta+K">⌘K Actions</button>
+<button type="button" id="btn-activity" class="btn btn-secondary" popovertarget="activity-popover">Activity <span id="activity-count" class="pill-count">0</span></button>
+<div id="activity-popover" popover="auto" class="popover-panel" aria-label="Backend Activity Log"><div class="popover-header"><strong>Live Activity</strong><button type="button" id="btn-refresh-activity" class="btn btn-ghost">Refresh</button></div><div id="activity-feed" class="activity-feed" aria-live="polite"></div></div>
+<div class="theme-group" role="group" aria-label="Theme"><button type="button" data-theme-choice="system" aria-pressed="true">System</button><button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button><button type="button" data-theme-choice="light" aria-pressed="false">Light</button></div>
+<button type="button" id="btn-copy-session" class="btn btn-secondary">Copy Session URL</button>
+</div>
 </header>
-<main>
-<section id="findings" data-tab-panel="findings"></section>
-<section id="scan-studio" data-tab-panel="scan-studio"></section>
-<section id="guards" data-tab-panel="guards"></section>
-<section id="intel" data-tab-panel="intel"></section>
-<section id="sbom" data-tab-panel="sbom"></section>
-<section id="stream" data-tab-panel="stream"></section>
+<section class="hero-strip" aria-label="Quick Launch Actions">
+<button type="button" id="btn-quick-workstation" class="btn btn-primary" data-mutates="true">Audit Workstation</button>
+<div class="quick-scan">
+<input id="quick-scan-path" type="text" value="." aria-label="Scan path">
+<select id="quick-scan-preset" aria-label="Scan preset"><option value="full">Full</option><option value="ci_gate">CI Gate ≥HIGH</option><option value="offline">Offline</option><option value="owasp_sbom">OWASP + SBOM</option></select>
+<button type="button" id="btn-quick-scan" class="btn btn-primary" data-mutates="true">Run Scan</button>
+</div>
+<button type="button" id="btn-quick-demo" class="btn btn-accent" data-mutates="true">Run Demo Lab</button>
+<div class="quick-check">
+<input id="quick-check-input" type="text" placeholder="SQL query or CVE/pkg…" aria-label="Quick SQL or CVE check">
+<button type="button" id="btn-quick-sql" class="btn btn-secondary">Check SQL</button>
+<button type="button" id="btn-quick-cve" class="btn btn-secondary">Lookup CVE</button>
+</div>
+<div id="live-progress" class="live-progress" hidden><progress id="progress-bar" max="100" value="0"></progress><span id="progress-label">Ready</span></div>
+</section>
+<section class="posture-ribbon" aria-label="Posture and Run Selector">
+<select id="run-select" aria-label="Select run artifact"></select>
+<button type="button" id="btn-refresh-runs" class="btn btn-secondary">Refresh</button>
+<label class="btn btn-secondary file-picker-label">Open File<input id="drop-zone-input" type="file" accept=".json,.jsonl,.log,.sarif" class="sr-only"></label>
+<div id="drop-zone" class="drop-zone" tabindex="0" role="region" aria-label="Drop report file">Drop .json / .sarif / .jsonl</div>
+<span id="ci-gate-badge" class="pill" aria-live="polite">GATE: —</span>
+<div id="severity-pills" class="severity-pills" role="group" aria-label="Severity filter"><button type="button" data-severity="ALL" aria-pressed="true">ALL</button><button type="button" data-severity="CRITICAL" aria-pressed="false">CRITICAL</button><button type="button" data-severity="HIGH" aria-pressed="false">HIGH</button><button type="button" data-severity="MEDIUM" aria-pressed="false">MEDIUM</button><button type="button" data-severity="LOW" aria-pressed="false">LOW</button><button type="button" data-severity="INFO" aria-pressed="false">INFO</button><button type="button" data-severity="SUPPRESSED" aria-pressed="false">SUPPRESSED</button></div>
+<dl class="kpis"><div><dt>Findings</dt><dd id="kpi-findings">0</dd></div><div><dt>Files</dt><dd id="kpi-files">0</dd></div><div><dt>OWASP</dt><dd id="kpi-owasp">—</dd></div><div><dt>Suppressed</dt><dd id="kpi-suppressed">0</dd></div></dl>
+</section>
+<nav class="tab-nav" aria-label="Primary Views"><div id="primary-tabs" class="tab-bar" focusgroup="tablist nomemory" aria-label="Primary views">
+<button type="button" class="tab-btn" data-tab="findings" aria-selected="true" tabindex="0" focusgroupstart>Findings &amp; Reports</button>
+<button type="button" class="tab-btn" data-tab="scan-studio" aria-selected="false" tabindex="-1">Scan Studio</button>
+<button type="button" class="tab-btn" data-tab="guards" aria-selected="false" tabindex="-1">SQL &amp; Runtime Guards</button>
+<button type="button" class="tab-btn" data-tab="intel" aria-selected="false" tabindex="-1">Passports &amp; CVEs</button>
+<button type="button" class="tab-btn" data-tab="sbom" aria-selected="false" tabindex="-1">SBOM, Drift &amp; Baseline</button>
+<button type="button" class="tab-btn" data-tab="stream" aria-selected="false" tabindex="-1">Stream &amp; MCP Server</button>
+</div></nav>
+<main id="main-content">
+<section id="findings" class="view-panel" data-tab-panel="findings"></section>
+<section id="scan-studio" class="view-panel" data-tab-panel="scan-studio" hidden></section>
+<section id="guards" class="view-panel" data-tab-panel="guards" hidden></section>
+<section id="intel" class="view-panel" data-tab-panel="intel" hidden></section>
+<section id="sbom" class="view-panel" data-tab-panel="sbom" hidden></section>
+<section id="stream" class="view-panel" data-tab-panel="stream" hidden></section>
 </main>
-<details hidden="until-found" id="glossary">
-<summary>Glossary</summary>
-<p>Verity viewer glossary.</p>
-</details>
-<dialog id="detail-dialog"><p>Details</p></dialog>
+<details hidden="until-found" id="glossary"><summary>Glossary</summary><div class="tab-panel-body"><p>Verity viewer glossary.</p></div></details>
+<dialog id="command-palette" closedby="any" aria-labelledby="command-palette-title">
+<h2 id="command-palette-title">Command Palette</h2>
+<input id="command-palette-input" type="search" placeholder="Type a command…" autocomplete="off">
+<ul id="command-palette-list" role="listbox"></ul>
+<button type="button" id="command-palette-close" class="btn btn-ghost">Close</button>
+</dialog>
+<dialog id="pro-dialog" closedby="any" aria-labelledby="pro-dialog-title">
+<h2 id="pro-dialog-title">Verity Pro Required</h2>
+<p id="pro-dialog-message"></p>
+<pre class="code-block"><code>uv pip install verity-pro</code></pre>
+<button type="button" id="pro-dialog-close" class="btn btn-ghost">Close</button>
+</dialog>
+<div id="toast-region" popover="manual" class="toast-region"></div>
+<div id="sr-status" role="status" aria-live="polite" class="sr-only"></div>
+<p id="status" class="sr-only" role="status"></p>
+<noscript><p>Verity View requires JavaScript.</p></noscript>
 <script type="module" src="/static/app.js"></script>
 </body>
 </html>
