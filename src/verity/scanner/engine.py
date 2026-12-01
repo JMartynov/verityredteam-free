@@ -11,6 +11,7 @@ from typing import Any
 
 from verity.scanner.models import AstFinding, ScannerSeverity, ScanReport
 from verity.scanner.python_ast import scan_python_file
+from verity.scanner.typescript_ast import TS_JS_SUFFIXES, scan_typescript_file
 
 logger = logging.getLogger("verity.scanner.engine")
 
@@ -26,6 +27,8 @@ IGNORE_DIRS = {
     "build",
     "dist",
 }
+
+SCANNABLE_SUFFIXES: frozenset[str] = frozenset({".py"}) | TS_JS_SUFFIXES
 
 SEVERITY_ORDER = {
     ScannerSeverity.CRITICAL: 5,
@@ -120,7 +123,11 @@ class McpAstScannerEngine:
                 files_to_scan = [target]
         elif target.is_dir():
             files_to_scan = []
-            for p in sorted(target.rglob("*.py")):
+            for p in sorted(target.rglob("*")):
+                if not p.is_file():
+                    continue
+                if p.suffix.lower() not in SCANNABLE_SUFFIXES:
+                    continue
                 if ignore_matcher is not None:
                     if ignore_matcher.is_ignored(p, is_dir=False):
                         continue
@@ -145,7 +152,13 @@ class McpAstScannerEngine:
                 else str(file_path)
             )
             try:
-                findings = scan_python_file(file_path)
+                suffix = file_path.suffix.lower()
+                if suffix == ".py":
+                    findings = scan_python_file(file_path)
+                elif suffix in TS_JS_SUFFIXES:
+                    findings = scan_typescript_file(file_path)
+                else:
+                    findings = []
                 for f in findings:
                     if SEVERITY_ORDER[f.severity] >= min_rank:
                         if project_root is not None:

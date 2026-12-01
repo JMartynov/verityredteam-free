@@ -161,6 +161,82 @@ class RuleCatalog:
         ),
     )
 
+    # 7. TypeScript / JavaScript Sinks (M33 / TASK-90)
+    RULE_TS_CWE_94_EVAL: ClassVar[RuleDefinition] = RuleDefinition(
+        rule_id="VERITY-AST-TS-CWE-94-EVAL",
+        cwe_id="CWE-94",
+        severity=ScannerSeverity.CRITICAL,
+        title="Unsafe Dynamic Code Evaluation (eval / new Function)",
+        description=(
+            "TypeScript/JavaScript source uses 'eval()' or 'new Function()', allowing "
+            "arbitrary code execution from untrusted input."
+        ),
+        remediation=(
+            "Remove eval/new Function. Use safe parsers (JSON.parse) or a validated "
+            "expression evaluator / AST whitelist."
+        ),
+    )
+
+    RULE_TS_CWE_94_VM: ClassVar[RuleDefinition] = RuleDefinition(
+        rule_id="VERITY-AST-TS-CWE-94-VM",
+        cwe_id="CWE-94",
+        severity=ScannerSeverity.HIGH,
+        title="Node.js vm Sandbox Execution",
+        description=(
+            "TypeScript/JavaScript source calls 'vm.runInNewContext' / 'vm.runInThisContext' "
+            "/ 'vm.runInContext', executing untrusted JavaScript inside the current process."
+        ),
+        remediation=(
+            "Do not evaluate untrusted code inside 'node:vm'. Use an isolated process "
+            "sandbox or a safe expression interpreter."
+        ),
+    )
+
+    RULE_TS_CWE_78_EXEC: ClassVar[RuleDefinition] = RuleDefinition(
+        rule_id="VERITY-AST-TS-CWE-78-EXEC",
+        cwe_id="CWE-78",
+        severity=ScannerSeverity.CRITICAL,
+        title="Command Injection via exec / execSync",
+        description=(
+            "Call to 'child_process.exec' or 'execSync' shells out with attacker-controllable "
+            "input, enabling OS command injection."
+        ),
+        remediation=(
+            "Use 'execFile' / 'spawn' with an argument array (shell=False) and validate "
+            "tokens; never interpolate user input into shell command strings."
+        ),
+    )
+
+    RULE_TS_CWE_22_FS: ClassVar[RuleDefinition] = RuleDefinition(
+        rule_id="VERITY-AST-TS-CWE-22-FS",
+        cwe_id="CWE-22",
+        severity=ScannerSeverity.HIGH,
+        title="Uncontained Filesystem Access (fs.*)",
+        description=(
+            "Filesystem read/write (fs.readFileSync / writeFileSync / createReadStream, etc.) "
+            "uses a dynamic path without canonical boundary containment, enabling path traversal."
+        ),
+        remediation=(
+            "Resolve the path with 'path.resolve(BASE_DIR, userPath)' and reject inputs that "
+            "'!resolved.startsWith(BASE_DIR)' before touching the filesystem."
+        ),
+    )
+
+    RULE_TS_CWE_89_SQLI: ClassVar[RuleDefinition] = RuleDefinition(
+        rule_id="VERITY-AST-TS-CWE-89-SQLI",
+        cwe_id="CWE-89",
+        severity=ScannerSeverity.HIGH,
+        title="SQL Injection via Template-Literal Interpolation",
+        description=(
+            "SQL query is assembled with template-literal interpolation (`` `... ${id}` ``), "
+            "enabling SQL injection against the target database."
+        ),
+        remediation=(
+            "Use parameterized queries (`` ? `` placeholders plus bind args) instead of "
+            "string interpolation."
+        ),
+    )
+
     ALL_RULES: ClassVar[list[RuleDefinition]] = [
         RULE_CWE_94_EVAL,
         RULE_CWE_94_COMPILE,
@@ -171,4 +247,9 @@ class RuleCatalog:
         RULE_CWE_502_UNSAFE_YAML,
         RULE_CWE_79_DOM_XSS,
         RULE_CWE_862_BOLA,
+        RULE_TS_CWE_94_EVAL,
+        RULE_TS_CWE_94_VM,
+        RULE_TS_CWE_78_EXEC,
+        RULE_TS_CWE_22_FS,
+        RULE_TS_CWE_89_SQLI,
     ]
