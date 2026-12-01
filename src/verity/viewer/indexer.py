@@ -373,6 +373,18 @@ class ArtifactIndex:
             items = list(payload.get("findings") or [])
             base["findings"] = items[offset : offset + limit] if limit else items[offset:]
             base["total_findings"] = len(items)
+            for key in ("compliance", "components", "packages"):
+                if key in payload:
+                    base[key] = payload[key]
+            if not base.get("components") and record.audit_records:
+                from verity.reporting.sbom import render_scan_cyclonedx
+
+                base["components"] = (
+                    render_scan_cyclonedx(
+                        record.audit_records, items, include_vulns=False
+                    ).get("components")
+                    or []
+                )
         elif kind == "verity.test.v1":
             items = list(payload.get("results") or [])
             base["results"] = items[offset : offset + limit] if limit else items[offset:]

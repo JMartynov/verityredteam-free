@@ -569,3 +569,94 @@ def test_viewer_registry_extensibility(tmp_path: Path) -> None:
         )
         assert status == HTTP_OK
         assert json.loads(body.decode("utf-8")) == {"echo": {"ok": 1}}
+
+
+def test_lookup_cve_2025_49596_reports_severity(tmp_path: Path) -> None:
+    """Regression: CVE ID lookups resolve real severity instead of NONE."""
+    proj = tmp_path / "proj"
+    proj.mkdir()
+
+    with _running_server(artifact_paths=[tmp_path], workspace_root=proj) as server:
+        port = int(server.server_address[1])
+        host_header = f"127.0.0.1:{port}"
+
+        status, _, body = _post_json(
+            port,
+            host_header,
+            "/api/v1/actions/lookup",
+            {"mode": "vuln", "identifier": "CVE-2025-49596"},
+            token=server.session_token,
+        )
+        assert status == HTTP_OK
+        payload = json.loads(body.decode("utf-8"))
+        assert payload["ok"] is True
+        results = payload.get("results") or []
+        assert results
+        result = results[0]
+        assert result.get("is_vulnerable") is True
+        assert result.get("max_severity") != "NONE"
+
+        vulnerabilities = result.get("vulnerabilities") or []
+        assert vulnerabilities
+        vuln = vulnerabilities[0]
+        assert vuln.get("summary")
+        assert "package_name" in vuln
+        assert vuln.get("references")
+
+
+def test_scan_preset_owasp_sbom_persists_compliance_and_components(
+    tmp_path: Path,
+) -> None:
+    """Regression: scan reports carry compliance and CycloneDX components."""
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / "mcp.json").write_text(
+        json.dumps(
+            {
+                "mcpServers": {
+                    "demo": {"command": "npx", "args": ["-y", "example-mcp"]}
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with _running_server(artifact_paths=[tmp_path], workspace_root=proj) as server:
+        port = int(server.server_address[1])
+        host_header = f"127.0.0.1:{port}"
+
+        status, _, body = _post_json(
+            port,
+            host_header,
+            "/api/v1/actions/scan",
+            {"path": str(proj), "preset": "owasp_sbom"},
+            token=server.session_token,
+        )
+        assert status == HTTP_OK
+        scan_payload = json.loads(body.decode("utf-8"))
+        assert scan_payload["ok"] is True
+        run_id = str(scan_payload["run_id"])
+
+        status, _, body = _request(
+            port,
+            "GET",
+            f"/api/v1/runs/{run_id}",
+            headers={"Host": host_header},
+        )
+        assert status == HTTP_OK
+        detail = json.loads(body.decode("utf-8"))
+
+        compliance = detail.get("compliance")
+        assert isinstance(compliance, dict)
+        categories = compliance.get("categories")
+        assert isinstance(categories, dict)
+        assert "MCP01" in categories
+
+        components = detail.get("components")
+        assert isinstance(components, list)
+        assert components
+        assert any(
+            "name" in component and "purl" in component
+            for component in components
+            if isinstance(component, dict)
+        )

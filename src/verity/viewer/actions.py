@@ -162,6 +162,7 @@ def run_scan_action(
         build_audit_records,
         build_compliance_scorecard,
         enrich_findings_with_owasp,
+        render_scan_cyclonedx,
     )
 
     active = enrich_findings_with_owasp(active)
@@ -178,6 +179,12 @@ def run_scan_action(
         report["suppressed_findings"] = suppressed
 
     audit_records = build_audit_records(discovered)
+    report["components"] = (
+        render_scan_cyclonedx(audit_records, active, include_vulns=False).get(
+            "components"
+        )
+        or []
+    )
 
     artifacts_dir = workspace_root / "artifacts"
     if not artifacts_dir.is_dir():
@@ -215,6 +222,7 @@ def run_scan_action(
         "summary": report["summary"],
         "findings": active,
         "compliance": scorecard,
+        "components": report["components"],
     }
 
 

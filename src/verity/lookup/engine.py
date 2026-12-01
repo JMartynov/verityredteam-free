@@ -73,8 +73,10 @@ class VulnerabilityLookupEngine:
                     candidates.append(vuln)
 
         # If identifier matches a CVE/GHSA ID directly
+        matched_by_id = False
         if not candidates:
             candidates.extend(self.index.get_by_id_or_alias(identifier))
+            matched_by_id = True
 
         # Evaluate SemVer range matching for each candidate
         matches: list[VulnerabilityMatch] = []
@@ -84,10 +86,68 @@ class VulnerabilityLookupEngine:
         max_severity = "NONE"
         severity_order = {"LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}
 
+        def _extract_sev_score(
+            vuln: OsvVulnerability,
+            base_sev: str,
+            base_score: float | None,
+        ) -> tuple[str, float | None]:
+            sev = base_sev
+            score = base_score
+            if sev == "UNKNOWN" or score is None:
+                try:
+                    from mcp_vulnerabilities.cvss import extract_advisory_severity
+
+                    ext_sev, ext_score = extract_advisory_severity(vuln.to_dict())
+                    if ext_sev:
+                        sev = str(ext_sev).upper()
+                    if ext_score is not None:
+                        score = float(ext_score)
+                except Exception:
+                    pass
+            return sev, score
+
         for vuln in candidates:
+            # If matched by ID with no affected packages, emit a summary match.
+            if matched_by_id and not vuln.affected:
+                vdb = vuln.database_specific
+                sev = "UNKNOWN"
+                if vdb and vdb.get("severity"):
+                    sev = str(vdb["severity"]).upper()
+                sev, score = _extract_sev_score(vuln, sev, None)
+                if score and score > max_cvss:
+                    max_cvss = score
+                if severity_order.get(sev, 0) > severity_order.get(max_severity, 0):
+                    max_severity = sev
+                matches.append(
+                    VulnerabilityMatch(
+                        vulnerability_id=vuln.id,
+                        summary=vuln.summary,
+                        details=vuln.details,
+                        package_name="",
+                        ecosystem="",
+                        purl=None,
+                        aliases=vuln.aliases,
+                        severity=sev,
+                        cvss_score=score,
+                        cvss_vector=None,
+                        cwe_ids=(),
+                        vulnerable_tools=(),
+                        introduced=None,
+                        fixed=None,
+                        last_affected=None,
+                        remediation_guidance=None,
+                        references=tuple(r.url for r in vuln.references),
+                    )
+                )
+                continue
+
             # Find relevant affected package block
             for aff in vuln.affected:
-                if parsed_pkg and not self._is_pkg_match(parsed_pkg, aff.package.name):
+                if (
+                    not matched_by_id
+                    and parsed_pkg
+                    and not self._is_pkg_match(parsed_pkg, aff.package.name)
+                ):
                     continue
 
                 # Check version ranges
@@ -131,6 +191,7 @@ class VulnerabilityLookupEngine:
                         sev = str(vuln.database_specific["severity"]).upper()
 
                     score = db.cvss_score if db else None
+                    sev, score = _extract_sev_score(vuln, sev, score)
                     if score and score > max_cvss:
                         max_cvss = score
                     if severity_order.get(sev, 0) > severity_order.get(max_severity, 0):
@@ -173,10 +234,18 @@ class VulnerabilityLookupEngine:
         return LookupResult(
             queried_identifier=identifier,
             queried_version=parsed_ver,
-            package_name=parsed_pkg,
+            package_name=(
+                (matches[0].package_name if matches else None)
+                if matched_by_id
+                else parsed_pkg
+            ),
             matched_purl=parsed_purl,
             is_vulnerable=len(matches) > 0,
-            max_severity=max_severity if matches else "NONE",
+            max_severity=(
+                ("UNKNOWN" if max_severity == "NONE" else max_severity)
+                if matches
+                else "NONE"
+            ),
             max_cvss_score=max_cvss if max_cvss > 0 else None,
             vulnerabilities=matches,
             all_vulnerable_tools=sorted(list(all_tools)),
