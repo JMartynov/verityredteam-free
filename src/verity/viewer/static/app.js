@@ -962,10 +962,20 @@ function updateKpis() {
   const compliance = detail?.compliance || detail?.payload?.compliance;
   let owaspValue = "—";
   if (compliance && typeof compliance === "object") {
-    const categories = Object.entries(compliance);
-    const compliant = categories.filter(
-      ([, entry]) => (entry?.score ?? 0) >= 0.9
-    ).length;
+    const categoriesObj =
+      compliance.categories && typeof compliance.categories === "object"
+        ? compliance.categories
+        : compliance;
+    const categories = Object.entries(categoriesObj);
+    const compliant = categories.filter(([, entry]) => {
+      if (!entry || typeof entry !== "object") return false;
+      if (entry.score !== undefined) {
+        const s = Number(entry.score);
+        const norm = s > 1 ? s / 100 : s;
+        return norm >= 0.9;
+      }
+      return (entry.count ?? 0) === 0;
+    }).length;
     if (categories.length > 0) {
       owaspValue = `${compliant}/${categories.length}`;
     }

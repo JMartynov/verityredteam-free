@@ -32,17 +32,62 @@ function sevRank(sev) {
   return rank === -1 ? SEV_ORDER.length : rank;
 }
 
+function deriveScanner(f) {
+  const explicit = f?.scanner || f?.tool || f?.source;
+  if (explicit) return String(explicit);
+  const rule = String(f?.rule_id || f?.id || "").toUpperCase();
+  if (f?.advisory_id || f?.cve_id || rule.includes("VULN")) return "vuln";
+  if (rule.startsWith("VERITY-AST-")) return "ast";
+  if (rule.startsWith("VERITY-TAINT-")) return "taint";
+  if (
+    rule.includes("SECRET") ||
+    rule.includes("PEM-PRIVATE-KEY") ||
+    String(f?.category || "").toUpperCase() === "SECRET"
+  ) {
+    return "secret";
+  }
+  if (rule.includes("TYPOSQUAT")) return "typosquat";
+  if (rule.includes("CONFLICT")) return "conflict";
+  if (rule.startsWith("VERITY-STATIC-")) return "static";
+  if (rule.startsWith("SEC-STATIC-")) return "config";
+  return "";
+}
+
 function normalizeScan(detail) {
   const findings = detail?.findings || detail?.payload?.findings || [];
-  return findings.map((f) => ({
-    severity: String(f?.severity || "INFO").toUpperCase(),
-    ruleId: String(f?.rule_id || f?.id || ""),
-    location: String(f?.file || f?.path || f?.target || ""),
-    scanner: String(f?.scanner || f?.tool || ""),
-    cwe: Array.isArray(f?.cwe) ? f.cwe.join(", ") : String(f?.cwe || ""),
-    suppressed: Boolean(f?.suppressed || f?.suppression),
-    raw: f,
-  }));
+  return findings.map((f) => {
+    const baseLoc =
+      f?.file_path || f?.location || f?.file || f?.path || f?.target || "";
+    const line = f?.line_number ?? f?.line;
+    let loc = String(baseLoc || "");
+    if (
+      loc &&
+      line !== undefined &&
+      line !== null &&
+      line !== "" &&
+      line !== "-"
+    ) {
+      const suffix = `:${line}`;
+      if (!loc.endsWith(suffix)) {
+        loc = `${loc}${suffix}`;
+      }
+    }
+    const cweRaw =
+      f?.cwe_id ||
+      (Array.isArray(f?.cwe_ids) ? f.cwe_ids.join(", ") : f?.cwe_ids) ||
+      (Array.isArray(f?.cwe) ? f.cwe.join(", ") : f?.cwe) ||
+      "";
+    const cwe = String(cweRaw || f?.owasp_mcp_id || f?.owasp_category || "");
+    return {
+      severity: String(f?.severity || "INFO").toUpperCase(),
+      ruleId: String(f?.rule_id || f?.id || ""),
+      location: loc,
+      scanner: String(deriveScanner(f) || ""),
+      cwe,
+      suppressed: Boolean(f?.suppressed || f?.suppression),
+      raw: f,
+    };
+  });
 }
 
 function normalizeSarif(detail) {
@@ -58,7 +103,9 @@ function normalizeSarif(detail) {
           result?.locations?.[0]?.physicalLocation?.artifactLocation?.uri || ""
         ),
         scanner,
-        cwe: "",
+        cwe: String(
+          result?.properties?.cwe || result?.properties?.cwe_id || ""
+        ),
         suppressed: Boolean(
           result?.suppressions && result.suppressions.length
         ),
@@ -467,7 +514,7 @@ function populateOwasp(detail, kind) {
   const currentValue = owasp.value;
   const options = new Set();
   for (const row of readRows(detail, kind)) {
-    for (const piece of String(row.cwe || "").split(/[, ]+/)) {
+    for (const piece of String(row.cwe || "").split(/,\s*/)) {
       const trimmed = piece.trim();
       if (trimmed) options.add(trimmed);
     }

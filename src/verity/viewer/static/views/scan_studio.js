@@ -124,7 +124,7 @@ function buildCliText(payload) {
   if (payload.fail_on_severity)
     parts.push("--fail-on-severity", payload.fail_on_severity);
   if (Array.isArray(payload.clients) && payload.clients.length)
-    parts.push("--client", payload.clients.join(","));
+    parts.push("--clients", payload.clients.join(","));
   if (Array.isArray(payload.scanners) && payload.scanners.length)
     parts.push("--scanners", payload.scanners.join(","));
   if (payload.typosquat_threshold)

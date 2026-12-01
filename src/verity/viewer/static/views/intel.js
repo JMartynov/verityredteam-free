@@ -45,22 +45,145 @@ function setMode(mode) {
   }
 }
 
+function renderReferenceList(refs) {
+  if (!Array.isArray(refs) || refs.length === 0) return null;
+  const items = [];
+  for (const ref of refs) {
+    const url = typeof ref === "string" ? ref : ref?.url;
+    if (!url) continue;
+    const text = String(url);
+    if (/^https?:\/\//i.test(text)) {
+      items.push(
+        el(
+          "li",
+          null,
+          el(
+            "a",
+            { href: text, target: "_blank", rel: "noopener noreferrer" },
+            text
+          )
+        )
+      );
+    } else {
+      items.push(el("li", null, text));
+    }
+  }
+  if (items.length === 0) return null;
+  return el("ul", null, ...items);
+}
+
+function renderUpgradeAdvice(advice) {
+  if (!advice) return null;
+  if (typeof advice === "string") {
+    return el("p", null, advice);
+  }
+  if (typeof advice !== "object") return null;
+  const nodes = [];
+  if (advice.action_summary) {
+    nodes.push(el("p", null, String(advice.action_summary)));
+  }
+  if (advice.recommended_version) {
+    nodes.push(
+      el("p", { class: "muted" }, `Recommended: ${advice.recommended_version}`)
+    );
+  }
+  if (
+    Array.isArray(advice.mitigation_steps) &&
+    advice.mitigation_steps.length > 0
+  ) {
+    nodes.push(
+      el(
+        "ul",
+        null,
+        ...advice.mitigation_steps.map((step) => el("li", null, String(step)))
+      )
+    );
+  }
+  return nodes.length > 0 ? el("div", null, ...nodes) : null;
+}
+
+function renderVulnerability(v, fallbackSeverity) {
+  const block = el("article", { class: "lookup-vuln" });
+  const severity = v?.severity || fallbackSeverity || "UNKNOWN";
+  block.appendChild(badge(String(severity), sevVariant(severity)));
+  const vid = v?.vulnerability_id || v?.id;
+  if (vid) {
+    block.appendChild(el("strong", null, String(vid)));
+  }
+  if (Array.isArray(v?.aliases) && v.aliases.length > 0) {
+    block.appendChild(
+      el("p", { class: "muted" }, `Aliases: ${v.aliases.join(", ")}`)
+    );
+  }
+  if (v?.cvss_score !== undefined && v?.cvss_score !== null) {
+    block.appendChild(el("p", { class: "muted" }, `CVSS: ${v.cvss_score}`));
+  } else if (v?.cvss_vector) {
+    block.appendChild(
+      el("p", { class: "muted" }, `CVSS: ${String(v.cvss_vector)}`)
+    );
+  }
+  if (v?.summary) {
+    block.appendChild(el("p", null, String(v.summary)));
+  }
+  if (v?.details && v.details !== v.summary) {
+    block.appendChild(el("p", null, String(v.details)));
+  }
+  const pkgBits = [v?.package_name, v?.ecosystem, v?.purl].filter(Boolean);
+  if (pkgBits.length > 0) {
+    block.appendChild(
+      el("p", { class: "muted" }, `Package: ${pkgBits.map(String).join(" · ")}`)
+    );
+  }
+  const rangeBits = [];
+  if (v?.introduced) rangeBits.push(`introduced ${v.introduced}`);
+  if (v?.fixed) rangeBits.push(`fixed ${v.fixed}`);
+  if (v?.last_affected) rangeBits.push(`last_affected ${v.last_affected}`);
+  if (rangeBits.length > 0) {
+    block.appendChild(
+      el("p", { class: "muted" }, `Range: ${rangeBits.join(", ")}`)
+    );
+  }
+  const cwes = Array.isArray(v?.cwe_ids) ? v.cwe_ids.join(", ") : v?.cwe_ids;
+  if (cwes) {
+    block.appendChild(el("p", { class: "muted" }, `CWE: ${cwes}`));
+  }
+  const tools = Array.isArray(v?.vulnerable_tools)
+    ? v.vulnerable_tools.join(", ")
+    : "";
+  if (tools) {
+    block.appendChild(el("p", { class: "muted" }, `Tools: ${tools}`));
+  }
+  if (v?.remediation_guidance) {
+    const rg = v.remediation_guidance;
+    const text =
+      typeof rg === "string"
+        ? rg
+        : String(rg?.action_summary || JSON.stringify(rg));
+    block.appendChild(el("p", { class: "muted" }, `Remediation: ${text}`));
+  }
+  const refs = renderReferenceList(v?.references);
+  if (refs) block.appendChild(refs);
+  return block;
+}
+
 function renderLookupResultCard(item) {
   const card = el("article", { class: "lookup-card" });
   const severity = item?.max_severity || item?.severity || "UNKNOWN";
   card.appendChild(badge(severity, sevVariant(severity)));
-  if (item?.id) {
-    card.appendChild(el("strong", null, String(item.id)));
+  const heading = item?.id || item?.queried_identifier || item?.package_name;
+  if (heading) {
+    card.appendChild(el("strong", null, String(heading)));
   }
   if (item?.max_cvss_score !== undefined && item?.max_cvss_score !== null) {
     card.appendChild(el("p", { class: "muted" }, `CVSS: ${item.max_cvss_score}`));
   }
-  if (item?.upgrade_advice) {
-    card.appendChild(el("p", null, String(item.upgrade_advice)));
-  }
+  const adviceNode = renderUpgradeAdvice(item?.upgrade_advice);
+  if (adviceNode) card.appendChild(adviceNode);
   const vulns = item?.vulnerabilities;
   if (Array.isArray(vulns) && vulns.length > 0) {
-    card.appendChild(codeBlock(JSON.stringify(vulns, null, 2), "json"));
+    for (const v of vulns) {
+      card.appendChild(renderVulnerability(v, severity));
+    }
   }
   return card;
 }
@@ -74,8 +197,9 @@ function renderSearchRow(item) {
     li.appendChild(el("span", { class: "muted" }, ` ${item.package_name}`));
   }
   li.appendChild(badge(`×${item?.vulnerability_count || 1}`, "info"));
-  if (item?.sample_summary) {
-    li.appendChild(el("p", { class: "muted" }, String(item.sample_summary)));
+  const summary = item?.sample_summary || item?.summary;
+  if (summary) {
+    li.appendChild(el("p", { class: "muted" }, String(summary)));
   }
   const cwes = Array.isArray(item?.cwe_ids) ? item.cwe_ids.join(", ") : "";
   if (cwes) {

@@ -11,16 +11,16 @@ import {
 } from "../dom.js";
 
 const MCP_LABELS = {
-  MCP01: "Token mismanagement",
-  MCP02: "Excessive agency",
-  MCP03: "Prompt injection",
-  MCP04: "Tool poisoning",
-  MCP05: "Supply chain",
-  MCP06: "Excessive permissions",
-  MCP07: "Insecure auth",
-  MCP08: "Sensitive info exposure",
-  MCP09: "Logging deficiency",
-  MCP10: "Denial of service",
+  MCP01: "Insecure Credential Management",
+  MCP02: "Excessive Agency",
+  MCP03: "Overly Broad Permissions",
+  MCP04: "Supply Chain Compromise",
+  MCP05: "Command Injection",
+  MCP06: "Insecure Deserialization",
+  MCP07: "Authentication Bypass",
+  MCP08: "Insufficient Sandboxing",
+  MCP09: "Tool Poisoning",
+  MCP10: "Insufficient Logging & Monitoring",
 };
 
 function tierFor(score) {
@@ -43,10 +43,52 @@ function renderScorecard(detail) {
     );
     return;
   }
+  const categories =
+    compliance.categories && typeof compliance.categories === "object"
+      ? compliance.categories
+      : compliance;
+  if (compliance.score !== undefined && compliance.score !== null) {
+    const raw = Number(compliance.score);
+    const normalized = raw > 1 ? raw / 100 : raw;
+    const tier = tierFor(normalized);
+    const header = el(
+      "header",
+      { class: "scorecard-header" },
+      el("strong", null, String(compliance.standard || "Compliance")),
+      badge(tier.label, tier.variant)
+    );
+    header.appendChild(
+      el("p", { class: "muted" }, `Score: ${Math.round(normalized * 100)}%`)
+    );
+    if (compliance.findings_count !== undefined) {
+      header.appendChild(
+        el("p", { class: "muted" }, `Findings: ${compliance.findings_count}`)
+      );
+    }
+    host.appendChild(header);
+  }
   for (const key of Object.keys(MCP_LABELS)) {
-    const entry = compliance[key] || compliance[key.toLowerCase()] || {};
-    const score = entry?.score;
-    const tier = tierFor(score);
+    const entry = categories[key] || categories[key.toLowerCase()] || {};
+    const findingCount = entry?.finding_count ?? entry?.count;
+    let normalized;
+    if (entry?.score !== undefined && entry?.score !== null) {
+      const raw = Number(entry.score);
+      normalized = raw > 1 ? raw / 100 : raw;
+    } else if (
+      entry?.severity_counts &&
+      typeof entry.severity_counts === "object"
+    ) {
+      const sc = entry.severity_counts;
+      const deduction =
+        (Number(sc.CRITICAL) || 0) * 20 +
+        (Number(sc.HIGH) || 0) * 15 +
+        (Number(sc.MEDIUM) || 0) * 5 +
+        (Number(sc.LOW) || 0) * 1;
+      normalized = Math.max(0, 100 - deduction) / 100;
+    } else if (findingCount !== undefined && findingCount !== null) {
+      normalized = Number(findingCount) === 0 ? 1 : 0;
+    }
+    const tier = tierFor(normalized);
     const cell = el(
       "article",
       { class: "scorecard-cell" },
@@ -54,18 +96,18 @@ function renderScorecard(detail) {
         "header",
         null,
         el("code", null, key),
-        el("span", null, MCP_LABELS[key])
+        el("span", null, entry?.name || MCP_LABELS[key])
       ),
       badge(tier.label, tier.variant)
     );
-    if (score !== undefined && score !== null) {
+    if (normalized !== undefined) {
       cell.appendChild(
-        el("p", { class: "muted" }, `Score: ${Math.round(score * 100)}%`)
+        el("p", { class: "muted" }, `Score: ${Math.round(normalized * 100)}%`)
       );
     }
-    if (entry?.finding_count !== undefined) {
+    if (findingCount !== undefined && findingCount !== null) {
       cell.appendChild(
-        el("p", { class: "muted" }, `Findings: ${entry.finding_count}`)
+        el("p", { class: "muted" }, `Findings: ${findingCount}`)
       );
     }
     host.appendChild(cell);
