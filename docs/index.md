@@ -133,7 +133,7 @@ The first command rejects stacked statements via `SqlSecurityGuard`. The second 
 
 ### 4. Missing CI/CD Security Gates
 
-Without a gate, MCP configuration and agent code changes merge unreviewed. Add the official [`JMartynov/verity-scan-action@v1`](ci/github-actions.md) GitHub Action or [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.3`) to enforce deterministic severity thresholds on every commit and pull request:
+Without a gate, MCP configuration and agent code changes merge unreviewed. Add the official [`JMartynov/verity-scan-action@v1`](ci/github-actions.md) GitHub Action or [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.4`) to enforce deterministic severity thresholds on every commit and pull request:
 
 ~~~yaml
 - uses: actions/checkout@v5
@@ -369,7 +369,7 @@ The CLI and MCP server share one discovery and analysis core, so IDE-driven scan
 
 ~~~bash
 $ uv run python -c "import verity; print(verity.__version__)"
-0.2.3
+0.2.4
 
 $ verity test --target sqlite-basic --demo --format json
 ~~~
@@ -378,7 +378,7 @@ $ verity test --target sqlite-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "target": {
     "name": "sqlite-basic",
     "cwe": "CWE-89",
@@ -415,7 +415,7 @@ $ verity test --target postgres-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "target": {
     "name": "postgres-basic",
     "cwe": "CWE-639",
@@ -453,7 +453,7 @@ $ verity test --target code-exec-basic --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "scan": {
     "target": "code-exec-basic",
     "cwe": "CWE-94",
@@ -504,4 +504,4 @@ The non-zero exit code fails a CI gate configured with `--fail-on-findings`, whi
 - [Install Verity](getting-started/installation.md) for your environment (or run `brew tap JMartynov/tap && brew install verity` on macOS/Linux for an isolated, zero-Python-setup install).
 - Run `verity test --demo` and `verity scan --path . --format terminal` on an existing MCP configuration.
 - Add `verity serve` to your IDE and ask the assistant to scan the current workspace.
-- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.3`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).
+- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.4`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).

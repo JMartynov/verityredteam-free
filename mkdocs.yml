@@ -71,6 +71,7 @@ nav:
       - Quickstart: getting-started/quickstart.md
   - CLI Reference:
       - Command Reference: cli/reference.md
+      - Local Web Control Center: cli/web-viewer.md
   - CI/CD & GitHub Action:
       - GitHub Action & Pre-Commit: ci/github-actions.md
   - Security Rules:

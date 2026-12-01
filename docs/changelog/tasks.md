@@ -77,7 +77,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M44** — Free Read-Only Guard & Router Decoupling (`TASK-106-FREE`) (Done)
 - **M45** — Free README Tier 1/2 Focus, Pro Showcase & Parity (`TASK-110-FREE`) (Done)
 - **M46** — Unified `verity scan` CLI (`mcp-fingerprints` + `mcp-vulnerabilities`, SBOM & Drift) (`TASK-82-FREE`) (Done)
-- **M47** — Zero-Signup Local Web Control Center & Report Explorer (`verity view`) (`TASK-83-FREE`) (Not Done)
+- **M47** — Zero-Signup Local Web Control Center & Report Explorer (`verity view`) (`TASK-83-FREE`) (Done)
 - **M48** — Interactive Onboarding Wizard (`verity init`) & Safe Config Fix (`verity fix`) (`TASK-84-FREE`) (Partially Done)
 - **M49** — Opt-In `--llm-assist` Semantic Alignment Analyzer on UCP Path B (`TASK-87-FREE`) (Partially Done)
 - **M50** — Free `PRO_FEATURE_REQUIRED` Plugin Hooks for `--autofix` and `--explain` (`TASK-88-89-FREE`) (Not Done)
@@ -137,7 +137,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-106 | M44 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-110 | M45 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-82 | M46 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-83 | M47 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-83 | M47 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-84 | M48 | Partially Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-87 | M49 | Partially Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-88 | M50 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -520,7 +520,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M47 — Zero-Signup Local Web Control Center & Report Explorer (`verity view`) (`TASK-83-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Not Done
+- **Status:** Done
 - **Scope:** Interactive loopback HTTP+SSE control center, Hero Quick-Launch & 6 full-feature views, 4-layer DNS-rebinding/CSP/token security, `activity.py` 1-line logger, secret-scrubbed indexer, `ViewerRegistry`
 - **Task references:** TASK-83
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`

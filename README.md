@@ -611,6 +611,15 @@ opt-in `--scan-global` for global npm / `~/.npm/_npx` MCP packages.
 
 The SQL guard (`SqlSecurityGuard`) is also importable as a library from `verity.mcp_library.sql_guard`.
 
+### Local Web Control Center (`verity view`)
+
+`verity view` (or `verity scan --view` / `verity test --view`) starts a zero-signup local web
+console on `http://127.0.0.1:8766` with one-click workstation audit, project scan, demo lab,
+and SQL / CVE checks at the top, plus six views (Findings & Reports, Scan Studio, SQL & Runtime
+Guards, Passports & CVEs, SBOM / Drift / Baseline, Stream & MCP Server). It is loopback-only,
+token-protected, served under a strict CSP, and prints one concise activity line per action.
+See the [Local Web Control Center guide](https://jmartynov.github.io/verityredteam-free/latest/cli/web-viewer/).
+
 ## Tier 1 — Must-Have Product Core
 
 The twelve capabilities a team installs Verity for. Everything is available in the Apache-2.0 Free edition unless the row carries the `[Pro]` badge.
@@ -718,7 +727,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.3
+    rev: v0.2.4
     hooks:
       - id: verity-scan
 ```

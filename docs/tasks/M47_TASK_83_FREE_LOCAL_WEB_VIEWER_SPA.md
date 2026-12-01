@@ -2,7 +2,7 @@
 task_id: M47
 alias: TASK-83-FREE
 title: "Zero-Signup Local Web Control Center & Report Explorer (verity view)"
-status: Not Done
+status: Done
 priority: Medium (P1)
 size: L
 estimate_days: 6
