@@ -167,6 +167,35 @@ The **Stream & MCP Server** tab and global header overlays tie live monitoring, 
 
 ---
 
+## Exporting Reports & Offline SARIF Viewing
+
+The Control Center supports both exporting findings from local scans and inspecting archived reports offline without any network upload:
+
+- **Client-side `.sarif`, `.json`, and `.jsonl` loading** — Drag and drop an existing report onto **Drop .json / .sarif / .jsonl** in the Posture Ribbon (or click **Open File**) to parse and triage it directly in your browser. Loaded `.sarif` artifacts populate the **Findings & Reports** table, severity filters, and inspector views completely offline.
+- **Indexing archived report folders at launch** — Pass one or more directories or files to `verity view` (for example, `verity view ./artifacts ~/.verity/reports --read-only`) to browse historical runs side by side in the run selector without allowing accidental baseline edits or new scans.
+- **Exporting deliverables for teams and audits** — From **Findings & Reports**, use **Export ▾** to save **JSON**, **Markdown**, **HTML**, **CycloneDX 1.6**, or **SPDX 2.3** outputs. You can also export dedicated **CycloneDX 1.6** and **SPDX 2.3** SBOM files directly from the **SBOM, Drift & Baseline** tab.
+- **Free vs. Pro report capabilities** — Viewing and filtering existing `.sarif` files works out of the box in `verity-redteam-core` (Free). Generating new **SARIF v2.1.0** exports and running **Explain Finding** require **Verity Pro** (`verity-pro`).
+- **Sharing views safely across tabs** — Because session authentication uses `#token=...` in the URL fragment, use **Copy Session URL** in the header (or `⌘K` → **Copy Session URL**) whenever you open a second browser tab against a running instance.
+
+---
+
+## Keyboard Shortcuts & Tips
+
+| Shortcut | Scope | Action |
+| :--- | :--- | :--- |
+| `⌘K` / `Ctrl+K` | Global | Open the Command Palette (`↑`/`↓` + `Enter` to run, `Esc` to close) |
+| `ArrowLeft` / `ArrowRight` | Tab bar | Move to the previous or next primary view tab |
+| `Home` / `End` | Tab bar | Jump to the first or last primary view tab |
+| `/` | Findings & Reports | Focus the **Search findings…** filter box |
+| `Enter` / `Space` | Findings table | Open the focused finding in the right-hand inspector |
+| `Enter` / `Cmd+Enter` | SQL Guard Workbench | Execute **Run Guard** for the current SQL statement |
+
+**Practical workflow tips:**
+- Use **Copy `# verity-ignore`** from the finding inspector when you want an inline code suppression rather than a workspace-level baseline entry.
+- In **Scan Studio**, assemble flags visually first and click **Copy GitHub Action YAML** to keep CI gate thresholds (`--fail-on-findings`) aligned with local triage.
+
+---
+
 ## Related Documentation
 
 - [Local Web Control Center CLI & API Reference](../cli/web-viewer.md) — full command flags, exit codes, security model, and REST/SSE endpoint reference.
