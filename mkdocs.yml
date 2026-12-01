@@ -72,6 +72,8 @@ nav:
   - CLI Reference:
       - Command Reference: cli/reference.md
       - Local Web Control Center: cli/web-viewer.md
+  - Web UI:
+      - Web Control Center Guide: web-ui/index.md
   - CI/CD & GitHub Action:
       - GitHub Action & Pre-Commit: ci/github-actions.md
   - Security Rules:
