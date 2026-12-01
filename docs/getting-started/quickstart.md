@@ -429,6 +429,27 @@ git add .verity-baseline.json && git commit -m "chore: refresh verity tool basel
 
 ---
 
+## Launch the Local Web Control Center (`verity view`)
+
+Prefer a visual dashboard over terminal output? `verity` bundles a zero-signup, loopback-only Local Web Control Center directly inside `verity-redteam-core` (no external CDN, no cloud uploads, 100% deterministic):
+
+~~~bash
+# Launch the Control Center for the current workspace
+verity view
+
+# Run a project scan and open results immediately in the Web UI
+verity scan --path . --view
+
+# Run the four deterministic demo targets and inspect them in the Web UI
+verity test --demo --view
+~~~
+
+![Verity Local Web Control Center — Overview and Scan Studio](../assets/web-ui/overview-scan-studio.png)
+
+See the [Local Web Control Center guide](../web-ui/index.md) for the full tour, session authentication details, `--read-only` mode, and all six views.
+
+---
+
 ## Next steps
 
 - Full flag reference: [CLI reference](../cli/reference.md).
