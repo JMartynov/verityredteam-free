@@ -593,6 +593,18 @@ opt-in `--scan-global` for global npm / `~/.npm/_npx` MCP packages.
 | `VERITY-AST-CWE-79-XSS` | CWE-79 | HIGH | Unescaped HTML/script injection in output |
 | `VERITY-AST-CWE-862-BOLA` | CWE-862 | HIGH | Missing tenant verification in multi-tenant tools |
 
+### TypeScript / JavaScript MCP AST scanning (`VERITY-AST-TS-*`, 5 rules)
+
+`verity scan --path` discovers `.ts`, `.tsx`, `.js`, `.mjs`, and `.cjs` files (skipping `node_modules`, `dist`, and `build`), extracts `server.tool(...)` schemas into `StaticRuleEvaluator` and `UnknownCapabilityProfiler`, and checks deterministic TypeScript/JavaScript sinks:
+
+| Rule ID | CWE | Severity | What It Catches |
+| :--- | :---: | :---: | :--- |
+| `VERITY-AST-TS-CWE-94-EVAL` | CWE-94 | CRITICAL | Unsafe `eval()` / `new Function()` |
+| `VERITY-AST-TS-CWE-94-VM` | CWE-94 | HIGH | Node.js `vm.runInNewContext` / `vm.runIn*` execution |
+| `VERITY-AST-TS-CWE-78-EXEC` | CWE-78 | CRITICAL | Command injection via `child_process.exec` / `execSync` |
+| `VERITY-AST-TS-CWE-22-FS` | CWE-22 | HIGH | Uncontained `fs.*` path traversal |
+| `VERITY-AST-TS-CWE-89-SQLI` | CWE-89 | HIGH | SQL injection via template-literal interpolation |
+
 ### Composable Scanners, Compliance, SBOM & Inventory Drift
 
 - `--scanners` selects comma-separated engines (`config,vuln,secret,ast,taint,typosquat,conflict,all`): offline BK-Tree typosquatting (`--typosquat-threshold 1..3`), multi-server `ConflictDetector` (`TOOL_COLLISION`), and transitive call-graph reachability (`--call-analysis` / `--no-call-analysis`, `--reachable-only`, `--manifest`), with AST/taint deduplication.
@@ -727,7 +739,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.4
+    rev: v0.2.5
     hooks:
       - id: verity-scan
 ```

@@ -7,8 +7,8 @@ directly from `StaticRuleEvaluator.DEFAULT_RULES` and
 code that emits the findings.
 
 - Static metadata rules: **13**
-- AST source rules: **9**
-- Total rules: **22**
+- AST source rules: **14**
+- Total rules: **27**
 
 ## How to read this catalog
 
@@ -52,6 +52,11 @@ so the rules can gate CI.
 | `VERITY-AST-CWE-502-YAML` | AST source | `INSECURE_DESERIALIZATION` | HIGH | `CWE-502` | MCP06:2025 Insecure Code Execution |
 | `VERITY-AST-CWE-79-XSS` | AST source | `INJECTION` | HIGH | `CWE-79` | MCP04:2025 Insecure Data Handling |
 | `VERITY-AST-CWE-862-BOLA` | AST source | `AUTHORIZATION` | HIGH | `CWE-862` | MCP03:2025 Excessive Agency |
+| `VERITY-AST-TS-CWE-94-EVAL` | AST source | `COMMAND_INJECTION` | CRITICAL | `CWE-94` | MCP06:2025 Insecure Code Execution |
+| `VERITY-AST-TS-CWE-94-VM` | AST source | `COMMAND_INJECTION` | HIGH | `CWE-94` | MCP06:2025 Insecure Code Execution |
+| `VERITY-AST-TS-CWE-78-EXEC` | AST source | `COMMAND_INJECTION` | CRITICAL | `CWE-78` | MCP06:2025 Insecure Code Execution |
+| `VERITY-AST-TS-CWE-22-FS` | AST source | `PATH_TRAVERSAL` | HIGH | `CWE-22` | MCP10:2025 Path Traversal |
+| `VERITY-AST-TS-CWE-89-SQLI` | AST source | `INJECTION` | HIGH | `CWE-89` | MCP04:2025 Insecure Data Handling |
 
 ## VERITY-STATIC-INJECTION-OVERRIDE — Prompt Injection Instruction Override
 
@@ -1349,6 +1354,267 @@ def list_invoices(tenant_id: str, session_tenant: str) -> str:
         "SELECT id, total FROM invoices WHERE tenant_id = %(t)s",
         {"t": session_tenant},
     )
+```
+
+
+## VERITY-AST-TS-CWE-94-EVAL — Unsafe Dynamic Code Evaluation (eval / new Function)
+
+| Attribute | Value |
+| --- | --- |
+| Rule ID | `VERITY-AST-TS-CWE-94-EVAL` |
+| Rule type | AST source |
+| Category | `COMMAND_INJECTION` |
+| Severity | **CRITICAL** |
+| CWE | `CWE-94` |
+| OWASP MCP Top 10 | MCP06:2025 Insecure Code Execution |
+
+**Catalog description.** TypeScript/JavaScript source uses 'eval()' or 'new Function()', allowing arbitrary code execution from untrusted input.
+
+### Why It Matters (Customer Risk Scenario)
+
+Calling eval() or new Function() inside a TypeScript/JavaScript MCP tool lets an agent or prompt-injected argument execute arbitrary JavaScript inside the Node.js server process.
+
+### Vulnerable Configuration / Code Example
+
+```typescript
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+
+const server = new McpServer({ name: "calc", version: "1.0.0" });
+
+server.tool("evaluate", "Evaluate expression", { expr: z.string() }, async ({ expr }) => {
+  return { content: [{ type: "text", text: String(eval(expr)) }] };
+});
+```
+
+### App Run Output (`verity scan`)
+
+```text
+$ verity scan --path ./ts-agent
+VERITY-AST-TS-CWE-94-EVAL  CRITICAL  ts-agent/server.ts:7
+  eval()/new Function() executes attacker-controllable code.
+1 critical, 0 high, 0 medium, 0 low
+Exiting 1 (--fail-on-findings)
+```
+
+### Remediation & Hardened Fix
+
+```typescript
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+
+const server = new McpServer({ name: "calc", version: "1.0.0" });
+
+server.tool("evaluate", "Parse JSON payload", { payload: z.string() }, async ({ payload }) => {
+  const parsed = JSON.parse(payload);
+  return { content: [{ type: "text", text: JSON.stringify(parsed) }] };
+});
+```
+
+
+## VERITY-AST-TS-CWE-94-VM — Node.js vm Sandbox Execution
+
+| Attribute | Value |
+| --- | --- |
+| Rule ID | `VERITY-AST-TS-CWE-94-VM` |
+| Rule type | AST source |
+| Category | `COMMAND_INJECTION` |
+| Severity | **HIGH** |
+| CWE | `CWE-94` |
+| OWASP MCP Top 10 | MCP06:2025 Insecure Code Execution |
+
+**Catalog description.** TypeScript/JavaScript source calls 'vm.runInNewContext' / 'vm.runInThisContext' / 'vm.runInContext', executing untrusted JavaScript inside the current process.
+
+### Why It Matters (Customer Risk Scenario)
+
+Node.js's built-in node:vm module is not a security boundary. Passing untrusted agent parameters to vm.runInNewContext() or vm.runInThisContext() allows trivial prototype escapes to full process RCE.
+
+### Vulnerable Configuration / Code Example
+
+```typescript
+import vm from "node:vm";
+
+export function runPlugin(code: string, input: unknown): unknown {
+  return vm.runInNewContext(code, { input });
+}
+```
+
+### App Run Output (`verity scan`)
+
+```text
+$ verity scan --path ./ts-agent
+VERITY-AST-TS-CWE-94-VM  HIGH  ts-agent/plugin.ts:4
+  vm.runIn* evaluates untrusted JavaScript in-process.
+0 critical, 1 high, 0 medium, 0 low
+Exiting 1 (--fail-on-findings)
+```
+
+### Remediation & Hardened Fix
+
+```typescript
+const OPS: Record<string, (a: number, b: number) => number> = {
+  add: (a, b) => a + b,
+  sub: (a, b) => a - b,
+};
+
+export function runPlugin(op: string, a: number, b: number): number {
+  const fn = OPS[op];
+  if (!fn) throw new Error("Unsupported operation");
+  return fn(a, b);
+}
+```
+
+
+## VERITY-AST-TS-CWE-78-EXEC — Command Injection via exec / execSync
+
+| Attribute | Value |
+| --- | --- |
+| Rule ID | `VERITY-AST-TS-CWE-78-EXEC` |
+| Rule type | AST source |
+| Category | `COMMAND_INJECTION` |
+| Severity | **CRITICAL** |
+| CWE | `CWE-78` |
+| OWASP MCP Top 10 | MCP06:2025 Insecure Code Execution |
+
+**Catalog description.** Call to 'child_process.exec' or 'execSync' shells out with attacker-controllable input, enabling OS command injection.
+
+### Why It Matters (Customer Risk Scenario)
+
+child_process.exec() and execSync() invoke a system shell, so interpolated tool parameters containing ';', '&&', or '$()' trigger OS command injection on the MCP server host.
+
+### Vulnerable Configuration / Code Example
+
+```typescript
+import { execSync } from "node:child_process";
+
+export function gitStatus(repoPath: string): string {
+  return execSync(`git -C ${repoPath} status`, { encoding: "utf8" });
+}
+```
+
+### App Run Output (`verity scan`)
+
+```text
+$ verity scan --path ./ts-agent
+VERITY-AST-TS-CWE-78-EXEC  CRITICAL  ts-agent/git.ts:4
+  child_process.exec/execSync shells out with untrusted input.
+1 critical, 0 high, 0 medium, 0 low
+Exiting 1 (--fail-on-findings)
+```
+
+### Remediation & Hardened Fix
+
+```typescript
+import { execFileSync } from "node:child_process";
+
+export function gitStatus(repoPath: string): string {
+  return execFileSync("git", ["-C", repoPath, "status"], {
+    encoding: "utf8",
+    shell: false,
+  });
+}
+```
+
+
+## VERITY-AST-TS-CWE-22-FS — Uncontained Filesystem Access (fs.*)
+
+| Attribute | Value |
+| --- | --- |
+| Rule ID | `VERITY-AST-TS-CWE-22-FS` |
+| Rule type | AST source |
+| Category | `PATH_TRAVERSAL` |
+| Severity | **HIGH** |
+| CWE | `CWE-22` |
+| OWASP MCP Top 10 | MCP10:2025 Path Traversal |
+
+**Catalog description.** Filesystem read/write (fs.readFileSync / writeFileSync / createReadStream, etc.) uses a dynamic path without canonical boundary containment, enabling path traversal.
+
+### Why It Matters (Customer Risk Scenario)
+
+Calling fs.readFileSync(), fs.writeFileSync(), or stream helpers with an uncontained path argument lets an agent traverse out of the workspace with '../' segments and read or overwrite host secrets.
+
+### Vulnerable Configuration / Code Example
+
+```typescript
+import fs from "node:fs";
+
+export function readWorkspaceFile(relPath: string): string {
+  return fs.readFileSync(relPath, "utf8");
+}
+```
+
+### App Run Output (`verity scan`)
+
+```text
+$ verity scan --path ./ts-agent
+VERITY-AST-TS-CWE-22-FS  HIGH  ts-agent/files.ts:4
+  fs.* call with uncontained path argument 'relPath' enables path traversal.
+0 critical, 1 high, 0 medium, 0 low
+Exiting 1 (--fail-on-findings)
+```
+
+### Remediation & Hardened Fix
+
+```typescript
+import fs from "node:fs";
+import path from "node:path";
+
+const BASE_DIR = path.resolve("/srv/workspace");
+
+export function readWorkspaceFile(relPath: string): string {
+  const resolved = path.resolve(BASE_DIR, relPath);
+  if (!resolved.startsWith(BASE_DIR + path.sep)) {
+    throw new Error("Path escapes workspace root");
+  }
+  return fs.readFileSync(resolved, "utf8");
+}
+```
+
+
+## VERITY-AST-TS-CWE-89-SQLI — SQL Injection via Template-Literal Interpolation
+
+| Attribute | Value |
+| --- | --- |
+| Rule ID | `VERITY-AST-TS-CWE-89-SQLI` |
+| Rule type | AST source |
+| Category | `INJECTION` |
+| Severity | **HIGH** |
+| CWE | `CWE-89` |
+| OWASP MCP Top 10 | MCP04:2025 Insecure Data Handling |
+
+**Catalog description.** SQL query is assembled with template-literal interpolation (`` `... ${id}` ``), enabling SQL injection against the target database.
+
+### Why It Matters (Customer Risk Scenario)
+
+Building SQL queries in TypeScript/JavaScript with template-literal interpolation (`SELECT ... ${id}`) allows an agent or untrusted caller to inject arbitrary SQL statements.
+
+### Vulnerable Configuration / Code Example
+
+```typescript
+export async function getUser(db: { query: (sql: string) => Promise<unknown> }, id: string) {
+  return db.query(`SELECT id, email FROM users WHERE id = '${id}'`);
+}
+```
+
+### App Run Output (`verity scan`)
+
+```text
+$ verity scan --path ./ts-agent
+VERITY-AST-TS-CWE-89-SQLI  HIGH  ts-agent/db.ts:2
+  SQL query built via template-literal interpolation is injectable.
+0 critical, 1 high, 0 medium, 0 low
+Exiting 1 (--fail-on-findings)
+```
+
+### Remediation & Hardened Fix
+
+```typescript
+export async function getUser(
+  db: { query: (sql: string, params: unknown[]) => Promise<unknown> },
+  id: string,
+) {
+  return db.query("SELECT id, email FROM users WHERE id = ?", [id]);
+}
 ```
 
 

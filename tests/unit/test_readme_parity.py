@@ -12,7 +12,7 @@ from verity.targets import TARGET_SLUGS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-_RULE_ID_RE = re.compile(r"\bVERITY-(?:STATIC|AST-CWE)-[A-Z0-9-]+\b")
+_RULE_ID_RE = re.compile(r"\bVERITY-(?:STATIC|AST-(?:TS-)?CWE)-[A-Z0-9-]+\b")
 _DEMO_SLUG_RE = re.compile(r"(?:--demo|--target)[ \t]+(?!--)([a-z0-9-]+)")
 _MCP_TOOL_RE = re.compile(r"\bverity_[a-z][a-z0-9_]*\b")
 _FENCE_RE = re.compile(
@@ -130,7 +130,7 @@ def test_readme_tier1_tier2_focus() -> None:
 def test_readme_rule_id_parity() -> None:
     """AC-110.2: Every README rule ID resolves in STATIC_RULE_IDS | AST_RULE_IDS."""
     assert len(STATIC_RULE_IDS) == 13
-    assert len(AST_RULE_IDS) == 9
+    assert len(AST_RULE_IDS) == 14
     union = STATIC_RULE_IDS | AST_RULE_IDS
 
     extracted = _extract_rule_ids(_read_readme("README.md"))

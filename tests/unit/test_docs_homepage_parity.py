@@ -14,7 +14,7 @@ from verity.targets import TARGET_SLUGS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-_RULE_ID_RE = re.compile(r"\bVERITY-(?:STATIC|AST-CWE)-[A-Z0-9-]+\b")
+_RULE_ID_RE = re.compile(r"\bVERITY-(?:STATIC|AST-(?:TS-)?CWE)-[A-Z0-9-]+\b")
 _DEMO_SLUG_RE = re.compile(r"(?:--demo|--target)[ \t]+(?!--)([a-z0-9-]+)")
 _MCP_TOOL_RE = re.compile(r"\bverity_[a-z][a-z0-9_]*\b")
 _FENCE_RE = re.compile(
@@ -107,7 +107,7 @@ def test_homepage_focuses_tier1_tier2() -> None:
 def test_rule_ids_resolve_in_live_code() -> None:
     """AC-104.2: Every homepage rule ID resolves in runtime registries; catalog equals union."""
     assert len(STATIC_RULE_IDS) == 13
-    assert len(AST_RULE_IDS) == 9
+    assert len(AST_RULE_IDS) == 14
     union = STATIC_RULE_IDS | AST_RULE_IDS
 
     index_ids = _extract_rule_ids(_read("docs/index.md"))

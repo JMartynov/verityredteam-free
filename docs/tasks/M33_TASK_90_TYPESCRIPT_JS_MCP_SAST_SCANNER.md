@@ -2,7 +2,7 @@
 task_id: M33
 alias: TASK-90
 title: "TypeScript / JavaScript MCP SAST Scanner"
-status: Not Done
+status: Done
 priority: High (P0)
 size: M
 estimate_days: 4

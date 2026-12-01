@@ -1007,6 +1007,183 @@ _RULE_ENRICHMENT: dict[str, dict[str, str]] = {
                 )
         """,
     },
+    "VERITY-AST-TS-CWE-94-EVAL": {
+        "owasp": "MCP06:2025 Insecure Code Execution",
+        "category": "COMMAND_INJECTION",
+        "scenario": (
+            "Calling eval() or new Function() inside a TypeScript/JavaScript "
+            "MCP tool lets an agent or prompt-injected argument execute "
+            "arbitrary JavaScript inside the Node.js server process."
+        ),
+        "language": "typescript",
+        "vulnerable": """
+            import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+            import { z } from "zod";
+
+            const server = new McpServer({ name: "calc", version: "1.0.0" });
+
+            server.tool("evaluate", "Evaluate expression", { expr: z.string() }, async ({ expr }) => {
+              return { content: [{ type: "text", text: String(eval(expr)) }] };
+            });
+        """,
+        "output": """
+            $ verity scan --path ./ts-agent
+            VERITY-AST-TS-CWE-94-EVAL  CRITICAL  ts-agent/server.ts:7
+              eval()/new Function() executes attacker-controllable code.
+            1 critical, 0 high, 0 medium, 0 low
+            Exiting 1 (--fail-on-findings)
+        """,
+        "remediation": """
+            import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+            import { z } from "zod";
+
+            const server = new McpServer({ name: "calc", version: "1.0.0" });
+
+            server.tool("evaluate", "Parse JSON payload", { payload: z.string() }, async ({ payload }) => {
+              const parsed = JSON.parse(payload);
+              return { content: [{ type: "text", text: JSON.stringify(parsed) }] };
+            });
+        """,
+    },
+    "VERITY-AST-TS-CWE-94-VM": {
+        "owasp": "MCP06:2025 Insecure Code Execution",
+        "category": "COMMAND_INJECTION",
+        "scenario": (
+            "Node.js's built-in node:vm module is not a security boundary. "
+            "Passing untrusted agent parameters to vm.runInNewContext() or "
+            "vm.runInThisContext() allows trivial prototype escapes to full "
+            "process RCE."
+        ),
+        "language": "typescript",
+        "vulnerable": """
+            import vm from "node:vm";
+
+            export function runPlugin(code: string, input: unknown): unknown {
+              return vm.runInNewContext(code, { input });
+            }
+        """,
+        "output": """
+            $ verity scan --path ./ts-agent
+            VERITY-AST-TS-CWE-94-VM  HIGH  ts-agent/plugin.ts:4
+              vm.runIn* evaluates untrusted JavaScript in-process.
+            0 critical, 1 high, 0 medium, 0 low
+            Exiting 1 (--fail-on-findings)
+        """,
+        "remediation": """
+            const OPS: Record<string, (a: number, b: number) => number> = {
+              add: (a, b) => a + b,
+              sub: (a, b) => a - b,
+            };
+
+            export function runPlugin(op: string, a: number, b: number): number {
+              const fn = OPS[op];
+              if (!fn) throw new Error("Unsupported operation");
+              return fn(a, b);
+            }
+        """,
+    },
+    "VERITY-AST-TS-CWE-78-EXEC": {
+        "owasp": "MCP06:2025 Insecure Code Execution",
+        "category": "COMMAND_INJECTION",
+        "scenario": (
+            "child_process.exec() and execSync() invoke a system shell, so "
+            "interpolated tool parameters containing ';', '&&', or '$()' "
+            "trigger OS command injection on the MCP server host."
+        ),
+        "language": "typescript",
+        "vulnerable": """
+            import { execSync } from "node:child_process";
+
+            export function gitStatus(repoPath: string): string {
+              return execSync(`git -C ${repoPath} status`, { encoding: "utf8" });
+            }
+        """,
+        "output": """
+            $ verity scan --path ./ts-agent
+            VERITY-AST-TS-CWE-78-EXEC  CRITICAL  ts-agent/git.ts:4
+              child_process.exec/execSync shells out with untrusted input.
+            1 critical, 0 high, 0 medium, 0 low
+            Exiting 1 (--fail-on-findings)
+        """,
+        "remediation": """
+            import { execFileSync } from "node:child_process";
+
+            export function gitStatus(repoPath: string): string {
+              return execFileSync("git", ["-C", repoPath, "status"], {
+                encoding: "utf8",
+                shell: false,
+              });
+            }
+        """,
+    },
+    "VERITY-AST-TS-CWE-22-FS": {
+        "owasp": "MCP10:2025 Path Traversal",
+        "category": "PATH_TRAVERSAL",
+        "scenario": (
+            "Calling fs.readFileSync(), fs.writeFileSync(), or stream helpers "
+            "with an uncontained path argument lets an agent traverse out of "
+            "the workspace with '../' segments and read or overwrite host secrets."
+        ),
+        "language": "typescript",
+        "vulnerable": """
+            import fs from "node:fs";
+
+            export function readWorkspaceFile(relPath: string): string {
+              return fs.readFileSync(relPath, "utf8");
+            }
+        """,
+        "output": """
+            $ verity scan --path ./ts-agent
+            VERITY-AST-TS-CWE-22-FS  HIGH  ts-agent/files.ts:4
+              fs.* call with uncontained path argument 'relPath' enables path traversal.
+            0 critical, 1 high, 0 medium, 0 low
+            Exiting 1 (--fail-on-findings)
+        """,
+        "remediation": """
+            import fs from "node:fs";
+            import path from "node:path";
+
+            const BASE_DIR = path.resolve("/srv/workspace");
+
+            export function readWorkspaceFile(relPath: string): string {
+              const resolved = path.resolve(BASE_DIR, relPath);
+              if (!resolved.startsWith(BASE_DIR + path.sep)) {
+                throw new Error("Path escapes workspace root");
+              }
+              return fs.readFileSync(resolved, "utf8");
+            }
+        """,
+    },
+    "VERITY-AST-TS-CWE-89-SQLI": {
+        "owasp": "MCP04:2025 Insecure Data Handling",
+        "category": "INJECTION",
+        "scenario": (
+            "Building SQL queries in TypeScript/JavaScript with template-literal "
+            "interpolation (`SELECT ... ${id}`) allows an agent or untrusted "
+            "caller to inject arbitrary SQL statements."
+        ),
+        "language": "typescript",
+        "vulnerable": """
+            export async function getUser(db: { query: (sql: string) => Promise<unknown> }, id: string) {
+              return db.query(`SELECT id, email FROM users WHERE id = '${id}'`);
+            }
+        """,
+        "output": """
+            $ verity scan --path ./ts-agent
+            VERITY-AST-TS-CWE-89-SQLI  HIGH  ts-agent/db.ts:2
+              SQL query built via template-literal interpolation is injectable.
+            0 critical, 1 high, 0 medium, 0 low
+            Exiting 1 (--fail-on-findings)
+        """,
+        "remediation": """
+            export async function getUser(
+              db: { query: (sql: string, params: unknown[]) => Promise<unknown> },
+              id: string,
+            ) {
+              return db.query("SELECT id, email FROM users WHERE id = ?", [id]);
+            }
+        """,
+    },
 }
 
 
@@ -1493,7 +1670,7 @@ def _roadmap_docs_links() -> list[str]:
         "",
         "- [CLI reference](../cli/reference.md): every command, flag, and",
         "  exit code, including `--fail-on-findings`.",
-        "- [Rule catalog (22 rules)](../rules/catalog.md): the full rule",
+        "- [Rule catalog (27 rules)](../rules/catalog.md): the full rule",
         "  catalog generated from the live engine.",
         "- [SQL Security Guard](../guards/sql-security-guard.md): the",
         "  dialect-aware SQL AST guard and its suppression model.",

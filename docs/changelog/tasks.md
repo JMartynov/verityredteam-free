@@ -63,7 +63,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M30** — `uvx` Single-Token Execution & Homebrew Distribution (`TASK-79`) (Done)
 - **M31** — CLI CI Prerequisites & Brownfield Baseline / Ignore Engine (`TASK-80`) (Done)
 - **M32** — Official GitHub Action (`verity-scan-action@v1`) & Pre-Commit Hooks (`TASK-81`) (Done)
-- **M33** — TypeScript / JavaScript MCP SAST Scanner (`TASK-90`) (Not Done)
+- **M33** — TypeScript / JavaScript MCP SAST Scanner (`TASK-90`) (Done)
 - **M34** — Agent Skill / Instruction File Scanner & Cross-Tool Toxic Flow Analysis (`TASK-91`) (Not Done)
 - **M35** — Authenticated Remote Probing (OAuth/Bearer) & `--identify-as` Bait-and-Switch Detection (`TASK-92`) (Not Done)
 - **M36** — ANSI Terminal Deception & Unicode BiDi/Tag-Char Findings (`TASK-93`) (Not Done)
@@ -123,7 +123,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-79 | M30 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-80 | M31 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-81 | M32 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-90 | M33 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-90 | M33 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-91 | M34 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-92 | M35 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-93 | M36 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -408,8 +408,8 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M33 — TypeScript / JavaScript MCP SAST Scanner (`TASK-90`)
 
 - **Phase:** Hardening & Parity
-- **Status:** Not Done
-- **Scope:** Polyglot `.ts`/`.tsx`/`.js`/`.mjs` discovery in `McpAstScannerEngine`, `typescript_ast.py`, 5 `VERITY-AST-TS-*` sink rules, UCP/StaticRule wiring
+- **Status:** Done
+- **Scope:** Polyglot `.ts`/`.tsx`/`.js`/`.mjs` discovery in `McpAstScannerEngine`, `typescript_ast.py`, 5 `VERITY-AST-TS-*` sink rules, UCP/StaticRule wiring (`v0.2.5`)
 - **Task references:** TASK-90
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
