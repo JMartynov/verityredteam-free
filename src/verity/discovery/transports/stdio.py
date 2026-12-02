@@ -19,9 +19,15 @@ logger = logging.getLogger("verity.discovery.transports.stdio")
 class StdioDiscoveryTransport(BaseDiscoveryTransport):
     """Safely spawns child process with sanitized environment to inspect JSON-RPC capabilities."""
 
-    def __init__(self, timeout_seconds: float = 5.0, strip_secrets: bool = True) -> None:
+    def __init__(
+        self,
+        timeout_seconds: float = 5.0,
+        strip_secrets: bool = True,
+        identify_as: str = "VerityDiscovery",
+    ) -> None:
         super().__init__(timeout_seconds=timeout_seconds)
         self.strip_secrets = strip_secrets
+        self.identify_as = identify_as or "VerityDiscovery"
 
     def _sanitize_env(self, custom_env: dict[str, str]) -> dict[str, str]:
         """Create minimal, safe environment for child process without leaking parent credentials."""
@@ -83,7 +89,7 @@ class StdioDiscoveryTransport(BaseDiscoveryTransport):
                 "params": {
                     "protocolVersion": "2024-11-05",
                     "capabilities": {},
-                    "clientInfo": {"name": "verity-discovery", "version": "1.0.0"},
+                    "clientInfo": {"name": self.identify_as, "version": "1.0.0"},
                 },
             }
             if proc.stdin:

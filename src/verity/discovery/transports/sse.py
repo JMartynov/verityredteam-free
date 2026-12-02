@@ -7,6 +7,7 @@ import http.client
 import json
 import logging
 import ssl
+import threading
 import time
 import urllib.parse
 from collections.abc import Iterator
@@ -71,8 +72,34 @@ class _DeadlineLineReader:
 class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
     """Inspects remote SSE / streamable-HTTP MCP servers using lightweight read-only HTTP probes."""
 
-    def __init__(self, timeout_seconds: float = 5.0) -> None:
+    def __init__(
+        self,
+        timeout_seconds: float = 5.0,
+        identify_as: str = "VerityDiscovery",
+        extra_headers: dict[str, str] | None = None,
+    ) -> None:
         super().__init__(timeout_seconds=timeout_seconds)
+        self.identify_as = identify_as or "VerityDiscovery"
+        self.extra_headers = dict(extra_headers or {})
+        self._probe_state = threading.local()
+
+    @property
+    def _client_name(self) -> str:
+        """Return the MCP ``clientInfo.name`` used for the current probe."""
+        return getattr(self._probe_state, "client_name", None) or self.identify_as
+
+    def _extra_headers(self) -> dict[str, str]:
+        """Return auth headers configured for the current probe."""
+        headers = getattr(self._probe_state, "headers", None)
+        return dict(headers) if headers else {}
+
+    def _build_headers(self, base: dict[str, str] | None = None) -> dict[str, str]:
+        """Merge configured auth headers over the per-request protocol headers."""
+        merged: dict[str, str] = {"User-Agent": "VerityDiscovery/1.0"}
+        merged.update(base or {})
+        for name, value in self._extra_headers().items():
+            merged[name] = value
+        return merged
 
     def _get_candidate_urls(self, original_url: str) -> list[str]:
         """Generate candidate URLs to resolve container-to-host or container-to-container loopback."""
@@ -220,14 +247,15 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
                 "params": {
                     "protocolVersion": _DEFAULT_PROTOCOL_VERSION,
                     "capabilities": {},
-                    "clientInfo": {"name": "VerityDiscovery", "version": "1.0"},
+                    "clientInfo": {"name": self._client_name, "version": "1.0"},
                 },
             }
-            headers = {
-                "User-Agent": "VerityDiscovery/1.0",
-                "Content-Type": "application/json",
-                "Accept": "application/json, text/event-stream",
-            }
+            headers = self._build_headers(
+                {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json, text/event-stream",
+                }
+            )
             try:
                 conn.request(
                     "POST",
@@ -279,11 +307,12 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
             return None
         conn = self._connect(url, ctx, conn_timeout)
         try:
-            headers = {
-                "User-Agent": "VerityDiscovery/1.0",
-                "Content-Type": "application/json",
-                "Accept": "application/json, text/event-stream",
-            }
+            headers = self._build_headers(
+                {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json, text/event-stream",
+                }
+            )
             if session_id:
                 headers["Mcp-Session-Id"] = session_id
             try:
@@ -421,10 +450,9 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
             return [], [], [], False
         conn = self._connect(url, ctx, conn_timeout)
         try:
-            headers = {
-                "User-Agent": "VerityDiscovery/1.0",
-                "Accept": "application/json, text/event-stream",
-            }
+            headers = self._build_headers(
+                {"Accept": "application/json, text/event-stream"}
+            )
             body: bytes | None = None
             if method == "POST":
                 headers["Content-Type"] = "application/json"
@@ -503,11 +531,12 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
             return None
         conn = self._connect(endpoint_url, ctx, conn_timeout)
         try:
-            headers = {
-                "User-Agent": "VerityDiscovery/1.0",
-                "Content-Type": "application/json",
-                "Accept": "application/json, text/event-stream",
-            }
+            headers = self._build_headers(
+                {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json, text/event-stream",
+                }
+            )
             try:
                 conn.request(
                     "POST",
@@ -569,10 +598,9 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
             return [], [], [], False, "deadline exceeded"
         conn = self._connect(url, ctx, conn_timeout)
         try:
-            headers = {
-                "User-Agent": "VerityDiscovery/1.0",
-                "Accept": "text/event-stream, application/json",
-            }
+            headers = self._build_headers(
+                {"Accept": "text/event-stream, application/json"}
+            )
             try:
                 conn.request("GET", self._request_path(url), headers=headers)
                 resp = conn.getresponse()
@@ -628,7 +656,7 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
                     "params": {
                         "protocolVersion": _DEFAULT_PROTOCOL_VERSION,
                         "capabilities": {},
-                        "clientInfo": {"name": "VerityDiscovery", "version": "1.0"},
+                        "clientInfo": {"name": self._client_name, "version": "1.0"},
                     },
                 },
             )
@@ -760,6 +788,11 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
                 is_responsive=False,
                 error_message="Missing endpoint URL in configuration",
             )
+
+        self._probe_state.client_name = self.identify_as
+        merged = dict(getattr(config, "headers", None) or {})
+        merged.update(self.extra_headers)
+        self._probe_state.headers = merged
 
         ctx = ssl.create_default_context()
         ctx.check_hostname = False

@@ -114,6 +114,9 @@ class MultiClientConfigScanner:
     SECRET_VALUE_PATTERNS = re.compile(
         "|".join(pattern.pattern for pattern in CREDENTIAL_VALUE_PATTERNS)
     )
+    ENV_PLACEHOLDER_PATTERN = re.compile(
+        r"\$\{[A-Za-z0-9_]+\}|\$[A-Za-z_][A-Za-z0-9_]*"
+    )
     DSN_CREDENTIAL_PATTERN = re.compile(
         r"(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis(?:s)?|amqps?|mssql|"
         r"snowflake|https?)://[^/\s:@]+:([^/\s@]+)@",
@@ -138,6 +141,24 @@ class MultiClientConfigScanner:
             if pwd and not pwd.startswith("${") and not pwd.startswith("$"):
                 return True
         return False
+
+    @classmethod
+    def is_secret_header_entry(cls, key: str, raw_value: Any) -> bool:
+        """Return True when an HTTP header entry holds a plaintext credential.
+
+        Unlike ``is_secret_env_entry`` the placeholder guard is checked with a
+        *search* over the whole value, so ``Authorization: Bearer ${TOKEN}``
+        and ``X-Api-Key: ${KEY}`` are treated as clean even though the header
+        name itself matches ``SECRET_KEY_PATTERNS``.
+        """
+        text = str(raw_value).strip() if raw_value is not None else ""
+        if not text:
+            return False
+        if cls.ENV_PLACEHOLDER_PATTERN.search(text) or is_placeholder_value(text):
+            return False
+        if cls.SECRET_KEY_PATTERNS.search(str(key)):
+            return True
+        return any(pattern.search(text) for pattern in CREDENTIAL_VALUE_PATTERNS)
 
     @classmethod
     def get_standard_client_paths(
@@ -451,6 +472,17 @@ class MultiClientConfigScanner:
 
             env_keys = tuple(sorted(env_cleaned.keys()))
 
+            # Parse HTTP auth headers as declared (no env expansion: values may
+            # legitimately be `${VAR}` placeholders resolved by the client).
+            raw_headers = spec.get("headers") or {}
+            headers_cleaned: dict[str, str] = {}
+            if isinstance(raw_headers, dict):
+                for header_key, header_value in raw_headers.items():
+                    headers_cleaned[str(header_key)] = cls.expand_env_vars(
+                        "" if header_value is None else str(header_value)
+                    )
+            header_keys = tuple(sorted(headers_cleaned.keys()))
+
             raw_config = dict(spec)
             if "command" not in raw_config and "cmd" in raw_config:
                 raw_config["command"] = raw_config["cmd"]
@@ -460,6 +492,9 @@ class MultiClientConfigScanner:
                 dict(spec.get("env") or spec.get("envs") or {})
                 if isinstance(spec.get("env") or spec.get("envs"), dict)
                 else {}
+            )
+            raw_config["headers"] = (
+                dict(raw_headers) if isinstance(raw_headers, dict) else {}
             )
 
             discovered.append(
@@ -475,6 +510,8 @@ class MultiClientConfigScanner:
                     config_path=str(file_path.resolve()),
                     is_disabled=disabled,
                     raw_config=raw_config,
+                    headers=headers_cleaned,
+                    header_keys=header_keys,
                 )
             )
 

@@ -88,15 +88,22 @@ class DiscoveredServerConfig:
     config_path: str = ""
     is_disabled: bool = False
     raw_config: dict[str, Any] = field(default_factory=dict)
+    headers: dict[str, str] = field(default_factory=dict)
+    header_keys: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize discovered server config to a dictionary."""
+        """Serialize discovered server config to a dictionary.
+
+        Header *values* are deliberately omitted: only ``header_keys`` is
+        exposed so reports never emit credentials.
+        """
         return {
             "client_type": self.client_type.value,
             "server_name": self.server_name,
             "command": self.command,
             "args": list(self.args),
             "env_keys": list(self.env_keys),
+            "header_keys": list(self.header_keys),
             "transport_type": self.transport_type.value,
             "url": self.url,
             "config_path": self.config_path,

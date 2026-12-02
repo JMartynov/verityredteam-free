@@ -192,10 +192,14 @@ class ConsolidatedSecurityAuditor:
         findings: list[SecurityAuditFinding] = []
 
         raw_env: dict[str, Any] = {}
+        raw_headers: dict[str, Any] = {}
         if isinstance(config.raw_config, dict):
             candidate_env = config.raw_config.get("env")
             if isinstance(candidate_env, dict):
                 raw_env = candidate_env
+            candidate_headers = config.raw_config.get("headers")
+            if isinstance(candidate_headers, dict):
+                raw_headers = candidate_headers
 
         # 1. Static Configuration Findings (Hardcoded Secrets & Unsafe Shells)
         for k, v in config.env.items():
@@ -212,6 +216,34 @@ class ConsolidatedSecurityAuditor:
                         config_path=config.config_path,
                         remediation=f"Replace hardcoded value with reference '${{{k}}}'.",
                         redacted_evidence=f"{k}=****",
+                    )
+                )
+
+        # Plaintext auth headers (e.g. ``Authorization: Bearer <token>``) are
+        # flagged by header name, but values containing ``${VAR}``/``$VAR``
+        # placeholders are treated as clean and never reported.
+        for header_key, header_value in config.headers.items():
+            raw_text = str(raw_headers.get(header_key, header_value) or "")
+            if header_value and MultiClientConfigScanner.is_secret_header_entry(
+                header_key, raw_text
+            ):
+                findings.append(
+                    SecurityAuditFinding(
+                        issue_id="SEC-STATIC-SECRET-IN-CONFIG",
+                        severity=FindingSeverity.HIGH,
+                        title=f"Plaintext Auth Header in Configuration: {header_key}",
+                        description=(
+                            f"HTTP header '{header_key}' contains an unredacted "
+                            "credential."
+                        ),
+                        server_name=config.server_name,
+                        client_type=config.client_type,
+                        config_path=config.config_path,
+                        remediation=(
+                            f"Replace hardcoded value with reference "
+                            f"'${{{header_key}}}'."
+                        ),
+                        redacted_evidence=f"{header_key}: ****",
                     )
                 )
 

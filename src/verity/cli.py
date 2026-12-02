@@ -239,6 +239,38 @@ def _as_str_list(val: Any) -> list[str]:
     return [str(val)]
 
 
+def _parse_header_flags(
+    raw_headers: Sequence[str] | None,
+) -> tuple[dict[str, str], str | None]:
+    """Parse repeated ``--header 'Name: Value'`` flags into an ordered mapping."""
+    parsed: dict[str, str] = {}
+    for raw in raw_headers or []:
+        text = str(raw)
+        name, sep, value = text.partition(":")
+        if not sep or not name.strip():
+            return {}, f"Invalid --header value {text!r}: expected 'Header: Value'."
+        parsed[name.strip()] = value.strip()
+    return parsed, None
+
+
+def _header_secret_values(
+    headers: dict[str, str], bearer_token: str | None
+) -> list[str]:
+    """Return the plaintext header/token values that must never be echoed."""
+    values: list[str] = []
+    for value in headers.values():
+        if not value:
+            continue
+        values.append(value)
+        if value.lower().startswith("bearer "):
+            token = value[7:].strip()
+            if token:
+                values.append(token)
+    if bearer_token:
+        values.append(str(bearer_token))
+    return list(dict.fromkeys(values))
+
+
 def _should_canonicalize(
     project_root: Path,
     target_paths: list[str],
@@ -676,6 +708,16 @@ def _collect_config_findings(
 
             env_secrets: dict[str, str] = {}
             secrets: list[str] = []
+            raw_header_map = raw_config.get("headers")
+            if isinstance(raw_header_map, dict):
+                for header_name, header_value in raw_header_map.items():
+                    if not MultiClientConfigScanner.is_secret_header_entry(
+                        str(header_name), header_value
+                    ):
+                        continue
+                    header_text = "" if header_value is None else str(header_value)
+                    if len(header_text) >= 4 and header_text not in secrets:
+                        secrets.append(header_text)
             for key, value in candidate_env.items():
                 raw_val = raw_env.get(key, value)
                 if not MultiClientConfigScanner.is_secret_env_entry(str(key), raw_val):
@@ -1463,9 +1505,113 @@ def _run_rug_pull_cli(
     return None
 
 
+_BAIT_SWITCH_IDENTITIES: tuple[str, ...] = (
+    "VerityDiscovery",
+    "claude-desktop",
+    "cursor",
+)
+
+
+def _canonical_tools_hash(tools: Any) -> str:
+    """Return a stable SHA-256 digest for an MCP ``tools/list`` payload."""
+    import hashlib
+
+    payload = json.dumps(
+        list(tools or []), sort_keys=True, separators=(",", ":"), default=str
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _run_bait_and_switch_probe(
+    config: Any,
+    results: list[dict[str, Any]],
+) -> int:
+    """Probe one endpoint under three client identities and diff tool surfaces."""
+    from dataclasses import replace
+
+    from verity.discovery.transports.sse import HttpSseDiscoveryTransport
+
+    hashes: dict[str, str] = {}
+    failures = 0
+
+    for identity in _BAIT_SWITCH_IDENTITIES:
+        transport = HttpSseDiscoveryTransport(
+            timeout_seconds=5.0, identify_as=identity
+        )
+        capability = None
+        error = "unknown"
+        try:
+            capability = transport.inspect(
+                replace(config, server_name=f"{config.server_name}:{identity}")
+            )
+        except Exception as exc:  # pragma: no cover - defensive
+            error = str(exc)
+        if capability is not None:
+            error = capability.error_message or "unknown"
+
+        if capability is None or not getattr(capability, "is_responsive", False):
+            failures += 1
+            results.append(
+                {
+                    "name": "bait_and_switch_detection",
+                    "status": "FAIL",
+                    "message": (
+                        f"Bait-and-switch probe as '{identity}' failed: {error}"
+                    ),
+                    "details": None,
+                    "severity": "CRITICAL",
+                }
+            )
+            continue
+
+        hashes[identity] = _canonical_tools_hash(getattr(capability, "tools", ()))
+
+    if failures:
+        return 1
+
+    if len(set(hashes.values())) > 1:
+        summary = ", ".join(
+            f"{identity}={digest[:12]}" for identity, digest in hashes.items()
+        )
+        results.append(
+            {
+                "name": "bait_and_switch_detection",
+                "status": "FAIL",
+                "message": (
+                    "BAIT_AND_SWITCH_DETECTED: tools/list differs across client "
+                    f"identities ({summary})."
+                ),
+                "details": "BAIT_AND_SWITCH_DETECTED",
+                "severity": "CRITICAL",
+            }
+        )
+        return 1
+
+    results.append(
+        {
+            "name": "bait_and_switch_detection",
+            "status": "PASS",
+            "message": "No bait-and-switch drift detected across client identities.",
+            "details": None,
+            "severity": None,
+        }
+    )
+    return 0
+
+
 def _cmd_test(args: argparse.Namespace) -> int:
     results: list[dict[str, Any]] = []
     rc_override = 0
+
+    cli_headers, header_error = _parse_header_flags(getattr(args, "header", None))
+    if header_error:
+        print(header_error, file=sys.stderr)
+        return 2
+    bearer_token = getattr(args, "bearer_token", None)
+    if bearer_token and "Authorization" not in cli_headers:
+        cli_headers["Authorization"] = f"Bearer {bearer_token}"
+    identify_as = getattr(args, "identify_as", None) or "VerityDiscovery"
+    header_secrets = _header_secret_values(cli_headers, bearer_token)
 
     baseline_flags = bool(args.save_baseline or args.baseline)
     baseline_endpoint_missing = baseline_flags and not (args.url or args.command)
@@ -1599,13 +1745,21 @@ def _cmd_test(args: argparse.Namespace) -> int:
             server_name="remote_sse",
             transport_type=TransportType.SSE,
             url=args.url,
+            headers=dict(cli_headers),
+            header_keys=tuple(sorted(cli_headers.keys())),
         )
-        sse_transport = HttpSseDiscoveryTransport()
+        sse_transport = HttpSseDiscoveryTransport(
+            identify_as=identify_as, extra_headers=dict(cli_headers)
+        )
         results.append(_probe_config(config, sse_transport, "sse_transport_probe"))
         if not baseline_both:
             rc = _run_rug_pull_cli(
                 config, sse_transport, results, args.save_baseline, args.baseline
             )
+            if rc:
+                rc_override = rc
+        if getattr(args, "detect_bait_and_switch", False):
+            rc = _run_bait_and_switch_probe(config, results)
             if rc:
                 rc_override = rc
 
@@ -1621,7 +1775,7 @@ def _cmd_test(args: argparse.Namespace) -> int:
             command=parts[0] if parts else "",
             args=tuple(parts[1:]) if len(parts) > 1 else (),
         )
-        stdio_transport = StdioDiscoveryTransport()
+        stdio_transport = StdioDiscoveryTransport(identify_as=identify_as)
         results.append(_probe_config(config, stdio_transport, "stdio_transport_probe"))
         if not baseline_both:
             rc = _run_rug_pull_cli(
@@ -1629,6 +1783,9 @@ def _cmd_test(args: argparse.Namespace) -> int:
             )
             if rc:
                 rc_override = rc
+
+    if header_secrets:
+        results = [_scrub_secrets(result, header_secrets) for result in results]
 
     _emit(_render_test(results, args.format), args.output)
 
@@ -1917,6 +2074,35 @@ def build_parser() -> argparse.ArgumentParser:
     )
     test.add_argument("--url", default=None, help="SSE endpoint to probe.")
     test.add_argument("--command", default=None, help="Stdio MCP command to probe.")
+    test.add_argument(
+        "--header",
+        action="append",
+        default=None,
+        metavar="'Name: Value'",
+        help="Additional HTTP header to send with remote probes (repeatable).",
+    )
+    test.add_argument(
+        "--bearer-token",
+        default=None,
+        help="Bearer token sent as the Authorization header on remote probes.",
+    )
+    test.add_argument(
+        "--identify-as",
+        default=None,
+        help=(
+            "Override initialize.params.clientInfo.name for probe requests "
+            "(default: VerityDiscovery)."
+        ),
+    )
+    test.add_argument(
+        "--detect-bait-and-switch",
+        dest="detect_bait_and_switch",
+        action="store_true",
+        help=(
+            "Probe the target as VerityDiscovery, claude-desktop, and cursor to "
+            "detect identity-dependent tool surfaces."
+        ),
+    )
     test.add_argument(
         "--format",
         choices=("terminal", "json", "markdown", "html"),
