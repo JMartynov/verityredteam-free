@@ -177,12 +177,12 @@ Scan multiple directories, MCP client configs, and exported tool JSON schemas in
     config-file: ".mcp.json .cursor/mcp.json"
     schema-file: "schemas/mcp_tools.json"
     live-probe: "false"
-    version: "0.2.5"
+    version: "0.2.6"
     python-version: "3.12"
     fail-on-severity: "HIGH"
 ```
 
-- **`version` options**: Use `"latest"` (default) for the newest `verity-redteam-core` PyPI release, an exact version like `"0.2.5"` for reproducible builds, or `"local"` to install from `${{ github.action_path }}` when testing a fork.
+- **`version` options**: Use `"latest"` (default) for the newest `verity-redteam-core` PyPI release, an exact version like `"0.2.6"` for reproducible builds, or `"local"` to install from `${{ github.action_path }}` when testing a fork.
 - **`live-probe: "true"`**: Opt-in active probing of configured MCP servers (disabled by default to avoid unexpected runner egress).
 
 ### 5. Consuming Step Outputs in Downstream Jobs & PR Gates
@@ -279,7 +279,7 @@ All 13 inputs defined in [`action.yml`](https://github.com/JMartynov/verityredte
 | `upload-sarif` | `'true'` | `false` | Upload SARIF to GitHub Code Scanning (requires Pro SARIF exporter). |
 | `sarif-category` | `'verity-mcp-scan'` | `false` | SARIF category label passed to `github/codeql-action/upload-sarif@v3`. |
 | `diff-pr` | `'false'` | `false` | Only report findings introduced by this PR (requires `fetch-depth: 0`). |
-| `version` | `'latest'` | `false` | Verity version to install (`'latest'`, `'local'`, or explicit PyPI version such as `'0.2.5'`). |
+| `version` | `'latest'` | `false` | Verity version to install (`'latest'`, `'local'`, or explicit PyPI version such as `'0.2.6'`). |
 | `python-version` | `'3.12'` | `false` | Python version for the Verity virtualenv. |
 | `cache` | `'true'` | `false` | Whether to cache the Verity virtualenv (`${{ runner.temp }}/verity-cache`). |
 | `extra-packages` | `''` | `false` | Extra packages to install in the virtualenv (space-separated, e.g., `'verity-pro'`). |
@@ -308,7 +308,7 @@ All 8 outputs emitted by `JMartynov/verity-scan-action@v1` from `steps.scan.outp
 Choose the pinning strategy that matches your security policy:
 
 - **Floating major tag (`@v1`)**: Receives non-breaking action improvements and `verity-redteam-core` patches automatically.
-- **Exact semver tag (`@v1.0.0`) or full commit SHA**: Locks the composite action YAML and post-processing script; combine with `version: "0.2.5"` to pin both the action and scanner wheel.
+- **Exact semver tag (`@v1.0.0`) or full commit SHA**: Locks the composite action YAML and post-processing script; combine with `version: "0.2.6"` to pin both the action and scanner wheel.
 - **Automated release synchronization**: Every `verity-redteam-core` PyPI release (and `action.yml` change on `main`) triggers `sync-scan-action.yml` to notify [`JMartynov/verity-scan-action`](https://github.com/JMartynov/verity-scan-action), where `sync_and_release.yml` validates the action across a **5-job E2E matrix** (vulnerable fail gate, clean pass gate, PR diff mode, offline mode, and Free `M40` SARIF boundary check) before publishing tags.
 
 ---
@@ -322,7 +322,7 @@ Add Verity to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.5
+    rev: v0.2.6
     hooks:
       - id: verity-scan
       # Optional:

@@ -2,7 +2,7 @@
 task_id: M34
 alias: TASK-91
 title: "Agent Skill / Instruction File Scanner & Cross-Tool Toxic Flow Analysis"
-status: Not Done
+status: Done
 priority: High (P0)
 size: M
 estimate_days: 4

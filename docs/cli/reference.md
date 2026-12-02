@@ -19,14 +19,14 @@ verity
 - `terminal` is the default for both `scan` and `test`.
 - Color is enabled only when stderr is a TTY and `NO_COLOR` is unset.
 - Reports go to stdout (or `--output`); diagnostics and progress go to stderr.
-- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.5` and exits `0`).
+- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.6` and exits `0`).
 - Repeated scans and tests are deterministic: the same input produces the same fingerprints.
 
 ### Global options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-V`, `--version` | flag | — | Print `verity 0.2.5` and exit 0 |
+| `-V`, `--version` | flag | — | Print `verity 0.2.6` and exit 0 |
 | `--help` | flag | — | Print help for the command and exit 0 |
 
 ### Exit codes
@@ -77,6 +77,7 @@ verity scan [--config-file PATH [PATH ...]] [--schema-file PATH] [--path PATH [P
             [--fail-on-new] [--save-baseline PATH] [--baseline PATH]
             [--show-suppressed] [--strict-policy] [--no-inline-ignores]
             [--no-default-ignores] [--offline] [--live-probe]
+            [--skills] [--toxic-flows]
 ~~~
 
 Statically audits discovered MCP/LLM configuration files (across 17 clients with JSONC `//` and `/* */` comment stripping) and Python source trees. Target code is parsed, never executed.
@@ -115,7 +116,9 @@ Statically audits discovered MCP/LLM configuration files (across 17 clients with
 | `--no-inline-ignores` | flag | off | Disable in-source `# verity-ignore` and `# nosemgrep` directives |
 | `--no-default-ignores` | flag | off | Disable built-in default ignored directories (`.git`, `.venv`, `node_modules`, etc.) and auto-loaded `.verityignore` |
 | `--offline` | flag | off | Enable air-gapped offline mode using bundled snapshots. Sets `VERITY_OFFLINE=1` for the run |
-| `--live-probe` | flag | off | Permit outbound probes of endpoints referenced by discovered configs |
+| `--live-probe` | flag | off | Permit outbound probes of endpoints referenced by discovered configs (and run cross-server `ToxicFlowAnalyzer`) |
+| `--skills` | flag | off | Scan agent skill / instruction files (`SKILL.md`, `.cursorrules`, `.cursor/rules/*.mdc`, `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`) via `InstructionFileScanner` |
+| `--toxic-flows` | flag | off | Analyze tool profiles (`--schema-file` or `--live-probe`) for `VERITY-TOXIC-FLOW-LETHAL-TRIFECTA` and `VERITY-TOXIC-FLOW-POISONED-EXFIL` |
 
 ### Constraints
 
@@ -187,7 +190,7 @@ verity scan --offline --compare-inventory-baseline .verity-inventory.json --fail
 ### Terminal output
 
 ~~~text
-verity 0.2.5 — scan
+verity 0.2.6 — scan
 root: /Users/ivan/app
 mode: offline (no live probes)
 
@@ -238,7 +241,7 @@ Finding object fields:
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.5" },
+  "tool": { "name": "verity", "version": "0.2.6" },
   "scan": {
     "path": "/Users/ivan/app",
     "offline": true,
@@ -279,7 +282,7 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
 {
   "version": "2.1.0",
   "runs": [{
-    "tool": { "driver": { "name": "verity", "version": "0.2.5" } },
+    "tool": { "driver": { "name": "verity", "version": "0.2.6" } },
     "results": [{
       "ruleId": "VERITY-STATIC-SHELL-DROPPER",
       "level": "error",
@@ -380,7 +383,7 @@ verity test --command 'python3 server.py' --baseline .verity-test-baseline.json
 ### Terminal output
 
 ~~~text
-verity 0.2.5 — test
+verity 0.2.6 — test
 mode: demo (4 cases)
 
 CWE-89   SQL injection            vulnerable  payload: ' OR 1=1 --        result: bypass
@@ -410,7 +413,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.5" },
+  "tool": { "name": "verity", "version": "0.2.6" },
   "suite": "demo",
   "cases": [
     {
@@ -636,7 +639,7 @@ Use the official `.pre-commit-hooks.yaml` repository in `.pre-commit-config.yaml
 ~~~yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.5
+    rev: v0.2.6
     hooks:
       - id: verity-scan
       # Optional:

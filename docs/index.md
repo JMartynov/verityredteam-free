@@ -133,7 +133,7 @@ The first command rejects stacked statements via `SqlSecurityGuard`. The second 
 
 ### 4. Missing CI/CD Security Gates
 
-Without a gate, MCP configuration and agent code changes merge unreviewed. Add the official [`JMartynov/verity-scan-action@v1`](ci/github-actions.md) GitHub Action or [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.5`) to enforce deterministic severity thresholds on every commit and pull request:
+Without a gate, MCP configuration and agent code changes merge unreviewed. Add the official [`JMartynov/verity-scan-action@v1`](ci/github-actions.md) GitHub Action or [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.6`) to enforce deterministic severity thresholds on every commit and pull request:
 
 ~~~yaml
 - uses: actions/checkout@v5
@@ -197,6 +197,19 @@ A non-zero exit fails the job when medium-or-higher findings exist, while `[Pro]
 | VERITY-AST-CWE-502-YAML | Insecure YAML Deserialization | yaml.load() without a safe loader |
 | VERITY-AST-CWE-79-XSS | Unescaped HTML / Script Injection in Tool Output | Agent input interpolated into markup without escaping |
 | VERITY-AST-CWE-862-BOLA | Missing Session Tenant Verification in Multi-Tenant Tool | Tenant-scoped reads that skip the session tenant check |
+
+### Agent Skill & Instruction File Scanning (`InstructionFileScanner`, 6 formats)
+
+`verity scan --path . --skills` invokes `InstructionFileScanner` across `SKILL.md`, `.cursorrules`, `.cursor/rules/*.mdc`, `CLAUDE.md`, `AGENTS.md`, and `.github/copilot-instructions.md`, auditing Markdown bodies, YAML frontmatter, and hidden HTML comments (`<!-- ... -->`) through `StaticRuleEvaluator`.
+
+### Cross-Tool Toxic Flow Analysis (`VERITY-TOXIC-FLOW-*`, 2 rules)
+
+| Rule | Severity | Detects |
+|---|---|---|
+| `VERITY-TOXIC-FLOW-LETHAL-TRIFECTA` | CRITICAL | Cross-tool or cross-server combination of untrusted ingestion, private data access, and external egress |
+| `VERITY-TOXIC-FLOW-POISONED-EXFIL` | HIGH | Prompt-injection or Unicode-obfuscation indicators co-located with private data access or external egress |
+
+Pass `--toxic-flows` with `--schema-file` or run `verity scan --live-probe` to evaluate multi-server capability profiles deterministically.
 
 ### SqlSecurityGuard dialects (7)
 
@@ -369,7 +382,7 @@ The CLI and MCP server share one discovery and analysis core, so IDE-driven scan
 
 ~~~bash
 $ uv run python -c "import verity; print(verity.__version__)"
-0.2.5
+0.2.6
 
 $ verity test --target sqlite-basic --demo --format json
 ~~~
@@ -378,7 +391,7 @@ $ verity test --target sqlite-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "target": {
     "name": "sqlite-basic",
     "cwe": "CWE-89",
@@ -415,7 +428,7 @@ $ verity test --target postgres-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "target": {
     "name": "postgres-basic",
     "cwe": "CWE-639",
@@ -453,7 +466,7 @@ $ verity test --target code-exec-basic --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "scan": {
     "target": "code-exec-basic",
     "cwe": "CWE-94",
@@ -504,4 +517,4 @@ The non-zero exit code fails a CI gate configured with `--fail-on-findings`, whi
 - [Install Verity](getting-started/installation.md) for your environment (or run `brew tap JMartynov/tap && brew install verity` on macOS/Linux for an isolated, zero-Python-setup install).
 - Run `verity test --demo` and `verity scan --path . --format terminal` on an existing MCP configuration.
 - Add `verity serve` to your IDE and ask the assistant to scan the current workspace.
-- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.5`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).
+- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.6`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).

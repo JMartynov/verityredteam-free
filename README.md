@@ -605,6 +605,27 @@ opt-in `--scan-global` for global npm / `~/.npm/_npx` MCP packages.
 | `VERITY-AST-TS-CWE-22-FS` | CWE-22 | HIGH | Uncontained `fs.*` path traversal |
 | `VERITY-AST-TS-CWE-89-SQLI` | CWE-89 | HIGH | SQL injection via template-literal interpolation |
 
+### Agent Skill & Instruction File Scanning (`--skills`, 6 formats)
+
+`verity scan --path . --skills` runs `InstructionFileScanner` across six standard AI instruction and skill file formats — `SKILL.md`, `.cursorrules`, `.cursor/rules/*.mdc`, `CLAUDE.md`, `AGENTS.md`, and `.github/copilot-instructions.md` — inspecting Markdown bodies, YAML frontmatter values, and hidden HTML comments (`<!-- ... -->`) through `StaticRuleEvaluator` with exact file paths, line numbers, and field paths (`frontmatter`, `html_comment`, `body`).
+
+```bash
+verity scan --path . --skills --fail-on-findings
+```
+
+### Cross-Tool Toxic Flow Analysis (`--toxic-flows`, 2 rules)
+
+`ToxicFlowAnalyzer` correlates `UnknownCapabilityProfiler` (`ToolProfile`) capability tags and metadata indicators across single-server toolsets (`verity scan --schema-file <path> --toxic-flows`) and multi-server configurations (`verity scan --live-probe` via `ConsolidatedSecurityAuditor`):
+
+| Rule ID | CWE | Severity | What It Catches |
+| :--- | :---: | :---: | :--- |
+| `VERITY-TOXIC-FLOW-LETHAL-TRIFECTA` | CWE-200, CWE-74, CWE-918 | CRITICAL | Combined untrusted external ingestion + private data access + external egress across tools or servers |
+| `VERITY-TOXIC-FLOW-POISONED-EXFIL` | CWE-74, CWE-200 | HIGH | Prompt-injection or Unicode-obfuscation indicators co-located with private data access or external egress |
+
+```bash
+verity scan --schema-file vendor_tools.json --toxic-flows --fail-on-findings
+```
+
 ### Composable Scanners, Compliance, SBOM & Inventory Drift
 
 - `--scanners` selects comma-separated engines (`config,vuln,secret,ast,taint,typosquat,conflict,all`): offline BK-Tree typosquatting (`--typosquat-threshold 1..3`), multi-server `ConflictDetector` (`TOOL_COLLISION`), and transitive call-graph reachability (`--call-analysis` / `--no-call-analysis`, `--reachable-only`, `--manifest`), with AST/taint deduplication.
@@ -739,7 +760,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.5
+    rev: v0.2.6
     hooks:
       - id: verity-scan
 ```

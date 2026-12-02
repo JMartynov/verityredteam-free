@@ -38,6 +38,16 @@ SBOM export (`--format cyclonedx|spdx`), inventory drift baselines
 (`--save-inventory-baseline`, `--compare-inventory-baseline`,
 `--fail-on-drift`), and `verity_security_scan` MCP parity.
 
+### v0.2.6 — Agent Skill Scanner & Cross-Tool Toxic Flow Analysis
+
+Adds `InstructionFileScanner` (`--skills`, covering `SKILL.md`,
+`.cursorrules`, `.cursor/rules/*.mdc`, `CLAUDE.md`, `AGENTS.md`, and
+`.github/copilot-instructions.md` including YAML frontmatter and
+hidden HTML comments) and deterministic `ToxicFlowAnalyzer`
+(`--toxic-flows` / `--live-probe`, emitting
+`VERITY-TOXIC-FLOW-LETHAL-TRIFECTA` and
+`VERITY-TOXIC-FLOW-POISONED-EXFIL`).
+
 ### Continuous Engineering Ledger (M12-M55)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
@@ -64,7 +74,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M31** — CLI CI Prerequisites & Brownfield Baseline / Ignore Engine (`TASK-80`) (Done)
 - **M32** — Official GitHub Action (`verity-scan-action@v1`) & Pre-Commit Hooks (`TASK-81`) (Done)
 - **M33** — TypeScript / JavaScript MCP SAST Scanner (`TASK-90`) (Done)
-- **M34** — Agent Skill / Instruction File Scanner & Cross-Tool Toxic Flow Analysis (`TASK-91`) (Not Done)
+- **M34** — Agent Skill / Instruction File Scanner & Cross-Tool Toxic Flow Analysis (`TASK-91`) (Done)
 - **M35** — Authenticated Remote Probing (OAuth/Bearer) & `--identify-as` Bait-and-Switch Detection (`TASK-92`) (Not Done)
 - **M36** — ANSI Terminal Deception & Unicode BiDi/Tag-Char Findings (`TASK-93`) (Not Done)
 - **M37** — MCP Schema-Handler Drift & Structured Agent Guidance (`TASK-85`) (Not Done)
@@ -124,7 +134,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-80 | M31 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-81 | M32 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-90 | M33 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-91 | M34 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-91 | M34 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-92 | M35 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-93 | M36 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-85 | M37 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -416,8 +426,8 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M34 — Agent Skill / Instruction File Scanner & Cross-Tool Toxic Flow Analysis (`TASK-91`)
 
 - **Phase:** Hardening & Parity
-- **Status:** Not Done
-- **Scope:** `InstructionFileScanner` (6 formats), `ToxicFlowAnalyzer` lethal-trifecta correlation (`VERITY-TOXIC-FLOW-*`), `--skills` / `--toxic-flows`
+- **Status:** Done
+- **Scope:** `InstructionFileScanner` (6 formats), `ToxicFlowAnalyzer` lethal-trifecta correlation (`VERITY-TOXIC-FLOW-*`), `--skills` / `--toxic-flows` (`v0.2.6`)
 - **Task references:** TASK-91
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
