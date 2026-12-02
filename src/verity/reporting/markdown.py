@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from verity.reporting.visualize import visualize_report, visualize_results
+
 PRO_UPGRADE_FOOTER = (
     "Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, "
     "and SARIF CI/CD exports."
@@ -25,8 +27,12 @@ def _field(record: dict[str, Any], *keys: str, default: str = "-") -> str:
     return default
 
 
-def render_scan_markdown(report_data: dict[str, Any]) -> str:
+def render_scan_markdown(
+    report_data: dict[str, Any], visualize_ansi_codes: bool = False
+) -> str:
     """Render a scan report as GitHub-Flavored Markdown."""
+    if visualize_ansi_codes:
+        report_data = visualize_report(report_data)
     summary = report_data.get("summary") or {}
     findings = report_data.get("findings") or []
     severity_counts = summary.get("severity_counts") or {}
@@ -139,8 +145,12 @@ def render_scan_markdown(report_data: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def render_test_markdown(results: list[dict[str, Any]]) -> str:
+def render_test_markdown(
+    results: list[dict[str, Any]], visualize_ansi_codes: bool = False
+) -> str:
     """Render probe/test results as GitHub-Flavored Markdown."""
+    if visualize_ansi_codes:
+        results = visualize_results(results)
     lines: list[str] = ["# Verity Test Results", ""]
     if results:
         lines.append("| Status | Check | Severity | Message |")

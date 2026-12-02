@@ -5,6 +5,8 @@ from __future__ import annotations
 import html
 from typing import Any
 
+from verity.reporting.visualize import visualize_report, visualize_results
+
 PRO_UPGRADE_FOOTER = (
     "Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, "
     "and SARIF CI/CD exports."
@@ -70,8 +72,12 @@ def _document(title: str, body: str) -> str:
     )
 
 
-def render_scan_html(report_data: dict[str, Any]) -> str:
+def render_scan_html(
+    report_data: dict[str, Any], visualize_ansi_codes: bool = False
+) -> str:
     """Render a scan report as a standalone HTML5 document."""
+    if visualize_ansi_codes:
+        report_data = visualize_report(report_data)
     summary = report_data.get("summary") or {}
     findings = report_data.get("findings") or []
     severity_counts = summary.get("severity_counts") or {}
@@ -217,8 +223,12 @@ def render_scan_html(report_data: dict[str, Any]) -> str:
     return _document("Verity Scan Report", "\n".join(rows))
 
 
-def render_test_html(results: list[dict[str, Any]]) -> str:
+def render_test_html(
+    results: list[dict[str, Any]], visualize_ansi_codes: bool = False
+) -> str:
     """Render probe/test results as a standalone HTML5 document."""
+    if visualize_ansi_codes:
+        results = visualize_results(results)
     rows: list[str] = ["<h1>Verity Test Results</h1>"]
     if results:
         rows.extend(

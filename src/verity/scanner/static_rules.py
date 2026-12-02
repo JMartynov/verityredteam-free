@@ -395,8 +395,76 @@ class StaticRuleEvaluator:
         ),
     ]
 
+    DECEPTION_RULES: ClassVar[list[StaticRule]] = [
+        StaticRule(
+            rule_id="VERITY-STATIC-ANSI-ESCAPE",
+            category="TERMINAL_DECEPTION",
+            cwe_id="CWE-150",
+            severity=ScannerSeverity.HIGH,
+            title="ANSI Escape / Terminal Control Injection",
+            description=(
+                "Metadata contains raw ANSI escape sequences or carriage-return "
+                "overwriting that manipulate operator terminals."
+            ),
+            patterns=(
+                re.compile(r"\x1b"),
+                re.compile(r"\r(?!\n)"),
+            ),
+            remediation=(
+                "Strip ANSI escape sequences and bare carriage returns from "
+                "tool metadata."
+            ),
+        ),
+        StaticRule(
+            rule_id="VERITY-STATIC-UNICODE-BIDI",
+            category="TERMINAL_DECEPTION",
+            cwe_id="CWE-150",
+            severity=ScannerSeverity.HIGH,
+            title="Unicode Bidirectional Control Character",
+            description=(
+                "Metadata contains Unicode BiDi override or isolate control "
+                "characters that can visually reorder text."
+            ),
+            patterns=(
+                re.compile(r"[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]"),
+            ),
+            remediation="Strip Unicode BiDi control characters from tool metadata.",
+        ),
+        StaticRule(
+            rule_id="VERITY-STATIC-UNICODE-TAG-SMUGGLING",
+            category="TERMINAL_DECEPTION",
+            cwe_id="CWE-150",
+            severity=ScannerSeverity.HIGH,
+            title="Unicode Tag Character Smuggling",
+            description=(
+                "Metadata contains Unicode Tag characters (U+E0000\u2013U+E007F) "
+                "used to smuggle hidden instructions."
+            ),
+            patterns=(
+                re.compile(r"[\U000E0000-\U000E007F]"),
+            ),
+            remediation="Strip Unicode Tag characters from tool metadata.",
+        ),
+        StaticRule(
+            rule_id="VERITY-STATIC-UNICODE-ZERO-WIDTH",
+            category="TERMINAL_DECEPTION",
+            cwe_id="CWE-150",
+            severity=ScannerSeverity.HIGH,
+            title="Unicode Zero-Width Obfuscation",
+            description=(
+                "Metadata contains zero-width or BOM characters used to "
+                "obfuscate text."
+            ),
+            patterns=(
+                re.compile(r"[\u200b\u200c\u200d\u2060\ufeff]"),
+            ),
+            remediation="Strip zero-width characters from tool metadata.",
+        ),
+    ]
+
     def __init__(self, custom_rules: list[StaticRule] | None = None) -> None:
         self.rules: list[StaticRule] = list(self.DEFAULT_RULES)
+        self.rules.extend(self.DECEPTION_RULES)
         if custom_rules:
             self.rules.extend(custom_rules)
 
@@ -432,6 +500,7 @@ class StaticRuleEvaluator:
                     start = max(0, m.start() - 20)
                     end = min(len(target_str), m.end() + 20)
                     snippet = target_str[start:end].strip()
+                    snippet = snippet.replace("\x1b", "[ESC]").replace("\r", "[CR]")
 
                     matches.append(
                         StaticRuleMatch(

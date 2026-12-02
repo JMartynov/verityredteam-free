@@ -9,6 +9,8 @@ from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
+from verity.reporting.visualize import visualize_report, visualize_results
+
 PRO_UPGRADE_FOOTER = (
     "Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, "
     "and SARIF CI/CD exports."
@@ -52,8 +54,12 @@ def _new_console() -> Console:
     return Console(record=True, width=100, file=io.StringIO())
 
 
-def render_scan_terminal(report_data: dict[str, Any]) -> str:
+def render_scan_terminal(
+    report_data: dict[str, Any], visualize_ansi_codes: bool = False
+) -> str:
     """Render a scan report to plain terminal text."""
+    if visualize_ansi_codes:
+        report_data = visualize_report(report_data)
     console = _new_console()
 
     summary = report_data.get("summary") or {}
@@ -187,8 +193,12 @@ def render_scan_terminal(report_data: dict[str, Any]) -> str:
     return console.export_text()
 
 
-def render_test_terminal(results: list[dict[str, Any]]) -> str:
+def render_test_terminal(
+    results: list[dict[str, Any]], visualize_ansi_codes: bool = False
+) -> str:
     """Render probe/test results to plain terminal text."""
+    if visualize_ansi_codes:
+        results = visualize_results(results)
     console = _new_console()
 
     table = Table(title="Verity Test Results", show_header=True, header_style="bold")

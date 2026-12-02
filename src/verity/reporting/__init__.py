@@ -16,6 +16,7 @@ from verity.reporting.sbom import (
     save_inventory_baseline,
 )
 from verity.reporting.terminal import render_scan_terminal, render_test_terminal
+from verity.reporting.visualize import visualize_report, visualize_results
 
 __all__ = [
     "build_audit_records",
@@ -33,4 +34,6 @@ __all__ = [
     "render_test_markdown",
     "render_test_terminal",
     "save_inventory_baseline",
+    "visualize_report",
+    "visualize_results",
 ]

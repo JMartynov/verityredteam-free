@@ -360,6 +360,39 @@ class ConsolidatedSecurityAuditor:
                             )
                         )
 
+                from verity.ucp.engine import UnknownCapabilityProfiler
+
+                tool_dicts = [t for t in live_cap.tools if isinstance(t, dict)]
+                profiles = UnknownCapabilityProfiler.profile_toolset(tool_dicts)
+                for profile in profiles.values():
+                    if not profile.has_unicode_anomalies:
+                        continue
+                    findings.append(
+                        SecurityAuditFinding(
+                            issue_id="VERITY-UCP-UNICODE-ANOMALY",
+                            severity=FindingSeverity.HIGH,
+                            title=(
+                                "Unicode Deception in Tool Metadata: "
+                                f"{profile.tool_name}"
+                            ),
+                            description=(
+                                f"Tool '{profile.tool_name}' contains invisible "
+                                "or deceptive Unicode/ANSI control characters "
+                                "in its name or description."
+                            ),
+                            server_name=config.server_name,
+                            client_type=config.client_type,
+                            config_path=config.config_path,
+                            cwe_ids=("CWE-150",),
+                            remediation=(
+                                "Strip ANSI and Unicode control characters "
+                                "from tool metadata before deployment."
+                            ),
+                            redacted_evidence=f"tool:{profile.tool_name}",
+                            vulnerable_tools=(profile.tool_name,),
+                        )
+                    )
+
         static_match = self.matcher.match_static_config(config)
         if not matched_pkg:
             if static_match.matched:

@@ -505,24 +505,40 @@ def _emit(text: str, output: str | None) -> None:
         sys.stdout.write(text if text.endswith("\n") else text + "\n")
 
 
-def _render_scan(report: dict[str, Any], fmt: str) -> str:
+def _render_scan(
+    report: dict[str, Any], fmt: str, visualize_ansi_codes: bool = False
+) -> str:
     if fmt == "json":
         return json.dumps(report, indent=2)
     if fmt == "markdown":
-        return render_scan_markdown(report)
+        return render_scan_markdown(
+            report, visualize_ansi_codes=visualize_ansi_codes
+        )
     if fmt == "html":
-        return render_scan_html(report)
-    return render_scan_terminal(report)
+        return render_scan_html(report, visualize_ansi_codes=visualize_ansi_codes)
+    return render_scan_terminal(
+        report, visualize_ansi_codes=visualize_ansi_codes
+    )
 
 
-def _render_test(results: list[dict[str, Any]], fmt: str) -> str:
+def _render_test(
+    results: list[dict[str, Any]],
+    fmt: str,
+    visualize_ansi_codes: bool = False,
+) -> str:
     if fmt == "json":
         return json.dumps(results, indent=2)
     if fmt == "markdown":
-        return render_test_markdown(results)
+        return render_test_markdown(
+            results, visualize_ansi_codes=visualize_ansi_codes
+        )
     if fmt == "html":
-        return render_test_html(results)
-    return render_test_terminal(results)
+        return render_test_html(
+            results, visualize_ansi_codes=visualize_ansi_codes
+        )
+    return render_test_terminal(
+        results, visualize_ansi_codes=visualize_ansi_codes
+    )
 
 
 def _collect_redaction_targets(text: str, secrets: list[str]) -> list[str]:
@@ -1254,7 +1270,16 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         if rc != 0:
             return rc
     else:
-        _emit(_render_scan(report, args.format), args.output)
+        _emit(
+            _render_scan(
+                report,
+                args.format,
+                visualize_ansi_codes=getattr(
+                    args, "visualize_ansi_codes", False
+                ),
+            ),
+            args.output,
+        )
 
     if getattr(args, "view", False):
         try:
@@ -1787,7 +1812,16 @@ def _cmd_test(args: argparse.Namespace) -> int:
     if header_secrets:
         results = [_scrub_secrets(result, header_secrets) for result in results]
 
-    _emit(_render_test(results, args.format), args.output)
+    _emit(
+        _render_test(
+            results,
+            args.format,
+            visualize_ansi_codes=getattr(
+                args, "visualize_ansi_codes", False
+            ),
+        ),
+        args.output,
+    )
 
     if getattr(args, "view", False):
         try:
@@ -2052,6 +2086,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Open the loopback control center after scanning.",
     )
+    scan.add_argument(
+        "--visualize-ansi-codes",
+        dest="visualize_ansi_codes",
+        action="store_true",
+        help="Escape raw ANSI/Unicode control characters into visible tokens.",
+    )
     scan.set_defaults(func=_cmd_scan)
 
     test = subparsers.add_parser("test", help="Run defensive probes and checks.")
@@ -2124,6 +2164,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--view",
         action="store_true",
         help="Open the loopback control center after testing.",
+    )
+    test.add_argument(
+        "--visualize-ansi-codes",
+        dest="visualize_ansi_codes",
+        action="store_true",
+        help="Escape raw ANSI/Unicode control characters into visible tokens.",
     )
     test.set_defaults(func=_cmd_test)
 

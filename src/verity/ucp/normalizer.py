@@ -58,6 +58,13 @@ class MetadataNormalizer:
         for char in text:
             if char in cls.ZERO_WIDTH_AND_BIDI_CHARS:
                 return True
+            codepoint = ord(char)
+            # Unicode Tag smuggling block (U+E0000\u2013U+E007F)
+            if 0xE0000 <= codepoint <= 0xE007F:
+                return True
+            # Raw ANSI ESC
+            if char == "\x1b":
+                return True
             # Non-printable controls
             category = unicodedata.category(char)
             if category.startswith("C") and char not in ("\t", "\n", "\r"):
@@ -82,7 +89,12 @@ class MetadataNormalizer:
             char
             for char in text
             if char not in cls.ZERO_WIDTH_AND_BIDI_CHARS
-            and not (unicodedata.category(char).startswith("C") and char not in ("\t", "\n", "\r"))
+            and not (0xE0000 <= ord(char) <= 0xE007F)
+            and char != "\x1b"
+            and not (
+                unicodedata.category(char).startswith("C")
+                and char not in ("\t", "\n", "\r")
+            )
         ]
         cleaned_str = "".join(cleaned_chars)
 
