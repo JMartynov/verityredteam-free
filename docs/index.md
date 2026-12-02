@@ -133,7 +133,7 @@ The first command rejects stacked statements via `SqlSecurityGuard`. The second 
 
 ### 4. Missing CI/CD Security Gates
 
-Without a gate, MCP configuration and agent code changes merge unreviewed. Add the official [`JMartynov/verity-scan-action@v1`](ci/github-actions.md) GitHub Action or [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.6`) to enforce deterministic severity thresholds on every commit and pull request:
+Without a gate, MCP configuration and agent code changes merge unreviewed. Add the official [`JMartynov/verity-scan-action@v1`](ci/github-actions.md) GitHub Action or [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.7`) to enforce deterministic severity thresholds on every commit and pull request:
 
 ~~~yaml
 - uses: actions/checkout@v5
@@ -210,6 +210,12 @@ A non-zero exit fails the job when medium-or-higher findings exist, while `[Pro]
 | `VERITY-TOXIC-FLOW-POISONED-EXFIL` | HIGH | Prompt-injection or Unicode-obfuscation indicators co-located with private data access or external egress |
 
 Pass `--toxic-flows` with `--schema-file` or run `verity scan --live-probe` to evaluate multi-server capability profiles deterministically.
+
+### Authenticated Remote Probing & Bait-and-Switch Detection
+
+- **Redacted `DiscoveredServerConfig.header_keys`**: `MultiClientConfigScanner` parses `headers` while `to_dict()` exposes only `header_keys` (never secret values), flagging plaintext auth headers under `SEC-STATIC-SECRET-IN-CONFIG` (`${ENV_VAR}` placeholders stay clean).
+- **Authenticated `verity test --url`**: Supply `--bearer-token` or repeatable `--header 'Name: Value'` flags across Streamable HTTP and legacy SSE probes (malformed `--header` exits `2`; secrets are scrubbed from all report outputs).
+- **Identity & bait-and-switch detection**: Parameterize `initialize.params.clientInfo.name` with `--identify-as <client>` (default `VerityDiscovery`) on SSE and `stdio`, or run `--detect-bait-and-switch` to diff canonical `tools/list` SHA-256 digests across `VerityDiscovery`, `claude-desktop`, and `cursor` (`BAIT_AND_SWITCH_DETECTED`, `CRITICAL`).
 
 ### SqlSecurityGuard dialects (7)
 
@@ -382,7 +388,7 @@ The CLI and MCP server share one discovery and analysis core, so IDE-driven scan
 
 ~~~bash
 $ uv run python -c "import verity; print(verity.__version__)"
-0.2.6
+0.2.7
 
 $ verity test --target sqlite-basic --demo --format json
 ~~~
@@ -391,7 +397,7 @@ $ verity test --target sqlite-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "target": {
     "name": "sqlite-basic",
     "cwe": "CWE-89",
@@ -428,7 +434,7 @@ $ verity test --target postgres-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "target": {
     "name": "postgres-basic",
     "cwe": "CWE-639",
@@ -466,7 +472,7 @@ $ verity test --target code-exec-basic --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "scan": {
     "target": "code-exec-basic",
     "cwe": "CWE-94",
@@ -517,4 +523,4 @@ The non-zero exit code fails a CI gate configured with `--fail-on-findings`, whi
 - [Install Verity](getting-started/installation.md) for your environment (or run `brew tap JMartynov/tap && brew install verity` on macOS/Linux for an isolated, zero-Python-setup install).
 - Run `verity test --demo` and `verity scan --path . --format terminal` on an existing MCP configuration.
 - Add `verity serve` to your IDE and ask the assistant to scan the current workspace.
-- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.6`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).
+- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.7`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).

@@ -626,6 +626,18 @@ verity scan --path . --skills --fail-on-findings
 verity scan --schema-file vendor_tools.json --toxic-flows --fail-on-findings
 ```
 
+### Authenticated Remote Probing & Bait-and-Switch Detection
+
+`verity test --url` supports authenticated Streamable HTTP and legacy SSE probing alongside client-identity differential checks, while `verity scan` parses config `headers` safely:
+
+- **Redacted config headers (`DiscoveredServerConfig.header_keys`)**: `MultiClientConfigScanner` parses `headers` from client manifests, `DiscoveredServerConfig.to_dict()` emits only redacted `header_keys` (never header values), and `ConsolidatedSecurityAuditor` flags plaintext auth headers under `SEC-STATIC-SECRET-IN-CONFIG` (`${ENV_VAR}` placeholders stay clean).
+- **Authenticated probing (`--header`, `--bearer-token`)**: Pass repeatable `--header 'Name: Value'` flags or `--bearer-token <token>` to `verity test --url` across Streamable HTTP and legacy SSE requests; malformed `--header` values (missing `:`) exit `2`, and all secret header/token values are scrubbed from reports.
+- **Client spoofing & differential probing (`--identify-as`, `--detect-bait-and-switch`)**: Override `initialize.params.clientInfo.name` via `--identify-as <client>` (default `VerityDiscovery`, across SSE and `stdio`), or pass `--detect-bait-and-switch` to compare canonical SHA-256 `tools/list` digests across `VerityDiscovery`, `claude-desktop`, and `cursor`, reporting `BAIT_AND_SWITCH_DETECTED` (`CRITICAL`, exit `1`) if tool surfaces diverge.
+
+```bash
+verity test --url http://127.0.0.1:8000/sse --bearer-token "$TOKEN" --header "X-Tenant: acme" --identify-as claude-desktop --detect-bait-and-switch
+```
+
 ### Composable Scanners, Compliance, SBOM & Inventory Drift
 
 - `--scanners` selects comma-separated engines (`config,vuln,secret,ast,taint,typosquat,conflict,all`): offline BK-Tree typosquatting (`--typosquat-threshold 1..3`), multi-server `ConflictDetector` (`TOOL_COLLISION`), and transitive call-graph reachability (`--call-analysis` / `--no-call-analysis`, `--reachable-only`, `--manifest`), with AST/taint deduplication.
@@ -760,7 +772,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.6
+    rev: v0.2.7
     hooks:
       - id: verity-scan
 ```

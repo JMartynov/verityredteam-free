@@ -19,14 +19,14 @@ verity
 - `terminal` is the default for both `scan` and `test`.
 - Color is enabled only when stderr is a TTY and `NO_COLOR` is unset.
 - Reports go to stdout (or `--output`); diagnostics and progress go to stderr.
-- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.6` and exits `0`).
+- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.7` and exits `0`).
 - Repeated scans and tests are deterministic: the same input produces the same fingerprints.
 
 ### Global options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-V`, `--version` | flag | — | Print `verity 0.2.6` and exit 0 |
+| `-V`, `--version` | flag | — | Print `verity 0.2.7` and exit 0 |
 | `--help` | flag | — | Print help for the command and exit 0 |
 
 ### Exit codes
@@ -86,7 +86,7 @@ Statically audits discovered MCP/LLM configuration files (across 17 clients with
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--config-file` | path... | auto-discover | One or more MCP/LLM config JSON/JSONC/YAML files. When omitted alongside `--path`/`--schema-file`, workstation configs are auto-discovered |
+| `--config-file` | path... | auto-discover | One or more MCP/LLM config JSON/JSONC/YAML files. When omitted alongside `--path`/`--schema-file`, workstation configs are auto-discovered. Configured `headers` expose only redacted `header_keys` (`DiscoveredServerConfig.header_keys`) and plaintext auth headers trigger `SEC-STATIC-SECRET-IN-CONFIG` (`${ENV_VAR}` placeholders stay clean) |
 | `--schema-file` | path | — | JSON Schema for declared tool arguments. Enables static checks such as `VERITY-STATIC-TOOL-POISONING` on tool schemas |
 | `--path` | path... | — | One or more Python files, directories, or config files (`.json`/`.yaml`/`.yml`). Directories scan AST sources and discover nested monorepo configs (`**/.cursor/mcp.json`, `**/.vscode/mcp.json`, `**/.mcp.json`, `**/mcp.json`) filtered by `.verityignore` |
 | `--root` | dir | auto-discover | Explicit project root for POSIX repo-relative path canonicalization (`--root` → enclosing `.git` → target dir/parent → cwd) |
@@ -190,7 +190,7 @@ verity scan --offline --compare-inventory-baseline .verity-inventory.json --fail
 ### Terminal output
 
 ~~~text
-verity 0.2.6 — scan
+verity 0.2.7 — scan
 root: /Users/ivan/app
 mode: offline (no live probes)
 
@@ -241,7 +241,7 @@ Finding object fields:
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.6" },
+  "tool": { "name": "verity", "version": "0.2.7" },
   "scan": {
     "path": "/Users/ivan/app",
     "offline": true,
@@ -282,7 +282,7 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
 {
   "version": "2.1.0",
   "runs": [{
-    "tool": { "driver": { "name": "verity", "version": "0.2.6" } },
+    "tool": { "driver": { "name": "verity", "version": "0.2.7" } },
     "results": [{
       "ruleId": "VERITY-STATIC-SHELL-DROPPER",
       "level": "error",
@@ -318,12 +318,14 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
 verity test [--demo] [--target NAME]
             [--sql QUERY --dialect DIALECT]
             [--url URL --target FIELD]
+            [--header 'Name: Value' ...] [--bearer-token TOKEN]
+            [--identify-as CLIENT] [--detect-bait-and-switch]
             [--command TEMPLATE]
             [--format terminal|json|markdown|html] [--output PATH]
             [--save-baseline PATH] [--baseline PATH]
 ~~~
 
-Runs isolated payload tests for CWE-89 (SQL injection), CWE-639 (insecure direct object reference), CWE-943 (NoSQL injection), and CWE-94 (code injection). Payloads are evaluated locally; `--url` is the only mode that performs network I/O.
+Runs isolated payload tests for CWE-89 (SQL injection), CWE-639 (insecure direct object reference), CWE-943 (NoSQL injection), and CWE-94 (code injection), as well as authenticated remote probing and client-identity bait-and-switch checks. Payloads are evaluated locally; `--url` is the only mode that performs network I/O.
 
 ### Option table
 
@@ -333,7 +335,11 @@ Runs isolated payload tests for CWE-89 (SQL injection), CWE-639 (insecure direct
 | `--target` | string | — | With `--demo`: `sqlite-basic`, `postgres-basic`, `mongo-basic`, or `code-exec-basic` |
 | `--sql` | string | — | SQL statement under test |
 | `--dialect` | enum | `postgres` | `postgres`, `mysql`, `sqlite`, `duckdb`, `tsql`, `bigquery`, or `snowflake` |
-| `--url` | URL | — | Live MCP SSE endpoint to probe |
+| `--url` | URL | — | Live MCP Streamable HTTP / SSE endpoint to probe |
+| `--header` | string (repeatable) | — | Additional HTTP header (`'Name: Value'`) sent on remote `--url` probes; malformed headers exit `2` and values are scrubbed from all outputs |
+| `--bearer-token` | string | — | Bearer token sent as `Authorization: Bearer <token>` on remote `--url` probes (unless `Authorization` is already supplied via `--header`); scrubbed from all outputs |
+| `--identify-as` | string | `VerityDiscovery` | Override `initialize.params.clientInfo.name` across both Streamable HTTP/SSE (`--url`) and `stdio` (`--command`) probes |
+| `--detect-bait-and-switch` | flag | off | Probe `--url` as `VerityDiscovery`, `claude-desktop`, and `cursor`, comparing canonical SHA-256 `tools/list` digests and emitting `BAIT_AND_SWITCH_DETECTED` (`CRITICAL`, exit `1`) on mismatch |
 | `--command` | string | — | Stdio MCP command to probe |
 | `--format` | enum | `terminal` | `terminal`, `json`, `markdown`, or `html` |
 | `--output` | path | stdout | Write results to a file |
@@ -343,7 +349,9 @@ Runs isolated payload tests for CWE-89 (SQL injection), CWE-639 (insecure direct
 ### Constraints
 
 - `--dialect` defaults to `postgres`.
-- `--url` uses `VERITY_TEST_AUTHORIZATION` if set.
+- `--url` uses `VERITY_TEST_AUTHORIZATION` if set, and merges configured `headers` / `--header` / `--bearer-token` across Streamable HTTP `POST` and legacy SSE `GET`/`POST` requests.
+- Malformed `--header` values (missing `:` or empty header name) exit `2` immediately before any network I/O.
+- All `--header` values and `--bearer-token` secrets are scrubbed from terminal, JSON, Markdown, and HTML outputs; `DiscoveredServerConfig.to_dict()` exposes only redacted `header_keys`.
 - `--save-baseline` and `--baseline` require `--command` or `--url` and are mutually exclusive; each violation is reported as a `FAIL` result and exits `1`.
 - Passing a `verity scan` `.verity-baseline.json` (`verity-baseline.v1.json`) file to `verity test --baseline` triggers the schema-mismatch guard and exits `2`.
 - Invalid or missing baseline files exit `1` with a `FAIL` result.
@@ -365,12 +373,16 @@ verity test --demo --target code-exec-basic
 verity test --sql "SELECT * FROM users WHERE name = '%s'" --dialect postgres
 verity test --sql "SELECT * FROM users WHERE name = '%s'" --dialect sqlite
 
-# Probe a live MCP SSE endpoint
-VERITY_TEST_AUTHORIZATION="Bearer $TOKEN" \
-  verity test --url http://127.0.0.1:8000/sse
+# Probe a live authenticated MCP Streamable HTTP / SSE endpoint
+verity test --url http://127.0.0.1:8000/sse --bearer-token "$TOKEN" --header "X-Tenant: acme"
+
+# Override clientInfo.name or run differential bait-and-switch detection
+verity test --url http://127.0.0.1:8000/sse --identify-as claude-desktop
+verity test --url http://127.0.0.1:8000/sse --detect-bait-and-switch --format json
 
 # Command probe
 verity test --command 'python3 server.py'
+verity test --command 'python3 server.py' --identify-as cursor
 
 # JSON output
 verity test --demo --format json --output tests.json
@@ -383,7 +395,7 @@ verity test --command 'python3 server.py' --baseline .verity-test-baseline.json
 ### Terminal output
 
 ~~~text
-verity 0.2.6 — test
+verity 0.2.7 — test
 mode: demo (4 cases)
 
 CWE-89   SQL injection            vulnerable  payload: ' OR 1=1 --        result: bypass
@@ -413,7 +425,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.6" },
+  "tool": { "name": "verity", "version": "0.2.7" },
   "suite": "demo",
   "cases": [
     {
@@ -639,7 +651,7 @@ Use the official `.pre-commit-hooks.yaml` repository in `.pre-commit-config.yaml
 ~~~yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.6
+    rev: v0.2.7
     hooks:
       - id: verity-scan
       # Optional:

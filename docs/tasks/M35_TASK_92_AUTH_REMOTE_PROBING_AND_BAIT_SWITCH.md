@@ -2,7 +2,7 @@
 task_id: M35
 alias: TASK-92
 title: "Authenticated Remote Probing (OAuth/Bearer) & Bait-and-Switch Detection"
-status: Not Done
+status: Done
 priority: High (P0)
 size: S
 estimate_days: 3

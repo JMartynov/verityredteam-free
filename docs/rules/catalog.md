@@ -1765,8 +1765,14 @@ frontmatter values, and hidden HTML comments (`<!-- ... -->`). AST
 rules run over parsed Python and TypeScript/JavaScript MCP handler
 source, while `ToxicFlowAnalyzer` (`--toxic-flows` or `--live-probe`)
 correlates `ToolProfile` capability tags across tools and servers.
-Both paths return typed dataclasses (`StaticRuleMatch`, `AstFinding`,
-`ToxicFlowFinding`) so reporting layers format findings uniformly.
+Configuration auditing (`SEC-STATIC-SECRET-IN-CONFIG`) also screens
+client `headers` with redacted `DiscoveredServerConfig.header_keys`
+(`${ENV_VAR}` placeholders exempt), and `verity test` probes support
+`--header`, `--bearer-token`, `--identify-as`, and differential
+`--detect-bait-and-switch` (`BAIT_AND_SWITCH_DETECTED`). Both static
+and AST paths return typed dataclasses (`StaticRuleMatch`,
+`AstFinding`, `ToxicFlowFinding`) so reporting layers format
+findings uniformly.
 
 Custom rules compose without forking the engine: pass additional
 `StaticRule` instances through `StaticRuleEvaluator(custom_rules=...)`

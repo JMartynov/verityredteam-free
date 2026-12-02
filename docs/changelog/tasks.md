@@ -48,6 +48,17 @@ hidden HTML comments) and deterministic `ToxicFlowAnalyzer`
 `VERITY-TOXIC-FLOW-LETHAL-TRIFECTA` and
 `VERITY-TOXIC-FLOW-POISONED-EXFIL`).
 
+### v0.2.7 — Authenticated Remote Probing & Bait-and-Switch Detection
+
+Adds redacted `headers` / `DiscoveredServerConfig.header_keys`
+parsing and plaintext auth-header checks (`SEC-STATIC-SECRET-IN-CONFIG`,
+`${ENV_VAR}` placeholders exempt), `--header` and `--bearer-token`
+forwarding on `verity test --url` across Streamable HTTP and legacy
+SSE with strict secret scrubbing, `--identify-as <client>` overrides
+across SSE and `stdio`, and differential `--detect-bait-and-switch`
+probing across `VerityDiscovery`, `claude-desktop`, and `cursor`
+(`BAIT_AND_SWITCH_DETECTED`, `CRITICAL`).
+
 ### Continuous Engineering Ledger (M12-M55)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
@@ -75,7 +86,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M32** — Official GitHub Action (`verity-scan-action@v1`) & Pre-Commit Hooks (`TASK-81`) (Done)
 - **M33** — TypeScript / JavaScript MCP SAST Scanner (`TASK-90`) (Done)
 - **M34** — Agent Skill / Instruction File Scanner & Cross-Tool Toxic Flow Analysis (`TASK-91`) (Done)
-- **M35** — Authenticated Remote Probing (OAuth/Bearer) & `--identify-as` Bait-and-Switch Detection (`TASK-92`) (Not Done)
+- **M35** — Authenticated Remote Probing (OAuth/Bearer) & `--identify-as` Bait-and-Switch Detection (`TASK-92`) (Done)
 - **M36** — ANSI Terminal Deception & Unicode BiDi/Tag-Char Findings (`TASK-93`) (Not Done)
 - **M37** — MCP Schema-Handler Drift & Structured Agent Guidance (`TASK-85`) (Not Done)
 - **M38** — Web Documentation Portal & Automated Task-to-Docs Pipeline (`TASK-94`) (Done)
@@ -135,7 +146,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-81 | M32 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-90 | M33 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-91 | M34 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-92 | M35 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-92 | M35 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-93 | M36 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-85 | M37 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-94 | M38 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -434,8 +445,8 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M35 — Authenticated Remote Probing (OAuth/Bearer) & `--identify-as` Bait-and-Switch Detection (`TASK-92`)
 
 - **Phase:** Hardening & Parity
-- **Status:** Not Done
-- **Scope:** `DiscoveredServerConfig.headers` (redacted), `--header`/`--bearer-token`, `--identify-as`, differential `--detect-bait-and-switch`
+- **Status:** Done
+- **Scope:** `DiscoveredServerConfig.headers` (redacted `header_keys`), `--header`/`--bearer-token`, `--identify-as`, differential `--detect-bait-and-switch` (`v0.2.7`)
 - **Task references:** TASK-92
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
