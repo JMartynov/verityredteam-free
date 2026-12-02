@@ -394,7 +394,7 @@ def _normalize_finding(record: Any) -> dict[str, Any]:
         message = base_message
 
     finding: dict[str, Any] = {
-        "rule_id": str(_field(data, "rule_id", "issue_id")),
+        "rule_id": str(_field(data, "rule_id", "issue_id", "flow_id")),
         "cwe_id": cwe_id,
         "severity": _as_severity(_field(data, "severity")),
         "title": str(_field(data, "title")),
@@ -791,6 +791,7 @@ def _collect_config_findings(
 
 def _collect_schema_findings(
     schema_file: str,
+    toxic_flows: bool = False,
 ) -> tuple[list[dict[str, Any]], set[str]]:
     from verity.scanner.static_rules import StaticRuleEvaluator
 
@@ -805,6 +806,22 @@ def _collect_schema_findings(
         if isinstance(tool, dict):
             for match in evaluator.scan_tool(tool):
                 findings.append(_normalize_finding(match))
+
+    if toxic_flows:
+        from verity.ucp.engine import UnknownCapabilityProfiler
+        from verity.ucp.toxic_flows import ToxicFlowAnalyzer
+
+        tool_dicts = [t for t in tools if isinstance(t, dict)]
+        profiles = UnknownCapabilityProfiler.profile_toolset(tool_dicts)
+        if profiles:
+            for flow in ToxicFlowAnalyzer().analyze({"<schema>": profiles}):
+                payload: dict[str, Any] = flow.to_dict()
+                payload["rule_id"] = flow.flow_id
+                payload["file_path"] = str(schema_file)
+                payload["line_number"] = 1
+                payload["server_name"] = "<schema>"
+                findings.append(_normalize_finding(payload))
+
     return findings, {str(schema_file)}
 
 
@@ -899,11 +916,36 @@ def _collect_scan_data(
 
     if schema_file:
         try:
-            schema_findings, schema_files = _collect_schema_findings(schema_file)
+            schema_findings, schema_files = _collect_schema_findings(
+                schema_file,
+                toxic_flows=bool(getattr(args, "toxic_flows", False)),
+            )
             findings.extend(schema_findings)
             scanned_files.update(schema_files)
         except Exception as exc:
             print(f"Schema screen failed: {exc}", file=sys.stderr)
+
+    if getattr(args, "skills", False):
+        try:
+            from verity.scanner.instruction_scanner import (
+                InstructionFileScanner,
+            )
+
+            skill_scanner = InstructionFileScanner()
+            for target in raw_targets:
+                target_path = Path(target)
+                if target_path.is_dir():
+                    result = skill_scanner.scan_path(target_path)
+                    for match in result.findings:
+                        findings.append(_normalize_finding(match))
+                        scanned_files.add(match.file_path)
+                    scanned_files.update(result.scanned_files)
+                elif target_path.is_file():
+                    for match in skill_scanner.scan_file(target_path):
+                        findings.append(_normalize_finding(match))
+                        scanned_files.add(match.file_path)
+        except Exception as exc:
+            print(f"Instruction file scan failed: {exc}", file=sys.stderr)
 
     for target in ast_targets:
         try:
@@ -1751,6 +1793,24 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Actively probe configured MCP servers to fingerprint live "
             "capabilities (opt-in, slower)."
+        ),
+    )
+    scan.add_argument(
+        "--skills",
+        action="store_true",
+        help=(
+            "Scan agent skill / instruction files (SKILL.md, AGENTS.md, "
+            ".cursorrules, .cursor/rules/*.mdc, CLAUDE.md, "
+            ".github/copilot-instructions.md)."
+        ),
+    )
+    scan.add_argument(
+        "--toxic-flows",
+        dest="toxic_flows",
+        action="store_true",
+        help=(
+            "Analyze tool profiles for lethal-trifecta and poisoned-exfiltration "
+            "toxic flows."
         ),
     )
     scan.add_argument(

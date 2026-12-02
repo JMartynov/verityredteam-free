@@ -9,6 +9,11 @@ from verity.scanner.dual_path_router import (
     ServerRoutingType,
 )
 from verity.scanner.engine import McpAstScannerEngine
+from verity.scanner.instruction_scanner import (
+    InstructionFileMatch,
+    InstructionFileScanner,
+    InstructionScanResult,
+)
 from verity.scanner.models import AstFinding, ScannerSeverity, ScanReport
 from verity.scanner.python_ast import McpAstVisitor, scan_python_file
 from verity.scanner.readonly_guard import (
@@ -30,6 +35,9 @@ __all__ = [
     "DualPathAuditSummary",
     "DualPathRouter",
     "GuardEvaluationResult",
+    "InstructionFileMatch",
+    "InstructionFileScanner",
+    "InstructionScanResult",
     "McpAstScannerEngine",
     "McpAstVisitor",
     "MutationProhibitedError",

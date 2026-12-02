@@ -17,6 +17,11 @@ from verity.ucp.models import (
     ToolProfile,
 )
 from verity.ucp.normalizer import MetadataNormalizer
+from verity.ucp.toxic_flows import (
+    ToxicFlowAnalyzer,
+    ToxicFlowFinding,
+    ToxicFlowSeverity,
+)
 
 __all__ = [
     "CapabilityInferenceEngine",
@@ -26,6 +31,9 @@ __all__ = [
     "ProvenanceLabel",
     "RugPullDetectionResult",
     "ToolProfile",
+    "ToxicFlowAnalyzer",
+    "ToxicFlowFinding",
+    "ToxicFlowSeverity",
     "UnknownCapabilityProfiler",
     "canonicalize_json",
     "compute_sha256",

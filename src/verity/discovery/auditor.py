@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import shlex
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,28 @@ from verity.discovery.transports.stdio import StdioDiscoveryTransport
 from verity.lookup.engine import VulnerabilityLookupEngine
 
 logger = logging.getLogger("verity.discovery.auditor")
+
+_FINDING_SEVERITY_ORDER: list[FindingSeverity] = [
+    FindingSeverity.INFO,
+    FindingSeverity.LOW,
+    FindingSeverity.MEDIUM,
+    FindingSeverity.HIGH,
+    FindingSeverity.CRITICAL,
+]
+
+
+def _highest_severity(
+    findings: tuple[SecurityAuditFinding, ...] | list[SecurityAuditFinding],
+) -> FindingSeverity:
+    """Return the highest severity ranking present in ``findings``."""
+    highest = FindingSeverity.INFO
+    for finding in findings:
+        if _FINDING_SEVERITY_ORDER.index(finding.severity) > _FINDING_SEVERITY_ORDER.index(
+            highest
+        ):
+            highest = finding.severity
+    return highest
+
 
 _FLOATING_RUNNERS = frozenset({"npx", "uvx", "pipx", "bunx"})
 _SHELL_INTERPRETERS = frozenset({"sh", "bash", "zsh", "cmd", "powershell"})
@@ -391,6 +414,127 @@ class ConsolidatedSecurityAuditor:
             live_probe_error=live_probe_error,
         )
 
+    def _probe_capability(
+        self, config: DiscoveredServerConfig
+    ) -> LiveServerCapability | None:
+        """Probe a server's live capability set using the configured transport."""
+        if config.is_disabled:
+            return None
+        if config.command:
+            return self.transport.inspect(config)
+        if config.url and config.transport_type in (
+            TransportType.SSE,
+            TransportType.HTTP,
+        ):
+            from verity.discovery.transports.sse import HttpSseDiscoveryTransport
+
+            http_transport = HttpSseDiscoveryTransport(
+                timeout_seconds=self.transport.timeout_seconds
+            )
+            return http_transport.inspect(config)
+        return None
+
+    @staticmethod
+    def _flow_to_audit_finding(
+        flow: Any, config: DiscoveredServerConfig
+    ) -> SecurityAuditFinding:
+        """Convert a ``ToxicFlowFinding`` into a ``SecurityAuditFinding``."""
+        try:
+            sev = FindingSeverity(flow.severity.value)
+        except Exception:
+            sev = FindingSeverity.HIGH
+
+        tools = tuple(
+            dict.fromkeys(
+                (
+                    *getattr(flow, "untrusted_source_tools", ()),
+                    *getattr(flow, "private_data_tools", ()),
+                    *getattr(flow, "external_egress_tools", ()),
+                    *getattr(flow, "poisoned_tools", ()),
+                )
+            )
+        )
+        return SecurityAuditFinding(
+            issue_id=flow.flow_id,
+            severity=sev,
+            title=flow.title,
+            description=flow.description,
+            server_name=config.server_name,
+            client_type=config.client_type,
+            config_path=config.config_path,
+            cwe_ids=tuple(getattr(flow, "cwe_ids", ()) or ()),
+            vulnerable_tools=tools,
+            remediation=getattr(flow, "remediation", "") or "",
+            redacted_evidence=";".join(tools[:8]),
+        )
+
+    def _attach_toxic_flow_findings(
+        self,
+        configs: list[DiscoveredServerConfig],
+        records: list[ServerAuditRecord],
+    ) -> list[ServerAuditRecord]:
+        """Attach ``VERITY-TOXIC-FLOW-*`` findings based on aggregated ToolProfiles."""
+        from verity.ucp.engine import UnknownCapabilityProfiler
+        from verity.ucp.toxic_flows import ToxicFlowAnalyzer
+
+        tools_by_server: dict[str, list[dict[str, Any]]] = {}
+        cfg_by_name: dict[str, DiscoveredServerConfig] = {}
+        for cfg in configs:
+            if cfg.is_disabled:
+                continue
+            try:
+                cap = self._probe_capability(cfg)
+            except Exception as exc:  # pragma: no cover - defensive
+                logger.debug(
+                    "Toxic-flow probe failed for %s: %s", cfg.server_name, exc
+                )
+                continue
+            if cap is None or not cap.is_responsive or not cap.tools:
+                continue
+            tools = [t for t in cap.tools if isinstance(t, dict)]
+            if not tools:
+                continue
+            tools_by_server[cfg.server_name] = tools
+            cfg_by_name[cfg.server_name] = cfg
+
+        if not tools_by_server:
+            return records
+
+        profiles_by_server = {
+            name: UnknownCapabilityProfiler.profile_toolset(tools)
+            for name, tools in tools_by_server.items()
+        }
+        flows = ToxicFlowAnalyzer().analyze(profiles_by_server)
+        if not flows:
+            return records
+
+        extras_by_server: dict[str, list[SecurityAuditFinding]] = {}
+        for flow in flows:
+            servers = flow.involved_servers or tuple(tools_by_server.keys())
+            for srv in servers:
+                cfg = cfg_by_name.get(srv)
+                if cfg is None:
+                    continue
+                extras_by_server.setdefault(srv, []).append(
+                    self._flow_to_audit_finding(flow, cfg)
+                )
+
+        updated: list[ServerAuditRecord] = []
+        for rec in records:
+            extras = extras_by_server.get(rec.server_name)
+            if not extras:
+                updated.append(rec)
+                continue
+            new_findings = tuple(rec.findings) + tuple(extras)
+            updated.append(
+                replace(
+                    rec,
+                    findings=new_findings,
+                    highest_severity=_highest_severity(new_findings),
+                )
+            )
+        return updated
+
     def audit_all(
         self,
         target_clients: list[ClientType] | None = None,
@@ -408,11 +552,15 @@ class ConsolidatedSecurityAuditor:
         )
 
         records: list[ServerAuditRecord] = []
-        crit_c = high_c = med_c = low_c = info_c = 0
-
         for cfg in configs:
             rec = self.audit_server(cfg, live_probe=live_probe)
             records.append(rec)
+
+        if live_probe:
+            records = self._attach_toxic_flow_findings(configs, records)
+
+        crit_c = high_c = med_c = low_c = info_c = 0
+        for rec in records:
             for f in rec.findings:
                 if f.severity == FindingSeverity.CRITICAL:
                     crit_c += 1
