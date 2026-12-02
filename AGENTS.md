@@ -25,7 +25,21 @@
 
 ## 2. DeepSeek Cost-Gated Parallel Worktree Workflow
 
-Delegate **production code and test files only** (`*.py`, `*.sh`, `Dockerfile`, CI workflows) via `~/.gemini/config/skills/aider-deepseek/scripts/aider_bridge.py` (`deepseek/deepseek-flash`) following an **ATDD Red → Lock → Risk-Gated Review + Gated Merge** workflow. Handle routine Markdown, doc, and board syncs ([TASK_BOARD.md](TASK_BOARD.md), `docs/tasks/*.md`, `README.md`) directly in ephemeral Antigravity `flash` / `flash_lite` subagents.
+Delegate **production code, test files, and repetitive doc/board parity edits** (`*.py`, `*.sh`, `Dockerfile`, CI workflows, [`README.md`](README.md), `docs/*.md`, [`TASK_BOARD.md`](TASK_BOARD.md)) via `~/.gemini/config/skills/aider-deepseek/scripts/aider_bridge.py` (`deepseek/deepseek-flash`) following an **ATDD Red → Lock → Risk-Gated Review + Gated Merge** workflow. Documentation and board parity sweeps are delegated to DeepSeek Finalizers too (see Step 7), not hand-edited in Antigravity subagents.
+
+### Delegation Modes (`--mode`)
+
+| Mode | Use for | `--files` |
+| --- | --- | --- |
+| `--mode detailed` | Short, surgical edits: 1–3 known files, doc/board parity updates. | **Required** |
+| `--mode medium` | Standard feature/bugfix tasks. | Optional; lightweight scope when omitted. |
+| `--mode max-delegate` | Multi-file features/refactors where DeepSeek owns scoping, architecture, and verification. | Omit to auto-scope. |
+| `--mode research` | Read-only analysis or web/codebase search. | n/a |
+
+### Contract & Context Hygiene
+- Always pass `--message-file <path>` for multi-line prompts (never inline `MSG=$(cat <<'EOF' ... EOF)` heredocs).
+- Pass `--allow-large-context` **upfront** whenever `src/verity/cli.py` or any `--read-files` spec exceeds 400 lines.
+- Never delete `.aider-sessions/<task_id>` after a `reply` error; run `inspect --json`, then resume with `turn --restore --allow-large-context` to keep the prefix cache warm.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
@@ -51,24 +65,28 @@ Delegate **production code and test files only** (`*.py`, `*.sh`, `Dockerfile`, 
 1. **ATDD Red → Lock & Preflight Commit (Prevents Exit `14`)**:
    - Author failing acceptance/unit tests for the task's criteria first and **commit them to git BEFORE launching `--worktree`** so `--read-files` does not fail preflight with exit code `14` (`PREFLIGHT_FAILED`).
    - Pass locked acceptance test files via `--read-files` (read-only) during Pass 1 so DeepSeek cannot weaken assertions.
+   - Write the task contract to a file (e.g. `.aider-sessions/<task_id>/prompt.md`) and pass it via `--message-file`, adding `--allow-large-context` when `src/verity/cli.py` or any spec exceeds 400 lines.
 
 2. **Scope & Alignment (No Read-Only `--plan-align` Audits)**:
    - Never use `aider_bridge.py --plan-align` for read-only repo audits (use Antigravity `research` `flash` subagents or `aider_bridge.py scope`). Use `--plan-align` only when true architectural ambiguity exists.
 
 3. **Pass 1 — Smart Dispatch & Closed-Loop TDD (`--worktree --no-auto-merge`)**:
-   - Invoke `aider_bridge.py dispatch` (auto-selects Tier 1 `patch`, Tier 2 `surgical`, Tier 3 `architect` + `plan_align`, or Tier 4 `research`) via an ephemeral sub-agent (`flash_lite` / `flash`) with explicit `--files` and `--read-files` (never broad globs). Use `--worktree --no-auto-merge` and `--test-cmd` for in-turn closed-loop TDD self-healing:
+   - Invoke `aider_bridge.py dispatch` (auto-selects Tier 1 `patch`, Tier 2 `surgical`, Tier 3 `architect` + `plan_align`, or Tier 4 `research`) via an ephemeral sub-agent (`flash_lite` / `flash`) with explicit `--files` and `--read-files` (never broad globs). Pick `--mode` from the table above; `--mode detailed` requires explicit `--files`. Use `--worktree --no-auto-merge` with both `--test-cmd` and `--lint-cmd` for in-turn closed-loop TDD self-healing:
      ```bash
      python3 ~/.gemini/config/skills/aider-deepseek/scripts/aider_bridge.py dispatch \
        --task-id "<task_id>" \
+       --mode <detailed|medium|max-delegate|research> \
        --worktree --no-auto-merge \
        --files <explicit_editable_files> \
        --read-files <locked_acceptance_tests_and_contracts> \
-       --test-cmd "uv run pytest <test_file>" \
-       --message "<Task specification from TASK_BOARD.md. Zero unrelated changes.>"
+       --test-cmd "UV_PROJECT_ENVIRONMENT=/Users/ivan/Project/3t.tools.intellij/verityredteam-free/.venv uv run --no-sync pytest <test_file>" \
+       --lint-cmd "UV_PROJECT_ENVIRONMENT=/Users/ivan/Project/3t.tools.intellij/verityredteam-free/.venv uv run --no-sync ruff check src tests" \
+       --message-file <path_to_task_prompt.md>
      ```
-   - **Backticks in Prompts**: `aider_bridge.py` takes `--message` (no `--message-file` flag); load prompts containing backticks via `MSG=$(cat <<'EOF' ... EOF)` and pass `--message "$MSG"`.
-   - **Auto-Scope (`--auto-scope`)**: For single-repo tasks where target files aren't known yet, pass `--auto-scope` to `dispatch` instead of `--files` to auto-discover relevant files.
-   - **Interactive Questions (Exit `10` / `INTERACTIVE_QUESTION`)**: Run `aider_bridge.py inspect --task-id "<task_id>" --json` to read the question, then answer and resume via `aider_bridge.py reply --task-id "<task_id>" --answer "..."`.
+   - **Test/Lint Environment**: Always target the main repo's virtualenv (`UV_PROJECT_ENVIRONMENT=<main-repo>/.venv uv run --no-sync ...`) so worktrees do not build broken `.worktrees/*/.venv` environments.
+   - **Large Context**: Add `--allow-large-context` upfront whenever `src/verity/cli.py` or any `--read-files` spec exceeds 400 lines.
+   - **Auto-Scope (`--mode max-delegate`)**: For single-repo tasks where target files aren't known yet, omit `--files` to auto-discover relevant files.
+   - **Interactive Questions (Exit `10` / `INTERACTIVE_QUESTION`)**: Run `aider_bridge.py inspect --task-id "<task_id>" --json` to read the question, then answer and resume via `aider_bridge.py reply --task-id "<task_id>" --answer "..."`. Never delete `.aider-sessions/<task_id>` on error; resume with `aider_bridge.py turn --task-id "<task_id>" --restore --allow-large-context` to preserve the prefix cache.
 
 4. **Pass 2 — Risk-Gated Code Review (Prefix-Cached via `--restore`)**:
    - Run Pass 2 **only** for high-risk changes (security guards, AST/parsers, concurrency/locks, breaking API changes, or `>150` LOC). Skip Pass 2 on small fixes, scaffolds, and docs when `ruff` + `pytest` pass:
@@ -82,10 +100,10 @@ Delegate **production code and test files only** (`*.py`, `*.sh`, `Dockerfile`, 
      ```
 
 5. **Dual-Repository Verification Gate (Before Merge)**:
-   - Run standalone tests and linter inside the worktree (note: `pyproject.toml` already configures `addopts = "-q --strict-markers"`):
+   - Run standalone tests and linter inside the worktree against the main repo's virtualenv (note: `pyproject.toml` already configures `addopts = "-q --strict-markers"`):
      ```bash
-     uv run pytest tests/
-     uv run ruff check src tests
+     UV_PROJECT_ENVIRONMENT=/Users/ivan/Project/3t.tools.intellij/verityredteam-free/.venv uv run --no-sync pytest tests/
+     UV_PROJECT_ENVIRONMENT=/Users/ivan/Project/3t.tools.intellij/verityredteam-free/.venv uv run --no-sync ruff check src tests
      ```
    - If any test fails, compact failure output via `aider_bridge.py compact-log --log-file pytest.log --max-lines 40` and repair with `--restore`.
    - Verify zero regression in `verityredteam` (Pro):
@@ -96,6 +114,21 @@ Delegate **production code and test files only** (`*.py`, `*.sh`, `Dockerfile`, 
 
 6. **Locked Merge (`merge-worktree`) & Session Cleanup**:
    - Run `aider_bridge.py merge-worktree --task-id "<task_id>"` (acquires `.git/aider_merge.lock.d`, enforces the exit-`5` guard on `.aider-sessions/<task_id>/state.json`, auto-rebases, merges into `main`, and removes the worktree) **THEN** `aider_bridge.py cleanup --task-id "<task_id>"` **only after all required passes and verification gates pass**.
+
+7. **Research Delegation & Documentation Finalizers**:
+   - Run `aider_bridge.py scope --json` **synchronously first**; do not read files in parallel while `scope` runs, and never invoke `rg` (not on PATH). Emit a compact Contract plus an explicit `--files` / `--read-files` manifest for the implementer.
+   - Delegate repetitive release/doc/board parity edits ([`README.md`](README.md), `docs/*.md`, [`TASK_BOARD.md`](TASK_BOARD.md)) to DeepSeek Finalizers with `--mode detailed` and [`tests/unit/test_documentation_parity.py`](tests/unit/test_documentation_parity.py) as the `--test-cmd`:
+     ```bash
+     python3 ~/.gemini/config/skills/aider-deepseek/scripts/aider_bridge.py dispatch \
+       --task-id "<task_id>" \
+       --mode detailed \
+       --worktree --no-auto-merge \
+       --files README.md docs/cli/reference.md TASK_BOARD.md \
+       --read-files tests/unit/test_documentation_parity.py \
+       --test-cmd "UV_PROJECT_ENVIRONMENT=/Users/ivan/Project/3t.tools.intellij/verityredteam-free/.venv uv run --no-sync pytest tests/unit/test_documentation_parity.py" \
+       --lint-cmd "UV_PROJECT_ENVIRONMENT=/Users/ivan/Project/3t.tools.intellij/verityredteam-free/.venv uv run --no-sync ruff check src tests" \
+       --message-file <path_to_doc_sync_prompt.md>
+     ```
 
 ### Web Search Guardrails (`aider_bridge.py search`)
 - **Allowed**: Targeted technical research only (Python PEPs, PyPI packages, OSV/CVE advisories, SQLGlot dialects, MCP specifications).
