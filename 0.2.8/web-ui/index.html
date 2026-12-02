@@ -1,0 +1,2007 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Open-Core MCP Security Scanner, SQL AST Guard, and Audit Server">
+      
+      
+      
+        <link rel="canonical" href="https://jmartynov.github.io/verityredteam-free/0.2.8/web-ui/">
+      
+      
+        <link rel="prev" href="../cli/web-viewer/">
+      
+      
+        <link rel="next" href="../ci/github-actions/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Web Control Center Guide - Verity RedTeam Free</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#verity-local-web-control-center-web-ide" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Verity RedTeam Free" class="md-header__button md-logo" aria-label="Verity RedTeam Free" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Verity RedTeam Free
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Web Control Center Guide
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="cyan"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="cyan"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/JMartynov/verityredteam-free" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    JMartynov/verityredteam-free
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../cli/reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  CLI Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Web UI
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../ci/github-actions/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  CI/CD & GitHub Action
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../rules/catalog/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Security Rules
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../guards/sql-security-guard/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guards & Runtime
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../mcp/server-and-ides/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  MCP & IDE Integration
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../pro/enterprise_features/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Verity Pro
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/auxiliary_and_benchmarks/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../roadmap/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Roadmap & Changelog
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Verity RedTeam Free" class="md-nav__button md-logo" aria-label="Verity RedTeam Free" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Verity RedTeam Free
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/JMartynov/verityredteam-free" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    JMartynov/verityredteam-free
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CLI Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/web-viewer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Web Control Center
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="./" class="md-nav__link md-nav__link--active">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web UI
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Web UI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI/CD & GitHub Action
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CI/CD & GitHub Action
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ci/github-actions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitHub Action & Pre-Commit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Rules
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Security Rules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rules/catalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rule Catalog (22 Rules)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guards & Runtime
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guards & Runtime
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guards/sql-security-guard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SQL Security Guard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP & IDE Integration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MCP & IDE Integration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/server-and-ides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Server & IDEs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../extensibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extensibility & Plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verity Pro
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Verity Pro
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pro/enterprise_features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enterprise Features
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/auxiliary_and_benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auxiliary & Benchmark Appendix (Tier 3/4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../roadmap/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap & Changelog
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_11" id="__nav_11_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Roadmap & Changelog
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task Changelog (TASK-01–94)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#launching-the-control-center" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Launching the Control Center
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Launching the Control Center">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#session-authentication-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Session authentication (#token=)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#read-only-mode-read-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read-only mode (--read-only)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#interface-tour-views" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interface Tour &amp; Views
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Interface Tour &amp; Views">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-overview-scan-studio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Overview &amp; Scan Studio
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-findings-reports-explorer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Findings &amp; Reports Explorer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-sql-runtime-guards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. SQL &amp; Runtime Guards
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-passports-cves-intel-lookup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Passports &amp; CVEs Intel Lookup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-sbom-drift-owasp-compliance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. SBOM, Drift &amp; OWASP Compliance
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-stream-mcp-server-k-command-palette-activity-drawer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Stream &amp; MCP Server + ⌘K Command Palette &amp; Activity Drawer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exporting-reports-offline-sarif-viewing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exporting Reports &amp; Offline SARIF Viewing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keyboard-shortcuts-tips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keyboard Shortcuts &amp; Tips
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documentation
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/JMartynov/verityredteam-free/edit/main/docs/web-ui/index.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+    
+      
+    
+    <a href="https://github.com/JMartynov/verityredteam-free/raw/main/docs/web-ui/index.md" title="View source of this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
+    </a>
+  
+
+
+<h1 id="verity-local-web-control-center-web-ide">Verity Local Web Control Center (Web IDE)<a class="headerlink" href="#verity-local-web-control-center-web-ide" title="Permanent link">&para;</a></h1>
+<p>The <strong>Verity Local Web Control Center</strong> (<code>verity view</code>) is a zero-signup, fully local web console bundled directly inside <code>verity-redteam-core</code>. It serves a zero-build single-page application over loopback (<code>127.0.0.1</code>, <code>::1</code>, or <code>localhost</code>) with no external CDN, no cloud uploads, no telemetry, and 100% deterministic verdicts (0% LLM).</p>
+<p>For complete CLI flags, security architecture, and REST/SSE API documentation, see the <a href="../cli/web-viewer/">Local Web Control Center CLI &amp; API Reference</a>.</p>
+<hr />
+<h2 id="launching-the-control-center">Launching the Control Center<a class="headerlink" href="#launching-the-control-center" title="Permanent link">&para;</a></h2>
+<p>Start the console standalone, or launch it directly from a scan or demo lab run:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># 1. Launch the Control Center for the current workspace (opens your browser)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>verity<span class="w"> </span>view
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># 2. Index specific report directories or artifact files (.json, .sarif, .jsonl)</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>verity<span class="w"> </span>view<span class="w"> </span>./artifacts<span class="w"> </span>~/.verity/reports
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c1"># 3. Run a project scan and open the results immediately in the Web UI</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>verity<span class="w"> </span>scan<span class="w"> </span>--path<span class="w"> </span>.<span class="w"> </span>--view
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="c1"># 4. Run the four deterministic demo targets and inspect them in the Web UI</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>verity<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--demo<span class="w"> </span>--view
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="c1"># 5. Zero-install launch with uvx</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>uvx<span class="w"> </span>--from<span class="w"> </span>verity-redteam-core<span class="w"> </span>verity<span class="w"> </span>view
+</code></pre></div>
+<h3 id="session-authentication-token">Session authentication (<code>#token=</code>)<a class="headerlink" href="#session-authentication-token" title="Permanent link">&para;</a></h3>
+<p>At startup, Verity generates a per-launch 256-bit session token (<code>secrets.token_urlsafe(32)</code>) and prints a URL with a fragment token:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Verity viewer running at http://127.0.0.1:8766/#token=&lt;256-bit-session-token&gt;
+</code></pre></div>
+<ul>
+<li>Because the token sits in the URL <strong>fragment</strong> (<code>#token=...</code>), browsers never send it over HTTP requests or in <code>Referer</code> headers.</li>
+<li>On load, the app moves the token into <code>sessionStorage</code>, strips <code>#token=...</code> from the browser address bar, and attaches it as <code>X-Verity-View-Token</code> on mutating <code>POST</code> requests (or on every <code>/api/v1/*</code> request when <code>--strict-auth</code> is enabled).</li>
+<li>To open a second authenticated tab, click <strong>Copy Session URL</strong> in the top-right header (or run <strong>Copy Session URL</strong> from the <code>⌘K</code> command palette).</li>
+</ul>
+<h3 id="read-only-mode-read-only">Read-only mode (<code>--read-only</code>)<a class="headerlink" href="#read-only-mode-read-only" title="Permanent link">&para;</a></h3>
+<p>When sharing your screen, running a demo, or reviewing exported artifacts without allowing changes to baselines or running scans:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>verity<span class="w"> </span>view<span class="w"> </span>./artifacts<span class="w"> </span>--read-only
+</code></pre></div>
+<p>In <code>--read-only</code> mode, the header badge updates to <strong>Read-Only Mode</strong>, mutating controls are disabled in the UI, and the server rejects any executing/mutating endpoint with <code>403 READ_ONLY_MODE</code>. Browsing runs, filtering findings, inspecting JSON, and viewing SBOM/OWASP scorecards continue to work normally.</p>
+<hr />
+<h2 id="interface-tour-views">Interface Tour &amp; Views<a class="headerlink" href="#interface-tour-views" title="Permanent link">&para;</a></h2>
+<p>The Control Center stays consistent across all six views:</p>
+<ul>
+<li><strong>Top Header</strong> — Shows the active workspace root, server status (<code>Loopback · Watch ON</code> or <code>Read-Only Mode</code>), an optional <code>Pro</code> badge when <code>verity-pro</code> is installed, <strong><code>⌘K Actions</code></strong>, <strong><code>Activity</code></strong> drawer toggle, <strong>System / Dark / Light</strong> theme switcher, and <strong>Copy Session URL</strong>.</li>
+<li><strong>Hero Quick-Launch Strip</strong> — Always accessible at the top: <strong>Audit Workstation</strong> (scans all 17 supported MCP client config locations), a quick <strong>Scan Path + Preset</strong> bar (<em>Full</em>, <em>CI Gate ≥HIGH</em>, <em>Offline</em>, <em>OWASP + SBOM</em>) with <strong>Run Scan</strong>, <strong>Run Demo Lab</strong>, a <strong>SQL query or CVE/pkg…</strong> input wired to <strong>Check SQL</strong> and <strong>Lookup CVE</strong>, and a live SSE progress bar.</li>
+<li><strong>Posture Ribbon</strong> — Run selector dropdown, <strong>Refresh</strong>, <strong>Open File</strong> and drag-and-drop zone (<code>Drop .json / .sarif / .jsonl</code> — parsed client-side in your browser with no upload), <strong>CI Gate</strong> pill (<code>GATE: PASS</code> / <code>GATE: FAIL (≥HIGH)</code>), severity filter pills (<code>ALL</code>, <code>CRITICAL</code>, <code>HIGH</code>, <code>MEDIUM</code>, <code>LOW</code>, <code>INFO</code>, <code>SUPPRESSED</code>), and KPI counters (<strong>Findings</strong>, <strong>Files</strong>, <strong>OWASP</strong>, <strong>Suppressed</strong>).</li>
+</ul>
+<hr />
+<h3 id="1-overview-scan-studio">1. Overview &amp; Scan Studio<a class="headerlink" href="#1-overview-scan-studio" title="Permanent link">&para;</a></h3>
+<p><img alt="Verity Control Center Overview and Scan Studio" src="../assets/web-ui/overview-scan-studio.png" /></p>
+<p>Use <strong>Scan Studio</strong> to visually compose any <code>verity scan</code> invocation, run it in-process, or export the exact CLI command and GitHub Actions workflow.</p>
+<p><strong>Step-by-step:</strong></p>
+<ol>
+<li><strong>Set the target</strong> — Under <strong>Target</strong>, enter the workspace <strong>Path</strong> (defaults to <code>.</code>), optional <strong>Config file</strong> and <strong>Schema file</strong> paths, and check <strong>Scan global config directories</strong> (<code>--scan-global</code>) if you want to include machine-wide MCP client configs.</li>
+<li><strong>Choose MCP clients</strong> — Under <strong>Clients</strong>, toggle any of the 17 supported clients (<code>claude_desktop</code>, <code>claude_code</code>, <code>cursor</code>, <code>vscode</code>, <code>windsurf</code>, <code>zed</code>, <code>goose</code>, <code>junie</code>, <code>antigravity</code>, <code>openhands</code>, <code>trae</code>, <code>lmstudio</code>, <code>librechat</code>, <code>cline</code>, <code>roo_code</code>, <code>continue</code>, <code>codex</code>), or use <strong>Select All</strong> / <strong>Clear</strong>.</li>
+<li><strong>Select scanners</strong> — Under <strong>Scanners</strong>, pick any combination of <code>config</code>, <code>vuln</code>, <code>secret</code>, <code>ast</code>, <code>taint</code>, <code>typosquat</code>, and <code>conflict</code>.</li>
+<li><strong>Configure options</strong> — Under <strong>Options</strong>, adjust <strong>Typosquat threshold</strong> (<code>1</code>–<code>3</code>), enable <strong>Call analysis</strong>, <strong>Reachable only</strong>, <strong>Live probe</strong>, <strong>Offline</strong>, or <strong>Show suppressed</strong>, set <strong>Compliance standard</strong> (defaults to <code>owasp-mcp-top-10</code>), and choose a <strong>Fail-on severity</strong> threshold (<code>none</code>, <code>LOW</code>, <code>MEDIUM</code>, <code>HIGH</code>, <code>CRITICAL</code>).</li>
+<li><strong>Copy or run</strong> — Copy the live <strong>CLI command</strong> (<strong>Copy CLI</strong>) or <strong>GitHub Action</strong> workflow (<strong>Copy GitHub Action YAML</strong>), or click <strong>Launch Scan Now</strong> to execute the scan and switch directly to <strong>Findings &amp; Reports</strong>.</li>
+</ol>
+<hr />
+<h3 id="2-findings-reports-explorer">2. Findings &amp; Reports Explorer<a class="headerlink" href="#2-findings-reports-explorer" title="Permanent link">&para;</a></h3>
+<p><img alt="Findings and Reports Explorer with inspector and baseline controls" src="../assets/web-ui/findings-explorer.png" /></p>
+<p><strong>Findings &amp; Reports</strong> lets you triage scan findings, inspect <code>verity test</code> results, manage baseline suppressions, and export reports.</p>
+<p><strong>Step-by-step:</strong></p>
+<ol>
+<li><strong>Pick a run or drop a file</strong> — Select any indexed run from the Posture Ribbon dropdown, or drag and drop a <code>.json</code> or <code>.sarif</code> report onto <strong>Drop .json / .sarif / .jsonl</strong> (or click <strong>Open File</strong>).</li>
+<li><strong>Filter and sort</strong> — Use the <strong>Search findings…</strong> box (press <code>/</code> anywhere outside an input to jump to it), filter by <strong>All scanners</strong> or <strong>All CWEs</strong>, toggle severity pills in the Posture Ribbon, and click any column header (<strong>Severity</strong>, <strong>Rule ID</strong>, <strong>Location</strong>, <strong>Scanner</strong>, <strong>CWE</strong>, <strong>Status</strong>) to sort ascending or descending.</li>
+<li><strong>Inspect evidence</strong> — Click any finding row (or press <code>Enter</code> / <code>Space</code> while focused on a row) to open it in the right-hand inspector and switch between <strong>Evidence</strong>, <strong>Remediation</strong>, and <strong>Raw JSON</strong>.</li>
+<li><strong>Suppress or ignore</strong> — Click <strong>Suppress in Baseline</strong> (or <strong>Unsuppress</strong> on suppressed rows) to update your local baseline store, or click <strong>Copy <code># verity-ignore</code></strong> to copy <code># verity-ignore: &lt;RULE_ID&gt;</code> for inline source suppression.</li>
+<li><strong>Export reports</strong> — Click <strong>Export ▾</strong> and choose <strong>JSON</strong>, <strong>Markdown</strong>, <strong>HTML</strong>, <strong>CycloneDX 1.6</strong>, or <strong>SPDX 2.3</strong>. (<strong>SARIF v2.1.0 [Pro]</strong> and <strong>Explain Finding [Pro]</strong> require Verity Pro; opening existing <code>.sarif</code> files works offline in Free.)</li>
+</ol>
+<hr />
+<h3 id="3-sql-runtime-guards">3. SQL &amp; Runtime Guards<a class="headerlink" href="#3-sql-runtime-guards" title="Permanent link">&para;</a></h3>
+<p><img alt="SQL Guard Workbench and Synthetic Traps Prober" src="../assets/web-ui/sql-runtime-guards.png" /></p>
+<p><strong>SQL &amp; Runtime Guards</strong> exposes the deterministic 7-dialect <code>SqlSecurityGuard</code> workbench alongside synthetic demo traps, live transport probers, and UCP rug-pull drift checks.</p>
+<p><strong>Step-by-step:</strong></p>
+<ol>
+<li><strong>Test SQL queries in the SQL Guard Workbench</strong>:</li>
+<li>Choose a <strong>Dialect</strong>: <code>postgres</code>, <code>mysql</code>, <code>sqlite</code>, <code>duckdb</code>, <code>tsql</code>, <code>bigquery</code>, or <code>snowflake</code>.</li>
+<li>Enter a SQL statement or click one of the built-in presets (<strong>PostgreSQL Safe Parameterized SELECT</strong>, <strong>Stacked DROP Injection</strong>, <strong>UNION Credential Leak</strong>, <strong>Comment Tautology</strong>).</li>
+<li>Optionally provide <strong>Params</strong> (JSON array, e.g. <code>[42]</code>), <strong>Timeout (ms)</strong>, <strong>Projection row</strong> (JSON object) + <strong>Allowlist</strong> (comma-separated columns such as <code>id, email</code>), and a <strong>LIKE pattern</strong> to sanitize.</li>
+<li>Click <strong>Run Guard</strong> (or press <code>Enter</code> / <code>Cmd+Enter</code> inside the SQL box) to see the deterministic <code>ALLOWED</code> / <code>BLOCKED</code> badge, rule ID (<code>SQL_SECURITY_VIOLATION</code>), projected row, or sanitized <code>LIKE</code> pattern.</li>
+<li><strong>Run Synthetic Traps &amp; Prober</strong>:</li>
+<li>Pick a target (<code>all</code>, <code>sqlite-basic</code>, <code>postgres-sqli</code>, <code>mongo-nosql</code>, <code>code-exec</code>) and click <strong>Run Demo Traps</strong> to verify vulnerable vs. defended behaviors.</li>
+<li>Enter an SSE endpoint (e.g., <code>127.0.0.1:8080/sse</code>) and click <strong>Probe URL</strong>, or enter a stdio command and click <strong>Probe Command</strong> to inspect live MCP servers.</li>
+<li>Paste a tools JSON array and a baseline hashes JSON object, click <strong>Save Baseline Hashes</strong> to persist the baseline in browser <code>localStorage</code>, and click <strong>UCP Diff</strong> to detect rug-pull tool definition drift.</li>
+<li><strong>Preview Pro Guards</strong> — Below the prober, the <strong>Pro Capabilities</strong> section summarizes <code>SnowflakeSecurityGuard</code>, <code>FilterSecurityGuard</code>, and <code>VolumePolicyGuard</code> available in Verity Pro.</li>
+</ol>
+<hr />
+<h3 id="4-passports-cves-intel-lookup">4. Passports &amp; CVEs Intel Lookup<a class="headerlink" href="#4-passports-cves-intel-lookup" title="Permanent link">&para;</a></h3>
+<p><img alt="OSV Advisory Lookup and MCP Server Passport matching" src="../assets/web-ui/intel-lookup-cve.png" /></p>
+<p><strong>Passports &amp; CVEs</strong> provides offline vulnerability advisory search against the bundled OSV v1.6.0 dataset and structural MCP server fingerprinting against bundled passports.</p>
+<p><strong>Step-by-step:</strong></p>
+<ol>
+<li><strong>Look up OSV advisories</strong>:</li>
+<li>Switch between <strong>By identifier</strong> (enter an <strong>Identifier</strong> such as a package name, <code>CVE-*</code>, or <code>GHSA-*</code> and an optional <strong>Version</strong>) and <strong>Search index</strong> (filter by free-text <strong>Query</strong>, <strong>By tool</strong>, <strong>By CWE</strong>, and <strong>Limit</strong>).</li>
+<li>Or click one of the quick-fill chips (<code>mcp-remote</code>, <code>CVE-2025-49596</code>, <code>CWE-78</code>).</li>
+<li>Click <strong>Lookup</strong> to review severity badges, CVSS scores, upgrade advice, affected/fixed version ranges, CWEs, vulnerable tools, and reference links.</li>
+<li><strong>Match an MCP Server Passport</strong>:</li>
+<li>Under <strong>MCP Server Passport</strong>, optionally enter a <strong>Server name</strong> hint.</li>
+<li>Paste a <strong>Tools JSON array</strong> (or click <strong>Load Sample Filesystem Tools</strong> to test right away), and optionally include <strong>Prompts JSON array</strong> and <strong>Resources JSON array</strong>.</li>
+<li>Click <strong>Match Passport</strong> to see the matched package name, PURL, confidence score, and any unmatched tools.</li>
+</ol>
+<hr />
+<h3 id="5-sbom-drift-owasp-compliance">5. SBOM, Drift &amp; OWASP Compliance<a class="headerlink" href="#5-sbom-drift-owasp-compliance" title="Permanent link">&para;</a></h3>
+<p><img alt="OWASP MCP Top 10 Scorecard, SBOM explorer, and baseline drift" src="../assets/web-ui/sbom-owasp-compliance.png" /></p>
+<p><strong>SBOM, Drift &amp; Baseline</strong> turns scan output into an OWASP MCP Top 10 compliance view, searchable component inventory, and configuration drift detector.</p>
+<p><strong>Step-by-step:</strong></p>
+<ol>
+<li><strong>Review the OWASP MCP Top 10 Scorecard</strong> — The top grid displays the overall compliance posture (<code>COMPLIANT</code>, <code>PARTIAL</code>, <code>NON_COMPLIANT</code>) alongside per-category scores and finding counts for <code>MCP01</code> through <code>MCP10</code>.</li>
+<li><strong>Explore and export SBOM components</strong> — Use <strong>Search components…</strong> to filter by package name or PURL, inspect version, type, and license columns, and click <strong>Download CycloneDX 1.6</strong> or <strong>Download SPDX 2.3</strong> to export the active run's SBOM.</li>
+<li><strong>Manage Baseline &amp; Inventory Drift</strong>:</li>
+<li>Click <strong>Refresh Baseline</strong> to list suppressed finding fingerprints and their reasons, and click <strong>Unsuppress</strong> on any row to re-enable it.</li>
+<li>Paste a configs JSON array (or leave blank to snapshot the active scan), click <strong>Save Inventory Snapshot</strong> to store a baseline, and click <strong>Diff Inventory</strong> to inspect configuration drift.</li>
+</ol>
+<hr />
+<h3 id="6-stream-mcp-server-k-command-palette-activity-drawer">6. Stream &amp; MCP Server + <code>⌘K</code> Command Palette &amp; Activity Drawer<a class="headerlink" href="#6-stream-mcp-server-k-command-palette-activity-drawer" title="Permanent link">&para;</a></h3>
+<p>The <strong>Stream &amp; MCP Server</strong> tab and global header overlays tie live monitoring, IDE setup, and keyboard navigation together.</p>
+<p><strong>In Stream &amp; MCP Server:</strong></p>
+<ol>
+<li><strong>Inspect the activity &amp; stream timeline</strong> — Type in <strong>Filter activity…</strong> to search live backend events alongside any indexed <code>.jsonl</code> or <code>mcp_stream.log</code> file you selected or dropped into the Posture Ribbon.</li>
+<li><strong>Probe the local MCP server</strong> — Under <strong>MCP Server Status</strong>, click <strong>Refresh Status</strong> to check whether <code>verity serve</code> is <code>RUNNING</code> or <code>OFFLINE</code>, view its URL, and inspect its health JSON.</li>
+<li><strong>Register Verity in your IDE</strong> — Under <strong>IDE Registrations</strong>, copy the pre-built <code>mcpServers</code> JSON snippet for <strong>Claude Desktop</strong>, <strong>Cursor</strong>, <strong>VS Code</strong>, <strong>Windsurf</strong>, or <strong>Antigravity</strong> using each card's <strong>Copy</strong> button.</li>
+</ol>
+<p><strong>Global productivity shortcuts:</strong></p>
+<ul>
+<li><strong><code>⌘K</code> Command Palette</strong> — Press <code>⌘K</code> (macOS) / <code>Ctrl+K</code> (Linux/Windows) or click <strong><code>⌘K Actions</code></strong> in the header to filter and run commands with the keyboard (<code>↑</code>/<code>↓</code> + <code>Enter</code>, <code>Esc</code> or click outside to close): jump to <strong>Scan Studio</strong>, <strong>Guards</strong>, <strong>Intel</strong>, <strong>SBOM</strong>, or <strong>Stream</strong>; switch themes (<strong>Theme: Dark</strong>, <strong>Theme: Light</strong>, <strong>Theme: System</strong>); or run <strong>Copy Session URL</strong>.</li>
+<li><strong>Activity Drawer</strong> — Click <strong><code>Activity</code></strong> in the header to open the live popover showing the latest 100 sanitized actions from the backend's 500-entry ring buffer (updated in real time over SSE, with a <strong>Refresh</strong> button to re-fetch).</li>
+<li><strong>Keyboard navigation</strong> — Use <code>ArrowLeft</code>, <code>ArrowRight</code>, <code>Home</code>, and <code>End</code> to move between the six primary view tabs, and <code>/</code> in <strong>Findings &amp; Reports</strong> to focus the search box.</li>
+</ul>
+<hr />
+<h2 id="exporting-reports-offline-sarif-viewing">Exporting Reports &amp; Offline SARIF Viewing<a class="headerlink" href="#exporting-reports-offline-sarif-viewing" title="Permanent link">&para;</a></h2>
+<p>The Control Center supports both exporting findings from local scans and inspecting archived reports offline without any network upload:</p>
+<ul>
+<li><strong>Client-side <code>.sarif</code>, <code>.json</code>, and <code>.jsonl</code> loading</strong> — Drag and drop an existing report onto <strong>Drop .json / .sarif / .jsonl</strong> in the Posture Ribbon (or click <strong>Open File</strong>) to parse and triage it directly in your browser. Loaded <code>.sarif</code> artifacts populate the <strong>Findings &amp; Reports</strong> table, severity filters, and inspector views completely offline.</li>
+<li><strong>Indexing archived report folders at launch</strong> — Pass one or more directories or files to <code>verity view</code> (for example, <code>verity view ./artifacts ~/.verity/reports --read-only</code>) to browse historical runs side by side in the run selector without allowing accidental baseline edits or new scans.</li>
+<li><strong>Exporting deliverables for teams and audits</strong> — From <strong>Findings &amp; Reports</strong>, use <strong>Export ▾</strong> to save <strong>JSON</strong>, <strong>Markdown</strong>, <strong>HTML</strong>, <strong>CycloneDX 1.6</strong>, or <strong>SPDX 2.3</strong> outputs. You can also export dedicated <strong>CycloneDX 1.6</strong> and <strong>SPDX 2.3</strong> SBOM files directly from the <strong>SBOM, Drift &amp; Baseline</strong> tab.</li>
+<li><strong>Free vs. Pro report capabilities</strong> — Viewing and filtering existing <code>.sarif</code> files works out of the box in <code>verity-redteam-core</code> (Free). Generating new <strong>SARIF v2.1.0</strong> exports and running <strong>Explain Finding</strong> require <strong>Verity Pro</strong> (<code>verity-pro</code>).</li>
+<li><strong>Sharing views safely across tabs</strong> — Because session authentication uses <code>#token=...</code> in the URL fragment, use <strong>Copy Session URL</strong> in the header (or <code>⌘K</code> → <strong>Copy Session URL</strong>) whenever you open a second browser tab against a running instance.</li>
+</ul>
+<hr />
+<h2 id="keyboard-shortcuts-tips">Keyboard Shortcuts &amp; Tips<a class="headerlink" href="#keyboard-shortcuts-tips" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Shortcut</th>
+<th style="text-align: left;">Scope</th>
+<th style="text-align: left;">Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>⌘K</code> / <code>Ctrl+K</code></td>
+<td style="text-align: left;">Global</td>
+<td style="text-align: left;">Open the Command Palette (<code>↑</code>/<code>↓</code> + <code>Enter</code> to run, <code>Esc</code> to close)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ArrowLeft</code> / <code>ArrowRight</code></td>
+<td style="text-align: left;">Tab bar</td>
+<td style="text-align: left;">Move to the previous or next primary view tab</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Home</code> / <code>End</code></td>
+<td style="text-align: left;">Tab bar</td>
+<td style="text-align: left;">Jump to the first or last primary view tab</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>/</code></td>
+<td style="text-align: left;">Findings &amp; Reports</td>
+<td style="text-align: left;">Focus the <strong>Search findings…</strong> filter box</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Enter</code> / <code>Space</code></td>
+<td style="text-align: left;">Findings table</td>
+<td style="text-align: left;">Open the focused finding in the right-hand inspector</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Enter</code> / <code>Cmd+Enter</code></td>
+<td style="text-align: left;">SQL Guard Workbench</td>
+<td style="text-align: left;">Execute <strong>Run Guard</strong> for the current SQL statement</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Practical workflow tips:</strong>
+- Use <strong>Copy <code># verity-ignore</code></strong> from the finding inspector when you want an inline code suppression rather than a workspace-level baseline entry.
+- In <strong>Scan Studio</strong>, assemble flags visually first and click <strong>Copy GitHub Action YAML</strong> to keep CI gate thresholds (<code>--fail-on-findings</code>) aligned with local triage.</p>
+<hr />
+<h2 id="related-documentation">Related Documentation<a class="headerlink" href="#related-documentation" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../cli/web-viewer/">Local Web Control Center CLI &amp; API Reference</a> — full command flags, exit codes, security model, and REST/SSE endpoint reference.</li>
+<li><a href="../cli/reference/">CLI Command Reference</a> — <code>verity scan</code>, <code>verity test</code>, <code>verity view</code>, and <code>verity serve</code> commands.</li>
+<li><a href="../mcp/server-and-ides/">MCP Server &amp; IDEs</a> — configuring <code>verity serve</code> across supported editors and AI agents.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.action.edit", "content.action.view", "search.share"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
