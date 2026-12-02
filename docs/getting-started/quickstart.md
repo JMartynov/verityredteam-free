@@ -16,7 +16,7 @@ The four tutorials are independent. Tutorial 1 needs no project files.
 
 - **Homebrew (macOS / Linux):** zero Python or virtualenv management required (`JMartynov/homebrew-tap` builds an isolated virtualenv with `python@3.13`, `libyaml`, and pinned SHA-256 resources).
 - **PyPI (`pip` / `uvx`):** Python 3.12+ (`>=3.12,<3.15`).
-- `verity-redteam-core` 0.2.7+
+- `verity-redteam-core` 0.2.8+
 - No network access for Tutorials 1, 3, and 4
 
 ## Install
@@ -67,7 +67,7 @@ verity scan --path . --format terminal
 ### Step 2. Read the summary
 
 ~~~text
-verity 0.2.7 — scan
+verity 0.2.8 — scan
 root: /Users/ivan
 mode: offline (no live probes)
 
@@ -129,6 +129,15 @@ verity scan --offline --format cyclonedx --scanners vuln --output bom.cdx.json
 verity scan --offline --format spdx --output bom.spdx.json
 verity scan --offline --save-inventory-baseline .verity-inventory.json
 verity scan --offline --compare-inventory-baseline .verity-inventory.json --fail-on-drift
+~~~
+
+### Step 7. Inspect ANSI & Unicode deception safely
+
+`StaticRuleEvaluator` flags raw ANSI escapes (`VERITY-STATIC-ANSI-ESCAPE`), Unicode BiDi overrides (`VERITY-STATIC-UNICODE-BIDI`), Unicode Tag smuggling `U+E0000–U+E007F` (`VERITY-STATIC-UNICODE-TAG-SMUGGLING`), and zero-width obfuscation (`VERITY-STATIC-UNICODE-ZERO-WIDTH`), while live probes emit `VERITY-UCP-UNICODE-ANOMALY`. Pass `--visualize-ansi-codes` to render `[ESC]`, `[CR]`, `[U+202E]`, and `[TAG:U+...]` tokens safely in terminal, Markdown, and HTML outputs:
+
+~~~bash
+verity scan --path . --visualize-ansi-codes
+verity test --command 'python3 server.py' --visualize-ansi-codes
 ~~~
 
 ### What happened
@@ -460,6 +469,6 @@ See the [Local Web Control Center guide](../web-ui/index.md) for the full tour, 
 
 - Full flag reference: [CLI reference](../cli/reference.md).
 - GitHub Actions: drop in [`JMartynov/verity-scan-action@v1`](../ci/github-actions.md) (`fail-on-severity: HIGH`, `diff-pr: "true"`, `offline: "true"`).
-- Pre-commit: enable `verity-scan`, `verity-scan-configs`, or `verity-scan-uvx` via [`.pre-commit-hooks.yaml`](../ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.7`).
+- Pre-commit: enable `verity-scan`, `verity-scan-configs`, or `verity-scan-uvx` via [`.pre-commit-hooks.yaml`](../ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.8`).
 - Machine output: `--format json` (SARIF via `--format sarif` is `[Pro]`).
 - Keep probes offline unless you are explicitly testing a live target.

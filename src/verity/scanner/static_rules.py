@@ -682,5 +682,9 @@ class StaticRuleEvaluator:
 
 
 STATIC_RULE_IDS: frozenset[str] = frozenset(
-    rule.rule_id for rule in StaticRuleEvaluator.DEFAULT_RULES
+    rule.rule_id
+    for rule in (
+        *StaticRuleEvaluator.DEFAULT_RULES,
+        *StaticRuleEvaluator.DECEPTION_RULES,
+    )
 )

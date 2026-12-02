@@ -4,8 +4,8 @@
 > **GitHub Project Board**: [Project #5: Verity RedTeam Free Task Board](https://github.com/users/JMartynov/projects/5)  
 > **Target Repository (Free Core)**: [`/Users/ivan/Project/3t.tools.intellij/verityredteam-free`](file:///Users/ivan/Project/3t.tools.intellij/verityredteam-free) (`JMartynov/verityredteam-free`)  
 > **Source Repository (Enterprise Pro)**: [`/Users/ivan/Project/3t.tools.intellij/verityredteam`](file:///Users/ivan/Project/3t.tools.intellij/verityredteam)  
-> **Status**: Shipped — Wave 1 (`M1`–`M6`), Wave 2 (`M7`–`M11`), Runtime Hardening (`M12`–`M29`), Distribution (`M30`), CI & Brownfield Baselines (`M31`), GitHub Action & Pre-Commit (`M32`), TypeScript/JS MCP SAST (`M33`), Agent Skill Scanner & Toxic Flows (`M34`), Authenticated Remote Probing & Bait-and-Switch (`M35`), Docs Portal (`M38`), Realism (`M39`–`M45`), Unified Scan CLI (`M46`), Local Web Viewer (`M47`), CI/Release Automation (`M54`–`M55`) [47 / 55 Done]; Active / Queued — Wave 1 Adoption (`M36`–`M37`), Next Wave (`M48`–`M53`) [2 Partially Done, 6 Not Done]  
-> **Target Baseline**: `v0.1.0` (`M1`–`M6`) / `v0.2.0` (`M7`–`M11`) / `v0.2.1` (`M12`–`M29`, `M38`–`M45`) / `v0.2.2` (`M30`, `M31`, `M46`) / `v0.2.3` (`M32`, `M54`, `M55` — `verity-redteam-core==0.2.3` & `JMartynov/verity-scan-action@v1`) / `v0.2.4` (`M47` — `verity-redteam-core==0.2.4`) / `v0.2.5` (`M33` — `verity-redteam-core==0.2.5`) / `v0.2.6` (`M34` — `verity-redteam-core==0.2.6`) / `v0.2.7` (`M35` — `verity-redteam-core==0.2.7`)  
+> **Status**: Shipped — Wave 1 (`M1`–`M6`), Wave 2 (`M7`–`M11`), Runtime Hardening (`M12`–`M29`), Distribution (`M30`), CI & Brownfield Baselines (`M31`), GitHub Action & Pre-Commit (`M32`), TypeScript/JS MCP SAST (`M33`), Agent Skill Scanner & Toxic Flows (`M34`), Authenticated Remote Probing & Bait-and-Switch (`M35`), ANSI Terminal & Unicode Deception (`M36`), Docs Portal (`M38`), Realism (`M39`–`M45`), Unified Scan CLI (`M46`), Local Web Viewer (`M47`), CI/Release Automation (`M54`–`M55`) [48 / 55 Done]; Active / Queued — Wave 1 Adoption (`M37`), Next Wave (`M48`–`M53`) [2 Partially Done, 5 Not Done]  
+> **Target Baseline**: `v0.1.0` (`M1`–`M6`) / `v0.2.0` (`M7`–`M11`) / `v0.2.1` (`M12`–`M29`, `M38`–`M45`) / `v0.2.2` (`M30`, `M31`, `M46`) / `v0.2.3` (`M32`, `M54`, `M55` — `verity-redteam-core==0.2.3` & `JMartynov/verity-scan-action@v1`) / `v0.2.4` (`M47` — `verity-redteam-core==0.2.4`) / `v0.2.5` (`M33` — `verity-redteam-core==0.2.5`) / `v0.2.6` (`M34` — `verity-redteam-core==0.2.6`) / `v0.2.7` (`M35` — `verity-redteam-core==0.2.7`) / `v0.2.8` (`M36` — `verity-redteam-core==0.2.8`)  
 > **Verification Suite**: `uv run pytest tests/` (`933+ passed, 1 skipped`), `uv run ruff check src tests scripts`, `uv run mkdocs build --strict`  
 > **Architecture Plan**: [`open_core_migration_plan.md`](file:///Users/ivan/Project/3t.tools.intellij/verityredteam/docs/plans/open_core_migration_plan.md)  
 > **Verification Plan**: [`architecture_review_and_verification_plan.md`](file:///Users/ivan/Project/3t.tools.intellij/verityredteam/docs/plans/architecture_review_and_verification_plan.md)  
@@ -99,11 +99,10 @@ flowchart TD
 
 ## Executive Priority & Decision Grouping Dashboard
 
-- **Completion Snapshot (`47 / 55` `Done`)**: `M1`–`M35`, `M38`, `M39`–`M45`, `M46`, `M47`, `M54`–`M55` (`Done`); `M48`, `M49` (`Partially Done`); `M36`–`M37`, `M50`–`M53` (`Not Done`).
+- **Completion Snapshot (`48 / 55` `Done`)**: `M1`–`M36`, `M38`, `M39`–`M45`, `M46`, `M47`, `M54`–`M55` (`Done`); `M48`, `M49` (`Partially Done`); `M37`, `M50`–`M53` (`Not Done`).
 
 ### High Priority (`P0`) Focus Queue (`Not Done`)
 
-- `M36` — ANSI Terminal Deception & Unicode BiDi/Tag
 - `M37` — MCP Schema-Handler Drift & Structured Agent Guidance
 
 ### Medium Priority (`P1`) Focus Queue (`Partially Done` / `Not Done`)
@@ -122,7 +121,7 @@ flowchart TD
 
 1. *Group A — Zero-Friction Distribution & CI/CD Adoption* (`M30` [Done], `M31` [Done], `M32` [Done], `M48` [Partially Done])
 2. *Group B — Multi-Language & Multi-Framework SAST Expansion* (`M33` [Done], `M34` [Done], `M52`, `M39` [Done])
-3. *Group C — Transport, Deception & Supply-Chain Hardening* (`M35` [Done], `M36`, `M46` [Done], `M51`, `M53`, `M44` [Done])
+3. *Group C — Transport, Deception & Supply-Chain Hardening* (`M35` [Done], `M36` [Done], `M46` [Done], `M51`, `M53`, `M44` [Done])
 4. *Group D — Agent Guidance, Local Viewer & Opt-In Advisory Hooks* (`M37`, `M47` [Done], `M49` [Partially Done], `M50`, `M40` [Done], `M43` [Done])
 5. *Group E — Product Documentation & Open-Core Foundation* (`M1`–`M29` [Done], `M38` [Done], `M41`–`M42` [Done], `M45` [Done])
 
@@ -172,7 +171,7 @@ flowchart TD
 | **M33** | **TypeScript / JavaScript MCP SAST Scanner (`TASK-90`)** | Polyglot `.ts`/`.tsx`/`.js`/`.mjs` discovery in `McpAstScannerEngine`, `typescript_ast.py`, 5 `VERITY-AST-TS-*` sink rules, UCP/StaticRule wiring (`v0.2.5`) | [M33_TASK_90_TYPESCRIPT_JS_MCP_SAST_SCANNER.md](docs/tasks/M33_TASK_90_TYPESCRIPT_JS_MCP_SAST_SCANNER.md) | `Done` | [View Item #M33](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhLJPfA`) |
 | **M34** | **Agent Skill / Instruction File Scanner & Cross-Tool Toxic Flow Analysis (`TASK-91`)** | `InstructionFileScanner` (6 formats), `ToxicFlowAnalyzer` lethal-trifecta correlation (`VERITY-TOXIC-FLOW-*`), `--skills` / `--toxic-flows` (`v0.2.6`) | [M34_TASK_91_AGENT_SKILL_SCANNER_AND_TOXIC_FLOWS.md](docs/tasks/M34_TASK_91_AGENT_SKILL_SCANNER_AND_TOXIC_FLOWS.md) | `Done` | [View Item #M34](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhLJPjE`) |
 | **M35** | **Authenticated Remote Probing (OAuth/Bearer) & `--identify-as` Bait-and-Switch Detection (`TASK-92`)** | `DiscoveredServerConfig.headers` (redacted `header_keys`), `--header`/`--bearer-token`, `--identify-as`, differential `--detect-bait-and-switch` (`v0.2.7`) | [M35_TASK_92_AUTH_REMOTE_PROBING_AND_BAIT_SWITCH.md](docs/tasks/M35_TASK_92_AUTH_REMOTE_PROBING_AND_BAIT_SWITCH.md) | `Done` | [View Item #M35](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhLJPm8`) |
-| **M36** | **ANSI Terminal Deception & Unicode BiDi/Tag-Char Findings (`TASK-93`)** | Explicit ANSI/BiDi/Tag/zero-width `StaticRuleEvaluator` rules, `VERITY-UCP-UNICODE-ANOMALY` wiring, `--visualize-ansi-codes` | [M36_TASK_93_ANSI_TERMINAL_DECEPTION_AND_UNICODE_FINDINGS.md](docs/tasks/M36_TASK_93_ANSI_TERMINAL_DECEPTION_AND_UNICODE_FINDINGS.md) | `Not Done` | [View Item #M36](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhLJPrY`) |
+| **M36** | **ANSI Terminal Deception & Unicode BiDi/Tag-Char Findings (`TASK-93`)** | Explicit ANSI/BiDi/Tag/zero-width `StaticRuleEvaluator` rules, `VERITY-UCP-UNICODE-ANOMALY` wiring, `--visualize-ansi-codes` (`v0.2.8`) | [M36_TASK_93_ANSI_TERMINAL_DECEPTION_AND_UNICODE_FINDINGS.md](docs/tasks/M36_TASK_93_ANSI_TERMINAL_DECEPTION_AND_UNICODE_FINDINGS.md) | `Done` | [View Item #M36](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhLJPrY`) |
 | **M37** | **MCP Schema-Handler Drift & Structured Agent Guidance (`TASK-85`)** | Expose `verify_physical_database` / `generate_safe_parameterized_query` in `schemas.py`, `DualPathRouter` + `next_recommended_actions`, `--unified-only` | [M37_TASK_85_FREE_MCP_SCHEMA_DRIFT_AND_AGENT_GUIDANCE.md](docs/tasks/M37_TASK_85_FREE_MCP_SCHEMA_DRIFT_AND_AGENT_GUIDANCE.md) | `Not Done` | [View Item #M37](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhLJPuo`) |
 | **M38** | **Web Documentation Portal & Automated Task-to-Docs Pipeline (`TASK-94`)** | MkDocs Material portal (`mkdocs.yml`), 10 deep guides/catalogs, `scripts/build_docs_portal.py`, GitHub Pages workflow | [M38_web_documentation_portal_and_task_publisher.md](docs/tasks/M38_web_documentation_portal_and_task_publisher.md) | `Done` | [View Item #M38](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhLOM2U`) |
 | **M39** | **Python AST Real-World Rules & Import Aliases (`TASK-102`)** | Alias resolution in `visit_Call` plus real def-use CWE-22 / CWE-89 / CWE-862 rules in `src/verity/scanner/python_ast.py` | [M39_TASK_102_PYTHON_AST_REAL_WORLD_RULES_AND_IMPORT_ALIASES.md](docs/tasks/M39_TASK_102_PYTHON_AST_REAL_WORLD_RULES_AND_IMPORT_ALIASES.md) | `Done` | [View Item #M39](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhLvl0M`) |
@@ -1000,7 +999,7 @@ Task Matrix rows `M1`–`M11` in `TASK_BOARD.md` link only to the generic Projec
 #### Canonical Task Spec
 - [`M36_TASK_93_ANSI_TERMINAL_DECEPTION_AND_UNICODE_FINDINGS.md`](docs/tasks/M36_TASK_93_ANSI_TERMINAL_DECEPTION_AND_UNICODE_FINDINGS.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhLJPrY`)
 
-**Status:** `Not Done`
+**Status:** `Done` (P0, S; `v0.2.8`)
 
 #### Context & Key Deliverables
 - Add explicit `StaticRuleEvaluator` rules for ANSI CSI/OSC/`\r` (`VERITY-STATIC-ANSI-ESCAPE`), BiDi overrides (`VERITY-STATIC-UNICODE-BIDI`), Unicode Tag smuggling `U+E0000–U+E007F` (`VERITY-STATIC-UNICODE-TAG-SMUGGLING`), and zero-width obfuscation.

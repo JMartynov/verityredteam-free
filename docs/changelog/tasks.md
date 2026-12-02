@@ -59,6 +59,19 @@ across SSE and `stdio`, and differential `--detect-bait-and-switch`
 probing across `VerityDiscovery`, `claude-desktop`, and `cursor`
 (`BAIT_AND_SWITCH_DETECTED`, `CRITICAL`).
 
+### v0.2.8 — ANSI Terminal Deception & Unicode BiDi/Tag-Char Findings
+
+Adds deterministic `StaticRuleEvaluator.DECEPTION_RULES` (`CWE-150`,
+`HIGH`) for ANSI CSI/OSC-8/`\r` injection (`VERITY-STATIC-ANSI-ESCAPE`),
+Unicode BiDi overrides (`VERITY-STATIC-UNICODE-BIDI`), Unicode Tag
+smuggling `U+E0000-U+E007F` (`VERITY-STATIC-UNICODE-TAG-SMUGGLING`),
+and zero-width obfuscation (`VERITY-STATIC-UNICODE-ZERO-WIDTH`);
+wires `ToolProfile.has_unicode_anomalies` into
+`ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)`
+(`VERITY-UCP-UNICODE-ANOMALY`); and adds `--visualize-ansi-codes` to
+`verity scan` and `verity test` across `terminal`, `markdown`, and
+`html` outputs.
+
 ### Continuous Engineering Ledger (M12-M55)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
@@ -87,7 +100,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M33** — TypeScript / JavaScript MCP SAST Scanner (`TASK-90`) (Done)
 - **M34** — Agent Skill / Instruction File Scanner & Cross-Tool Toxic Flow Analysis (`TASK-91`) (Done)
 - **M35** — Authenticated Remote Probing (OAuth/Bearer) & `--identify-as` Bait-and-Switch Detection (`TASK-92`) (Done)
-- **M36** — ANSI Terminal Deception & Unicode BiDi/Tag-Char Findings (`TASK-93`) (Not Done)
+- **M36** — ANSI Terminal Deception & Unicode BiDi/Tag-Char Findings (`TASK-93`) (Done)
 - **M37** — MCP Schema-Handler Drift & Structured Agent Guidance (`TASK-85`) (Not Done)
 - **M38** — Web Documentation Portal & Automated Task-to-Docs Pipeline (`TASK-94`) (Done)
 - **M39** — Python AST Real-World Rules & Import Aliases (`TASK-102`) (Done)
@@ -147,7 +160,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-90 | M33 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-91 | M34 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-92 | M35 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-93 | M36 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-93 | M36 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-85 | M37 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-94 | M38 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-102 | M39 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -453,8 +466,8 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M36 — ANSI Terminal Deception & Unicode BiDi/Tag-Char Findings (`TASK-93`)
 
 - **Phase:** Hardening & Parity
-- **Status:** Not Done
-- **Scope:** Explicit ANSI/BiDi/Tag/zero-width `StaticRuleEvaluator` rules, `VERITY-UCP-UNICODE-ANOMALY` wiring, `--visualize-ansi-codes`
+- **Status:** Done
+- **Scope:** Explicit ANSI/BiDi/Tag/zero-width `StaticRuleEvaluator` rules, `VERITY-UCP-UNICODE-ANOMALY` wiring, `--visualize-ansi-codes` (`v0.2.8`)
 - **Task references:** TASK-93
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 

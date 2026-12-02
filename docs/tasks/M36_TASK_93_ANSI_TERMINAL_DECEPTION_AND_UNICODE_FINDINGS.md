@@ -2,7 +2,7 @@
 task_id: M36
 alias: TASK-93
 title: "ANSI Terminal Deception & Unicode BiDi / Tag-Char Findings"
-status: Not Done
+status: Done
 priority: High (P0)
 size: S
 estimate_days: 2

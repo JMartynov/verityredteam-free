@@ -561,7 +561,7 @@ detection catches a server that changes its tools after you approved it.
 `--client <NAME>` filtering (aliases such as `claude-code`, `cline`, `roo-code`), and
 opt-in `--scan-global` for global npm / `~/.npm/_npx` MCP packages.
 
-### Static rule screening (`VERITY-STATIC-*`, 13 rules)
+### Static rule screening (`VERITY-STATIC-*`, 17 rules)
 
 | Rule ID | CWE | Severity | What It Catches |
 | :--- | :---: | :---: | :--- |
@@ -578,6 +578,10 @@ opt-in `--scan-global` for global npm / `~/.npm/_npx` MCP packages.
 | `VERITY-STATIC-SHELL-DESTRUCTIVE` | CWE-78 | HIGH | Destructive host commands |
 | `VERITY-STATIC-SQL-INJECTION-SCHEMA` | CWE-89 | HIGH | SQL injection sequences in schema defaults |
 | `VERITY-STATIC-SCRIPT-INJECTION-XSS` | CWE-79 | MEDIUM | Script injection / stored XSS in metadata |
+| `VERITY-STATIC-ANSI-ESCAPE` | CWE-150 | HIGH | Raw ANSI CSI/OSC-8 escapes and carriage-return (`\r`) overwriting |
+| `VERITY-STATIC-UNICODE-BIDI` | CWE-150 | HIGH | Unicode BiDi override and isolate control characters |
+| `VERITY-STATIC-UNICODE-TAG-SMUGGLING` | CWE-150 | HIGH | Hidden Unicode Tag smuggling (`U+E0000`–`U+E007F`) |
+| `VERITY-STATIC-UNICODE-ZERO-WIDTH` | CWE-150 | HIGH | Zero-width and BOM obfuscation characters |
 
 ### Python AST scanning (`VERITY-AST-*`, 9 rules)
 
@@ -636,6 +640,19 @@ verity scan --schema-file vendor_tools.json --toxic-flows --fail-on-findings
 
 ```bash
 verity test --url http://127.0.0.1:8000/sse --bearer-token "$TOKEN" --header "X-Tenant: acme" --identify-as claude-desktop --detect-bait-and-switch
+```
+
+### ANSI Terminal Deception & Unicode BiDi/Tag-Char Detection
+
+`StaticRuleEvaluator`, `UnknownCapabilityProfiler`, and report renderers catch terminal-escape spoofing and invisible Unicode smuggling without injecting raw escapes into operator terminals:
+
+- **Static deception rules (`CWE-150`, `HIGH`)**: `StaticRuleEvaluator.DECEPTION_RULES` screens raw unescaped metadata for ANSI CSI/OSC-8/`\r` overwriting (`VERITY-STATIC-ANSI-ESCAPE`), BiDi overrides/isolates (`VERITY-STATIC-UNICODE-BIDI`), Unicode Tag characters `U+E0000–U+E007F` (`VERITY-STATIC-UNICODE-TAG-SMUGGLING`), and zero-width/BOM obfuscation (`VERITY-STATIC-UNICODE-ZERO-WIDTH`).
+- **Live UCP Unicode anomaly audit (`VERITY-UCP-UNICODE-ANOMALY`)**: `MetadataNormalizer` flags `U+E0000–U+E007F` and `\x1b`, and `ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)` emits `VERITY-UCP-UNICODE-ANOMALY` (`HIGH`, `CWE-150`) whenever `ToolProfile.has_unicode_anomalies` is true.
+- **Safe escape visualization (`--visualize-ansi-codes`)**: Pass `--visualize-ansi-codes` to `verity scan` or `verity test` to escape `\x1b`, `\r`, BiDi controls, and Unicode Tags into visible `[ESC]`, `[CR]`, `[U+202E]`, and `[TAG:U+E0001]` tokens across `terminal`, `markdown`, and `html` reports.
+
+```bash
+verity scan --path . --visualize-ansi-codes
+verity test --command 'python3 server.py' --visualize-ansi-codes
 ```
 
 ### Composable Scanners, Compliance, SBOM & Inventory Drift
@@ -772,7 +789,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.7
+    rev: v0.2.8
     hooks:
       - id: verity-scan
 ```

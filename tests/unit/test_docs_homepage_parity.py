@@ -106,7 +106,7 @@ def test_homepage_focuses_tier1_tier2() -> None:
 
 def test_rule_ids_resolve_in_live_code() -> None:
     """AC-104.2: Every homepage rule ID resolves in runtime registries; catalog equals union."""
-    assert len(STATIC_RULE_IDS) == 13
+    assert len(STATIC_RULE_IDS) == 17
     assert len(AST_RULE_IDS) == 14
     union = STATIC_RULE_IDS | AST_RULE_IDS
 

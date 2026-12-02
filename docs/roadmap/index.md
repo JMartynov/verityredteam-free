@@ -157,7 +157,7 @@ Transport, detection, offline, credential, dialect, governance, and distribution
 | M33 | TypeScript / JavaScript MCP SAST Scanner (`TASK-90`) | Done | Polyglot `.ts`/`.tsx`/`.js`/`.mjs` discovery in `McpAstScannerEngine`, `typescript_ast.py`, 5 `VERITY-AST-TS-*` sink rules, UCP/StaticRule wiring (`v0.2.5`) |
 | M34 | Agent Skill / Instruction File Scanner & Cross-Tool Toxic Flow Analysis (`TASK-91`) | Done | `InstructionFileScanner` (6 formats), `ToxicFlowAnalyzer` lethal-trifecta correlation (`VERITY-TOXIC-FLOW-*`), `--skills` / `--toxic-flows` (`v0.2.6`) |
 | M35 | Authenticated Remote Probing (OAuth/Bearer) & `--identify-as` Bait-and-Switch Detection (`TASK-92`) | Done | `DiscoveredServerConfig.headers` (redacted `header_keys`), `--header`/`--bearer-token`, `--identify-as`, differential `--detect-bait-and-switch` (`v0.2.7`) |
-| M36 | ANSI Terminal Deception & Unicode BiDi/Tag-Char Findings (`TASK-93`) | Not Done | Explicit ANSI/BiDi/Tag/zero-width `StaticRuleEvaluator` rules, `VERITY-UCP-UNICODE-ANOMALY` wiring, `--visualize-ansi-codes` |
+| M36 | ANSI Terminal Deception & Unicode BiDi/Tag-Char Findings (`TASK-93`) | Done | Explicit ANSI/BiDi/Tag/zero-width `StaticRuleEvaluator` rules, `VERITY-UCP-UNICODE-ANOMALY` wiring, `--visualize-ansi-codes` (`v0.2.8`) |
 | M37 | MCP Schema-Handler Drift & Structured Agent Guidance (`TASK-85`) | Not Done | Expose `verify_physical_database` / `generate_safe_parameterized_query` in `schemas.py`, `DualPathRouter` + `next_recommended_actions`, `--unified-only` |
 
 ### Phase 4 — Customer Documentation Portal (M38)
@@ -238,7 +238,7 @@ Unified verity scan CLI (SBOM & drift), local web viewer, interactive init/fix, 
 | M33 | TypeScript / JavaScript MCP SAST Scanner (`TASK-90`) | Hardening & Parity | Done | `PVTI_lAHOD-xmQM4Br351zhLJPfA` | [M33_TASK_90_TYPESCRIPT_JS_MCP_SAST_SCANNER.md](../tasks/M33_TASK_90_TYPESCRIPT_JS_MCP_SAST_SCANNER.md) |
 | M34 | Agent Skill / Instruction File Scanner & Cross-Tool Toxic Flow Analysis (`TASK-91`) | Hardening & Parity | Done | `PVTI_lAHOD-xmQM4Br351zhLJPjE` | [M34_TASK_91_AGENT_SKILL_SCANNER_AND_TOXIC_FLOWS.md](../tasks/M34_TASK_91_AGENT_SKILL_SCANNER_AND_TOXIC_FLOWS.md) |
 | M35 | Authenticated Remote Probing (OAuth/Bearer) & `--identify-as` Bait-and-Switch Detection (`TASK-92`) | Hardening & Parity | Done | `PVTI_lAHOD-xmQM4Br351zhLJPm8` | [M35_TASK_92_AUTH_REMOTE_PROBING_AND_BAIT_SWITCH.md](../tasks/M35_TASK_92_AUTH_REMOTE_PROBING_AND_BAIT_SWITCH.md) |
-| M36 | ANSI Terminal Deception & Unicode BiDi/Tag-Char Findings (`TASK-93`) | Hardening & Parity | Not Done | `PVTI_lAHOD-xmQM4Br351zhLJPrY` | [M36_TASK_93_ANSI_TERMINAL_DECEPTION_AND_UNICODE_FINDINGS.md](../tasks/M36_TASK_93_ANSI_TERMINAL_DECEPTION_AND_UNICODE_FINDINGS.md) |
+| M36 | ANSI Terminal Deception & Unicode BiDi/Tag-Char Findings (`TASK-93`) | Hardening & Parity | Done | `PVTI_lAHOD-xmQM4Br351zhLJPrY` | [M36_TASK_93_ANSI_TERMINAL_DECEPTION_AND_UNICODE_FINDINGS.md](../tasks/M36_TASK_93_ANSI_TERMINAL_DECEPTION_AND_UNICODE_FINDINGS.md) |
 | M37 | MCP Schema-Handler Drift & Structured Agent Guidance (`TASK-85`) | Hardening & Parity | Not Done | `PVTI_lAHOD-xmQM4Br351zhLJPuo` | [M37_TASK_85_FREE_MCP_SCHEMA_DRIFT_AND_AGENT_GUIDANCE.md](../tasks/M37_TASK_85_FREE_MCP_SCHEMA_DRIFT_AND_AGENT_GUIDANCE.md) |
 | M38 | Web Documentation Portal & Automated Task-to-Docs Pipeline (`TASK-94`) | Customer Documentation Portal | Done | `PVTI_lAHOD-xmQM4Br351zhLOM2U` | [M38_web_documentation_portal_and_task_publisher.md](../tasks/M38_web_documentation_portal_and_task_publisher.md) |
 | M39 | Python AST Real-World Rules & Import Aliases (`TASK-102`) | Feature Realism & Product Alignment | Done | `PVTI_lAHOD-xmQM4Br351zhLvl0M` | [M39_TASK_102_PYTHON_AST_REAL_WORLD_RULES_AND_IMPORT_ALIASES.md](../tasks/M39_TASK_102_PYTHON_AST_REAL_WORLD_RULES_AND_IMPORT_ALIASES.md) |
@@ -278,7 +278,7 @@ three generated pages linked at the end of this list.
 
 - [CLI reference](../cli/reference.md): every command, flag, and
   exit code, including `--fail-on-findings`.
-- [Rule catalog (29 rules)](../rules/catalog.md): the full rule
+- [Rule catalog (33 rules)](../rules/catalog.md): the full rule
   catalog generated from the live engine.
 - [SQL Security Guard](../guards/sql-security-guard.md): the
   dialect-aware SQL AST guard and its suppression model.

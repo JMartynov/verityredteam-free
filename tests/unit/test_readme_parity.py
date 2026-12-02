@@ -129,7 +129,7 @@ def test_readme_tier1_tier2_focus() -> None:
 
 def test_readme_rule_id_parity() -> None:
     """AC-110.2: Every README rule ID resolves in STATIC_RULE_IDS | AST_RULE_IDS."""
-    assert len(STATIC_RULE_IDS) == 13
+    assert len(STATIC_RULE_IDS) == 17
     assert len(AST_RULE_IDS) == 14
     union = STATIC_RULE_IDS | AST_RULE_IDS
 
