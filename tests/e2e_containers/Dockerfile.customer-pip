@@ -12,7 +12,17 @@ COPY .build_dist /tmp/dist
 RUN cp -r /tmp/dist/docs /opt/docs
 
 RUN if [ "$INSTALL_SOURCE" = "pypi" ]; then \
-        pip install --no-cache-dir "verity-redteam-core==${VERITY_VERSION}"; \
+        for attempt in 1 2 3 4 5 6; do \
+            if pip install --no-cache-dir "verity-redteam-core==${VERITY_VERSION}"; then \
+                break; \
+            fi; \
+            if [ "$attempt" = "6" ]; then \
+                echo "pip install failed after 6 attempts" >&2; \
+                exit 1; \
+            fi; \
+            echo "pip install attempt ${attempt} failed; retrying in 15s..." >&2; \
+            sleep 15; \
+        done; \
     else \
         pip install --no-cache-dir /tmp/dist/*.whl; \
     fi
