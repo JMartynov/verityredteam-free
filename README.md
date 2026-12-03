@@ -530,18 +530,21 @@ Or run the server over the network:
 
 ```bash
 verity serve --transport stdio
+verity serve --transport stdio --unified-only
 verity serve --transport http --host 127.0.0.1 --port 8765
 ```
 
 `--transport` accepts `stdio`, `sse`, or `http`; network transports expose a `/health`
-endpoint and accept `--host` / `--port`.
+endpoint and accept `--host` / `--port`. `--unified-only` limits `tools/list` and
+`/health` to only the 4 unified `UNIFIED_TOOL_DEFINITIONS` tools; the default
+preserves legacy tools alongside the unified tools.
 
 **Verified Result:** `tools/list` returns four unified MCP tools:
 
-- `verity_security_scan` — discovery, config scanning, fingerprinting, OSV lookup, full audit, AST scan.
+- `verity_security_scan` — discovery, config scanning, fingerprinting, OSV lookup, full audit, AST scan. `action="full_audit"` runs `DualPathRouter.classify_server` and emits `routing_classification` plus `ReadOnlySafetyGuard`-safe `next_recommended_actions` (and `UnknownCapabilityProfiler` plans on Path B).
 - `verity_database_guard` — SQL validation, warehouse policy checks, projection masking, input sanitization.
-- `verity_database_oracle` — attack proposals, response verification, canary proofs.
-- `verity_remediation_ops` — remediation explanations, guard patches, wrapper configs.
+- `verity_database_oracle` — attack proposals, response verification, canary proofs. The unified schema exposes `verify_physical_database` (`[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
+- `verity_remediation_ops` — remediation explanations, guard patches, wrapper configs. The unified schema exposes `generate_safe_parameterized_query` with `options["dialect"]` (default `"postgres"`, `[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
 
 The Unknown Capability Profiler (`src/verity/ucp/engine.py`) provides `detect_rug_pull`
 drift detection: it compares a previously trusted capability profile against the current
@@ -789,7 +792,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.8
+    rev: v0.2.9
     hooks:
       - id: verity-scan
 ```

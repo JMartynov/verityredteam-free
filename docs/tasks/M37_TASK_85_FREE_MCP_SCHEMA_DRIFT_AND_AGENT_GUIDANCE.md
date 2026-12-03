@@ -2,7 +2,7 @@
 task_id: M37
 alias: TASK-85-FREE
 title: "Free MCP Schema-Handler Drift & Structured Agent Guidance"
-status: Not Done
+status: Done
 priority: High (P0)
 size: S
 estimate_days: 2

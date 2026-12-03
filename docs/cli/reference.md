@@ -19,14 +19,14 @@ verity
 - `terminal` is the default for both `scan` and `test`.
 - Color is enabled only when stderr is a TTY and `NO_COLOR` is unset.
 - Reports go to stdout (or `--output`); diagnostics and progress go to stderr.
-- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.8` and exits `0`).
+- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.9` and exits `0`).
 - Repeated scans and tests are deterministic: the same input produces the same fingerprints.
 
 ### Global options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-V`, `--version` | flag | — | Print `verity 0.2.8` and exit 0 |
+| `-V`, `--version` | flag | — | Print `verity 0.2.9` and exit 0 |
 | `--help` | flag | — | Print help for the command and exit 0 |
 
 ### Exit codes
@@ -194,7 +194,7 @@ verity scan --path . --visualize-ansi-codes
 ### Terminal output
 
 ~~~text
-verity 0.2.8 — scan
+verity 0.2.9 — scan
 root: /Users/ivan/app
 mode: offline (no live probes)
 
@@ -245,7 +245,7 @@ Finding object fields:
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.8" },
+  "tool": { "name": "verity", "version": "0.2.9" },
   "scan": {
     "path": "/Users/ivan/app",
     "offline": true,
@@ -286,7 +286,7 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
 {
   "version": "2.1.0",
   "runs": [{
-    "tool": { "driver": { "name": "verity", "version": "0.2.8" } },
+    "tool": { "driver": { "name": "verity", "version": "0.2.9" } },
     "results": [{
       "ruleId": "VERITY-STATIC-SHELL-DROPPER",
       "level": "error",
@@ -402,7 +402,7 @@ verity test --command 'python3 server.py' --baseline .verity-test-baseline.json
 ### Terminal output
 
 ~~~text
-verity 0.2.8 — test
+verity 0.2.9 — test
 mode: demo (4 cases)
 
 CWE-89   SQL injection            vulnerable  payload: ' OR 1=1 --        result: bypass
@@ -432,7 +432,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.8" },
+  "tool": { "name": "verity", "version": "0.2.9" },
   "suite": "demo",
   "cases": [
     {
@@ -462,7 +462,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
 ## verity serve
 
 ~~~text
-verity serve [--transport stdio|sse|http] [--host HOST] [--port PORT]
+verity serve [--transport stdio|sse|http] [--host HOST] [--port PORT] [--unified-only]
 ~~~
 
 Exposes the scanner as a long-running process using a transport suitable for MCP clients and agent frameworks.
@@ -474,6 +474,7 @@ Exposes the scanner as a long-running process using a transport suitable for MCP
 | `--transport` | enum | `stdio` | `stdio`, `sse`, or `http` |
 | `--host` | string | `127.0.0.1` | Bind host for network transports |
 | `--port` | integer | `8765` | Bind port for network transports |
+| `--unified-only` | flag | off | Expose only the 4 unified `UNIFIED_TOOL_DEFINITIONS` tools on `tools/list` and `/health` |
 
 ### Transport behavior
 
@@ -487,10 +488,17 @@ Exposes the scanner as a long-running process using a transport suitable for MCP
 
 ~~~bash
 verity serve --transport stdio
+verity serve --transport stdio --unified-only
 verity serve --transport sse
 verity serve --transport http --host 127.0.0.1 --port 8765
 VERITY_TRANSPORT=stdio verity serve
 ~~~
+
+### Unified MCP tool behavior
+
+- `verity_security_scan` with `action="full_audit"` runs `DualPathRouter.classify_server(...)` and returns `routing_classification` plus `ReadOnlySafetyGuard`-safe `next_recommended_actions` (`UnknownCapabilityProfiler` plans on Path B).
+- `verity_database_oracle`'s unified schema exposes `verify_physical_database` (`[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
+- `verity_remediation_ops`'s unified schema exposes `generate_safe_parameterized_query` honoring `options["dialect"]` (default `"postgres"`, `[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
 
 ### Exit codes
 
@@ -658,7 +666,7 @@ Use the official `.pre-commit-hooks.yaml` repository in `.pre-commit-config.yaml
 ~~~yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.8
+    rev: v0.2.9
     hooks:
       - id: verity-scan
       # Optional:
