@@ -688,7 +688,7 @@ See the [Local Web Control Center guide](https://jmartynov.github.io/verityredte
 ### Interactive Onboarding & Safe Config Fix (`verity init`, `verity fix`)
 
 - **`verity init`** — a 5-step onboarding wizard that scaffolds `verity.toml`, `.verityignore`, and `.agents/policies.yaml` idempotently. `--all-clients` registers the `verity` MCP server in every discovered client, `--workspace` writes project-local scaffold files only, `--non-interactive` runs without prompts (CI mode), and `-y`/`--yes` assumes yes to confirmation prompts. `--register-mcp` injects the server into `.vscode/settings.json` through the lossless `JsoncPatcher` (preserving `//` and `/* */` comments) backed by `AtomicBackupManager`, which performs a `StdioDiscoveryTransport` pre-flight handshake and rolls the file back byte-for-byte if the probe fails; `--auto-approve` auto-approves non-interactive registration.
-- **`verity fix`** — safe MCP configuration remediation. It runs in dry-run preview mode by default and masks plaintext secrets; pass `--write` to mutate disk. Free strategies: `pin-versions`, `externalize-secrets` (writes a `0o600` `.env.verity` file with `${KEY}` placeholders), and `harden-config` (`http://` → `https://`). Pro AST/GitOps strategies (`--strategy ast-sql`, `--strategy ast-guard`, `--strategy remediate-pr`, or `--path`) fail closed with `PRO_FEATURE_REQUIRED` (exit code `2`) unless `verity-pro` is installed.
+- **`verity fix`** — safe MCP configuration remediation. It runs in dry-run preview mode by default and masks plaintext secrets; pass `--write` to mutate disk. Free strategies: `pin-versions`, `externalize-secrets` (writes a `0o600` `.env.verity` file with `${KEY}` placeholders), and `harden-config` (`http://` → `https://`). Pro AST/GitOps strategies (`--strategy ast-sql`, `--strategy ast-guard`, `--strategy remediate-pr`, or `--path`) fail closed with `PRO_FEATURE_REQUIRED` (exit code `2`) unless `verity-pro` is installed. The `[Pro]` plugin hooks `verity fix --autofix` (verified patch synthesis) and `verity scan --explain` (finding-context explanation) likewise fail closed with `PRO_FEATURE_REQUIRED` (exit code `2`) unless `verity-pro` is installed; when it is, they delegate to the registered `AutofixProviderProtocol` / `ExplainProviderProtocol` providers.
 
 ```bash
 verity fix --config-file .mcp.json
@@ -818,7 +818,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.11
+    rev: v0.2.12
     hooks:
       - id: verity-scan
 ```
@@ -842,7 +842,7 @@ Verity RedTeam Free is Apache-2.0 licensed and covers the Tier 1 and Tier 2 cust
 | --- | --- | --- |
 | Database AST Guarding | `SqlSecurityGuard` with seven SQL dialects | [Pro] Cloud warehouse and NoSQL suite (`SnowflakeSecurityGuard`, `FilterSecurityGuard`, `VolumePolicyGuard`) |
 | Reporting & CI/CD Formats | `--format` with `terminal`, `json`, `markdown`, `html` | [Pro] OASIS SARIF v2.1.0 (`--format sarif`) and multi-framework compliance bundles; Free returns `PRO_FEATURE_REQUIRED` with exit code 2 |
-| Agent-Native MCP Server (verity serve) | Base four tools (`verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, `verity_remediation_ops`) | [Pro] Unlocks `validate_role_assignment`, `validate_snowflake_query`, `validate_nosql_filter`, `enforce_volume_policy`, `export_sarif`, `generate_guard_patch`, `generate_wrapper_config`, `generate_safe_parameterized_query`, `check_canary_proof` |
+| Agent-Native MCP Server (verity serve) | Base four tools (`verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, `verity_remediation_ops`) | [Pro] Unlocks `validate_role_assignment`, `validate_snowflake_query`, `validate_nosql_filter`, `enforce_volume_policy`, `export_sarif`, `generate_guard_patch`, `generate_wrapper_config`, `generate_safe_parameterized_query`, `check_canary_proof`, `synthesize_verified_patch`, `explain_finding_context` |
 | Adversarial Verification & Red-Teaming | Four zero-Docker `--demo` targets with single-turn probes | [Pro] Multi-turn Socratic red-teaming (`DiscoverySessionRunner` and `SocraticRefinementEngine`) with neurosymbolic remediation |
 
 Full commercial contract: [Verity Pro Enterprise Features](docs/pro/enterprise_features.md).
@@ -996,7 +996,7 @@ flowchart LR
 
 **Threat and purpose.** A team that reads a finding but cannot apply a fix leaves the vulnerable tool deployed, so Pro turns a finding into a reviewable patch rather than advisory text alone.
 
-**Free vs. Pro delta.** Free `verity_remediation_ops` returns advisory text only; the generative `generate_safe_parameterized_query`, `generate_guard_patch`, and `generate_wrapper_config` actions are Pro-only and fail closed with `PRO_FEATURE_REQUIRED` (exit code 2) on Free.
+**Free vs. Pro delta.** Free `verity_remediation_ops` returns advisory text only; the generative `generate_safe_parameterized_query`, `generate_guard_patch`, and `generate_wrapper_config` actions are Pro-only and fail closed with `PRO_FEATURE_REQUIRED` (exit code 2) on Free. The same gate covers the `synthesize_verified_patch` (`verity fix --autofix`) and `explain_finding_context` (`verity scan --explain`) actions, which are backed by `VerityToolDispatcher.set_autofix_provider` / `set_explain_provider` (`AutofixProviderProtocol` / `ExplainProviderProtocol`) and return `PRO_FEATURE_REQUIRED` (exit code 2) on Free.
 
 ```python
 from verity.mcp_server.tools import VerityToolDispatcher

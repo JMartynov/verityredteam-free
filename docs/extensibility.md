@@ -47,6 +47,24 @@ pip install verity-redteam-core
 verity scan
 ```
 
+### Pro autofix and explain hooks
+
+`AutofixProviderProtocol` and `ExplainProviderProtocol` (both in
+`verity.mcp_server.protocols`) describe the two optional enterprise providers.
+Register them on the dispatcher:
+
+```python
+from verity.mcp_server.tools import VerityToolDispatcher
+
+dispatcher.set_autofix_provider(my_autofix_provider)   # verity fix --autofix
+dispatcher.set_explain_provider(my_explain_provider)   # verity scan --explain
+```
+
+With no provider registered, `verity_remediation_ops` answers
+`synthesize_verified_patch` and `explain_finding_context` with the same
+`PRO_FEATURE_REQUIRED` payload, and `--autofix` / `--explain` exit with code 2
+without writing any partial output.
+
 ## Choosing an extension point
 
 The core exposes three independent seams. Pick the one that matches the fidelity you

@@ -109,6 +109,16 @@ unless `--fail-on-advisory` is set. Also wires
 `ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)` for
 non-empty `live_cap.tools` and fixes `TEMPLATE_INDICATORS` accuracy.
 
+### v0.2.12 — Free PRO_FEATURE_REQUIRED Plugin Hooks for --autofix and --explain
+
+Adds the `AutofixProviderProtocol` and `ExplainProviderProtocol` seams.
+`VerityToolDispatcher.set_autofix_provider` / `set_explain_provider`
+register enterprise providers, and `verity_remediation_ops` now exposes
+`synthesize_verified_patch` and `explain_finding_context`. The CLI
+surfaces them as `verity fix --autofix` and `verity scan --explain`,
+which fail closed with `PRO_FEATURE_REQUIRED` (exit code `2`) when
+`verity-pro` is absent and write no partial output.
+
 ### Continuous Engineering Ledger (M12-M66)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
@@ -151,7 +161,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M47** — Zero-Signup Local Web Control Center & Report Explorer (`verity view`) (`TASK-83-FREE`) (Done)
 - **M48** — Interactive Onboarding Wizard (`verity init`) & Safe Config Fix (`verity fix`) (`TASK-84-FREE`) (Done)
 - **M49** — Opt-In `--llm-assist` Semantic Alignment Analyzer on UCP Path B (`TASK-87-FREE`) (Done)
-- **M50** — Free `PRO_FEATURE_REQUIRED` Plugin Hooks for `--autofix` and `--explain` (`TASK-88-89-FREE`) (Not Done)
+- **M50** — Free `PRO_FEATURE_REQUIRED` Plugin Hooks for `--autofix` and `--explain` (`TASK-88-89-FREE`) (Done)
 - **M51** — Bundled Snapshot Sync (`passports`/`vulns`), Sigstore Verification & Config Scanner Dedup (`TASK-94-FREE`) (Not Done)
 - **M52** — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) & Optional YARA Engine (`TASK-95-FREE`) (Not Done)
 - **M53** — Pre-Boot Maintainer & Package Reputation Scoring (0-100) (`TASK-97-FREE`) (Not Done)
@@ -222,7 +232,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-83 | M47 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-84 | M48 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-87 | M49 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-88 | M50 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-88 | M50 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-94 | M51 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-95 | M52 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-97 | M53 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -637,8 +647,8 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M50 — Free `PRO_FEATURE_REQUIRED` Plugin Hooks for `--autofix` and `--explain` (`TASK-88-89-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Not Done
-- **Scope:** `set_autofix_provider`/`set_explain_provider`, `synthesize_verified_patch`/`explain_finding_context` schemas, `PRO_FEATURE_REQUIRED` gates
+- **Status:** Done
+- **Scope:** `set_autofix_provider`/`set_explain_provider`, `synthesize_verified_patch`/`explain_finding_context` schemas, `PRO_FEATURE_REQUIRED` gates (`v0.2.12`)
 - **Task references:** TASK-88
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 

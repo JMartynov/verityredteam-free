@@ -283,6 +283,8 @@ Pass `--unified-only` to expose only the 4 unified `UNIFIED_TOOL_DEFINITIONS` to
 plans on Path B). Unified schemas expose `verify_physical_database` in
 `verity_database_oracle` and `generate_safe_parameterized_query` (with
 `options["dialect"]`, default `"postgres"`) in `verity_remediation_ops`; both return
+`PRO_FEATURE_REQUIRED` when `verity-pro` is absent. `verity_remediation_ops` additionally
+exposes `synthesize_verified_patch` and `explain_finding_context`, which return
 `PRO_FEATURE_REQUIRED` when `verity-pro` is absent.
 
 ```bash
@@ -412,7 +414,7 @@ The CLI and MCP server share one discovery and analysis core, so IDE-driven scan
 
 ~~~bash
 $ uv run python -c "import verity; print(verity.__version__)"
-0.2.11
+0.2.12
 
 $ verity test --target sqlite-basic --demo --format json
 ~~~
@@ -421,7 +423,7 @@ $ verity test --target sqlite-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.11",
+  "version": "0.2.12",
   "target": {
     "name": "sqlite-basic",
     "cwe": "CWE-89",
@@ -458,7 +460,7 @@ $ verity test --target postgres-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.11",
+  "version": "0.2.12",
   "target": {
     "name": "postgres-basic",
     "cwe": "CWE-639",
@@ -496,7 +498,7 @@ $ verity test --target code-exec-basic --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.11",
+  "version": "0.2.12",
   "scan": {
     "target": "code-exec-basic",
     "cwe": "CWE-94",
@@ -547,4 +549,4 @@ The non-zero exit code fails a CI gate configured with `--fail-on-findings`, whi
 - [Install Verity](getting-started/installation.md) for your environment (or run `brew tap JMartynov/tap && brew install verity` on macOS/Linux for an isolated, zero-Python-setup install).
 - Run `verity test --demo` and `verity scan --path . --format terminal` on an existing MCP configuration.
 - Add `verity serve` to your IDE and ask the assistant to scan the current workspace.
-- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.11`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).
+- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.12`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).

@@ -2,7 +2,7 @@
 task_id: M50
 alias: TASK-88-89-FREE
 title: "Free PRO_FEATURE_REQUIRED Plugin Hooks for --autofix and --explain"
-status: Not Done
+status: Done
 priority: Medium (P1)
 size: S
 estimate_days: 2
@@ -13,6 +13,16 @@ target_repos: [verityredteam-free]
 ---
 
 # M50 (`TASK-88-89-FREE`): Free `PRO_FEATURE_REQUIRED` Plugin Hooks for `--autofix` and `--explain`
+
+## Status Note (`Done`, `v0.2.12`)
+
+Shipped in `v0.2.12` (`verity-redteam-core==0.2.12`):
+
+- `AutofixProviderProtocol` and `ExplainProviderProtocol` in `src/verity/mcp_server/protocols.py`.
+- `set_autofix_provider(provider)` and `set_explain_provider(provider)` on `VerityToolDispatcher` in `src/verity/mcp_server/schemas.py`-backed `src/verity/mcp_server/tools.py`.
+- `synthesize_verified_patch` and `explain_finding_context` in `verity_remediation_ops` (`src/verity/mcp_server/schemas.py` with `finding` / `snippet` options, and `src/verity/mcp_server/handlers/remediation.py` failing closed with `PRO_FEATURE_REQUIRED` when `verity-pro` is absent and delegating when registered).
+- `--explain` on `verity scan` and `--autofix` on `verity fix` in `src/verity/cli.py` returning `PRO_FEATURE_REQUIRED` (exit code `2`) when `verity-pro` is absent.
+- Covered by `tests/unit/mcp_server/test_autofix_and_explain_hooks.py`.
 
 ## Purpose & Architectural Decisions
 - **Autofix Plugin Hook (`TASK-88` Free Side)**: Add `set_autofix_provider(provider)` on `VerityToolDispatcher`, expose `"synthesize_verified_patch"` in `verity_remediation_ops.inputSchema.properties.action.enum`, and wire `--autofix` CLI option handling so Free installations fail closed with `PRO_FEATURE_REQUIRED` (exit `2`) when `verity-pro` is absent, and delegate cleanly when registered.

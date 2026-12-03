@@ -21,14 +21,14 @@ verity
 - `terminal` is the default for both `scan` and `test`.
 - Color is enabled only when stderr is a TTY and `NO_COLOR` is unset.
 - Reports go to stdout (or `--output`); diagnostics and progress go to stderr.
-- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.11` and exits `0`).
+- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.12` and exits `0`).
 - Repeated scans and tests are deterministic: the same input produces the same fingerprints.
 
 ### Global options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-V`, `--version` | flag | — | Print `verity 0.2.11` and exit 0 |
+| `-V`, `--version` | flag | — | Print `verity 0.2.12` and exit 0 |
 | `--help` | flag | — | Print help for the command and exit 0 |
 
 ### Exit codes
@@ -81,6 +81,7 @@ verity scan [--config-file PATH [PATH ...]] [--schema-file PATH] [--path PATH [P
             [--no-default-ignores] [--offline] [--live-probe]
             [--skills] [--toxic-flows] [--visualize-ansi-codes]
             [--llm-assist] [--llm-provider {ollama,deepseek,openai,anthropic,gemini}] [--llm-model MODEL] [--fail-on-advisory]
+            [--explain]
 ~~~
 
 Statically audits discovered MCP/LLM configuration files (across 17 clients with JSONC `//` and `/* */` comment stripping) and Python source trees. Target code is parsed, never executed.
@@ -127,6 +128,7 @@ Statically audits discovered MCP/LLM configuration files (across 17 clients with
 | `--llm-provider` | enum | `ollama` | `ollama`, `deepseek`, `openai`, `anthropic`, or `gemini` for `--llm-assist` |
 | `--llm-model` | string | provider default | Override the provider's default model identifier for `--llm-assist` |
 | `--fail-on-advisory` | flag | off | Exit `1` when any `ADVISORY_LLM_ASSIST` finding is present |
+| `--explain` | flag | off | Explain finding context (`[Pro]`; requires `verity-pro`, returns `PRO_FEATURE_REQUIRED` exit code `2` when absent) |
 
 ### Constraints
 
@@ -213,7 +215,7 @@ verity scan --path . --llm-assist --llm-provider ollama --fail-on-advisory
 ### Terminal output
 
 ~~~text
-verity 0.2.11 — scan
+verity 0.2.12 — scan
 root: /Users/ivan/app
 mode: offline (no live probes)
 
@@ -264,7 +266,7 @@ Finding object fields:
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.11" },
+  "tool": { "name": "verity", "version": "0.2.12" },
   "scan": {
     "path": "/Users/ivan/app",
     "offline": true,
@@ -305,7 +307,7 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
 {
   "version": "2.1.0",
   "runs": [{
-    "tool": { "driver": { "name": "verity", "version": "0.2.11" } },
+    "tool": { "driver": { "name": "verity", "version": "0.2.12" } },
     "results": [{
       "ruleId": "VERITY-STATIC-SHELL-DROPPER",
       "level": "error",
@@ -421,7 +423,7 @@ verity test --command 'python3 server.py' --baseline .verity-test-baseline.json
 ### Terminal output
 
 ~~~text
-verity 0.2.11 — test
+verity 0.2.12 — test
 mode: demo (4 cases)
 
 CWE-89   SQL injection            vulnerable  payload: ' OR 1=1 --        result: bypass
@@ -451,7 +453,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.11" },
+  "tool": { "name": "verity", "version": "0.2.12" },
   "suite": "demo",
   "cases": [
     {
@@ -518,6 +520,7 @@ VERITY_TRANSPORT=stdio verity serve
 - `verity_security_scan` with `action="full_audit"` runs `DualPathRouter.classify_server(...)` and returns `routing_classification` plus `ReadOnlySafetyGuard`-safe `next_recommended_actions` (`UnknownCapabilityProfiler` plans on Path B).
 - `verity_database_oracle`'s unified schema exposes `verify_physical_database` (`[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
 - `verity_remediation_ops`'s unified schema exposes `generate_safe_parameterized_query` honoring `options["dialect"]` (default `"postgres"`, `[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
+- `verity_remediation_ops` also exposes `synthesize_verified_patch` and `explain_finding_context` (`options["finding"]` and `options["snippet"]`), delegating to `set_autofix_provider` / `set_explain_provider` when registered and returning `PRO_FEATURE_REQUIRED` when `verity-pro` is absent.
 
 ### Exit codes
 
@@ -579,7 +582,7 @@ verity init --all-clients --workspace --non-interactive -y --register-mcp --auto
 
 ~~~text
 verity fix --config-file PATH [--strategy STRATEGY ...] [--path PATH]
-           [--write] [--output PATH]
+           [--write] [--output PATH] [--autofix]
 ~~~
 
 Remediates an MCP configuration file. Dry-run by default: no files are modified and
@@ -594,6 +597,7 @@ plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
 | `--path` | path | — | Source path for `[Pro]` AST strategies |
 | `--write` | flag | off | Write changes to disk (default is dry-run) |
 | `--output` | path | stdout | Write the remediation report to this path |
+| `--autofix` | flag | off | Synthesize verified autofix patches (`[Pro]`; requires `verity-pro`, returns `PRO_FEATURE_REQUIRED` exit code `2` when absent) |
 
 ### Free strategies
 
@@ -604,7 +608,7 @@ plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
 ### Constraints
 
 - `--config-file` is required; a missing or unreadable file exits `2`.
-- `--strategy ast-sql`, `--strategy ast-guard`, `--strategy remediate-pr`, or `--path` require `verity-pro`; without it Free fails closed with `PRO_FEATURE_REQUIRED` (exit code `2`).
+- `--strategy ast-sql`, `--strategy ast-guard`, `--strategy remediate-pr`, `--path`, or `--autofix` require `verity-pro`; without it Free fails closed with `PRO_FEATURE_REQUIRED` (exit code `2`).
 - Plaintext secrets are masked in all dry-run previews.
 
 ### Examples
@@ -613,6 +617,7 @@ plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
 verity fix --config-file .mcp.json
 verity fix --config-file .mcp.json --strategy pin-versions --strategy externalize-secrets --strategy harden-config --write
 verity fix --config-file .mcp.json --strategy ast-sql
+verity fix --config-file .mcp.json --autofix
 ~~~
 
 ### Exit codes
@@ -766,7 +771,7 @@ Use the official `.pre-commit-hooks.yaml` repository in `.pre-commit-config.yaml
 ~~~yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.11
+    rev: v0.2.12
     hooks:
       - id: verity-scan
       # Optional:

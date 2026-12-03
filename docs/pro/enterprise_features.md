@@ -54,7 +54,7 @@ Apache-2.0 installation can do today.
 | --- | --- | --- |
 | Database AST Guarding | `SqlSecurityGuard` with seven SQL dialects | [Pro] Cloud warehouse and NoSQL suite (`SnowflakeSecurityGuard`, `FilterSecurityGuard`, `VolumePolicyGuard`) |
 | Reporting & CI/CD Formats | `--format terminal`, `--format json`, `--format markdown`, `--format html` | [Pro] OASIS SARIF v2.1.0 (`--format sarif`) and multi-framework compliance bundles; Free returns `PRO_FEATURE_REQUIRED` with exit code 2 |
-| Agent-Native MCP Server (verity serve) | Base four tools (`verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, `verity_remediation_ops`) | [Pro] Unlocks `validate_role_assignment`, `validate_snowflake_query`, `validate_nosql_filter`, `enforce_volume_policy`, `export_sarif`, `generate_guard_patch`, `generate_wrapper_config`, `generate_safe_parameterized_query`, `check_canary_proof` |
+| Agent-Native MCP Server (verity serve) | Base four tools (`verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, `verity_remediation_ops`) | [Pro] Unlocks `validate_role_assignment`, `validate_snowflake_query`, `validate_nosql_filter`, `enforce_volume_policy`, `export_sarif`, `generate_guard_patch`, `generate_wrapper_config`, `generate_safe_parameterized_query`, `check_canary_proof`, `synthesize_verified_patch`, `explain_finding_context` |
 | Adversarial Verification & Red-Teaming | Four zero-Docker `--demo` targets with single-turn probes | [Pro] Multi-turn Socratic red-teaming (`DiscoverySessionRunner` and `SocraticRefinementEngine`) with neurosymbolic remediation |
 
 Badges are load-bearing. A `[Pro]` row never degrades quietly into a weaker
@@ -294,6 +294,8 @@ and remediation tools rather than new transport endpoints.
 | `generate_guard_patch` | `verity_remediation_ops` | Produce a minimal guard insertion patch. |
 | `generate_wrapper_config` | `verity_remediation_ops` | Produce hardening config for the failing client. |
 | `check_canary_proof` | `verity_database_oracle` | Verify that a canary proves the fix holds. |
+| `synthesize_verified_patch` | `verity_remediation_ops` | Synthesize a verified autofix patch (`verity fix --autofix`). |
+| `explain_finding_context` | `verity_remediation_ops` | Explain finding context for triage (`verity scan --explain`). |
 
 ```bash
 verity serve --transport stdio
@@ -315,7 +317,11 @@ vulnerable path is closed rather than merely reported.
 
 **Free vs. Pro delta.** Free `verity_remediation_ops` returns advisory text
 only. The three generative actions below are Pro-only; on Free each one returns
-`PRO_FEATURE_REQUIRED` with exit code 2, and no partial patch is written.
+`PRO_FEATURE_REQUIRED` with exit code 2, and no partial patch is written. The
+same gate covers `synthesize_verified_patch` (`verity fix --autofix`) and
+`explain_finding_context` (`verity scan --explain`), which delegate to the
+`VerityToolDispatcher.set_autofix_provider` / `set_explain_provider` hooks
+(`AutofixProviderProtocol` / `ExplainProviderProtocol`).
 
 ```python
 from verity.mcp_server.tools import VerityToolDispatcher
