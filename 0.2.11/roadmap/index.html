@@ -78,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#milestone-roadmap-m01-m55" class="md-skip">
+        <a href="#milestone-roadmap-m01-m66" class="md-skip">
           Skip to content
         </a>
       
@@ -1688,10 +1688,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#milestone-table-m01-m55" class="md-nav__link">
+  <a href="#milestone-table-m01-m66" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Milestone Table (M01-M55)
+        Milestone Table (M01-M66)
       
     </span>
   </a>
@@ -1781,7 +1781,7 @@
   
 
 
-<h1 id="milestone-roadmap-m01-m55">Milestone Roadmap (M01-M55)<a class="headerlink" href="#milestone-roadmap-m01-m55" title="Permanent link">&para;</a></h1>
+<h1 id="milestone-roadmap-m01-m66">Milestone Roadmap (M01-M66)<a class="headerlink" href="#milestone-roadmap-m01-m66" title="Permanent link">&para;</a></h1>
 <p>This roadmap is generated from <code>TASK_BOARD.md</code> by
 <code>scripts/build_docs_portal.py</code>. It reflects the shipped milestones,
 the active backlog, and the exact project item backing each task.</p>
@@ -2286,9 +2286,75 @@ the next phase.</p>
 <td>Done</td>
 <td>Dynamic workflow discovery in <code>test_workflow_hygiene.py</code>, dynamic <code>VERITY_VERSION</code> across E2E Dockerfiles &amp; parity tests, <code>scripts</code> ruff + portal PR check</td>
 </tr>
+<tr>
+<td>M56</td>
+<td>Free SARIF v2.1.0 Export in <code>verity-redteam-core</code> (<code>TASK-113-FREE</code>)</td>
+<td>Not Done</td>
+<td>Remove SARIF Pro gate in <code>cli.py</code>, <code>viewer/actions.py</code>, <code>findings.js</code>, <code>action.yml</code>; preserve <code>artifactLocation.uri</code>, <code>region.startLine</code>, <code>verity.__version__</code></td>
+</tr>
+<tr>
+<td>M57</td>
+<td>Default ANSI/Unicode Sanitization &amp; Nonce-Framed Untrusted Evidence (<code>TASK-114-FREE</code>)</td>
+<td>Not Done</td>
+<td>Always-on 4-layer ANSI/BiDi/tag/zero-width escaping (<code>&lt;=240</code> chars), <code>evidence.escaped_snippet</code>, <code>&lt;untrusted_evidence nonce="..."&gt;</code>, TTY-only <code>--visualize-ansi-codes</code>, pure JSON/SARIF <code>stdout</code></td>
+</tr>
+<tr>
+<td>M58</td>
+<td>LLM-Safe JSON Envelope, Structured Error Codes &amp; Compliance Control Matrix (<code>TASK-115-FREE</code>)</td>
+<td>Not Done</td>
+<td>Top-level <code>schema_version</code>, <code>status</code>, <code>exit_code</code>, <code>command_succeeded: true</code> on exit 0/1, <code>ERR_*</code> codes + <code>next_action</code>, <code>--compliance</code> control coverage matrix</td>
+</tr>
+<tr>
+<td>M59</td>
+<td>Collapse Default <code>verity serve</code> MCP Surface to 3 Core Tools &amp; Omit Unlicensed Pro Actions (<code>TASK-116-FREE</code>)</td>
+<td>Not Done</td>
+<td>Default 3 read-only tools (<code>verity_scan</code>, <code>verity_policy_check</code>, <code>verity_remediate_preview</code>) + 2 prompts, <code>--legacy-tools</code>/<code>--profile db</code>, omit unlicensed Pro tools (<code>retryable: false</code>), <code>stdio</code> default</td>
+</tr>
+<tr>
+<td>M60</td>
+<td>JSONC-Safe <code>verity mcp install</code>, <code>AtomicBackupManager</code> &amp; Durable Command Resolution (<code>TASK-117-FREE</code>)</td>
+<td>Not Done</td>
+<td><code>verity mcp install</code>/<code>rollback</code>, <code>--scope project</code>/<code>user</code>, <code>tokenize_jsonc</code> + <code>AtomicBackupManager</code>, <code>resolve_durable_mcp_command</code>, client-aware <code>--dry-run</code>-default <code>verity fix</code></td>
+</tr>
+<tr>
+<td>M61</td>
+<td>Zero-Init <code>verity scan .</code> (Project-Scoped Default) &amp; Dev Loopback Noise Tuning (<code>TASK-118-FREE</code>)</td>
+<td>Not Done</td>
+<td>Zero-init defaults + <code>.verity/</code> <code>.gitignore</code> hint, project-scoped <code>MultiClientConfigScanner</code> (<code>--global</code> opt-in, <code>stale_config</code>), loopback <code>info</code>/<code>low</code> tuning</td>
+</tr>
+<tr>
+<td>M62</td>
+<td>Injection-Safe <code>SKILL.md</code> &amp; Non-TTY Safe <code>verity init</code> (<code>TASK-119-FREE</code>)</td>
+<td>Not Done</td>
+<td><code>!sys.stdin.isatty()</code> / <code>--yes</code> non-blocking init, injection-safe <code>.agents/skills/verity-security/SKILL.md</code> (<code>--no-skill</code>), <code>--update-agents-md</code> opt-in</td>
+</tr>
+<tr>
+<td>M63</td>
+<td><code>verity doctor [--format json] [--smoke]</code> Health &amp; Spawnability Diagnostics (<code>TASK-120-FREE</code>)</td>
+<td>Not Done</td>
+<td>Validate configs, <code>SKILL.md</code>, durable MCP GUI spawnability, Ollama <code>/api/tags</code> (<code>250 ms</code>), non-secret auth refs, cached probes (<code>&lt;300 ms</code>), <code>--check-keychain</code>, <code>--smoke</code></td>
+</tr>
+<tr>
+<td>M64</td>
+<td>Hardened <code>--live</code> MCP Sandboxing &amp; <code>.verity/mcp-lock.json</code> Supply-Chain Pinning (<code>TASK-121-FREE</code>)</td>
+<td>Not Done</td>
+<td><code>StdioDiscoveryTransport</code> shell denylist, stripped env + isolated <code>TMPDIR</code>/<code>HOME</code>, <code>1 MiB</code>/<code>10s</code>/<code>os.killpg</code>, <code>sandbox-exec</code>/<code>bwrap</code>, <code>verity lock</code> + canonical <code>tool_sha256</code> drift</td>
+</tr>
+<tr>
+<td>M65</td>
+<td>Production <code>httpx</code> Client &amp; Multi-Span Grounding for <code>verity scan --llm-assist</code> (<code>TASK-122-FREE</code>)</td>
+<td>Not Done</td>
+<td><code>httpx</code> (<code>trust_env=True</code>, base URLs, <code>SSL_CERT_FILE</code>, <code>Retry-After</code>, provider SSE) + <code>GroundedFinding</code> (<code>CodeSpan</code>) <code>verify_multi_span_grounding</code></td>
+</tr>
+<tr>
+<td>M66</td>
+<td>Local CLI Discovery (<code>verity discover</code>) &amp; Unified <code>ExecutionBackend</code> + ACP (<code>TASK-123-FREE</code>)</td>
+<td>Not Done</td>
+<td><code>verity discover</code> (<code>TargetStatus</code> state machine), <code>ExecutionBackend</code> protocol, <code>AcpExecutionBackend</code> (<code>agent-client-protocol</code>), <code>HeadlessCliBackend</code> (<code>pty</code> fallback + two-tier watchdog)</td>
+</tr>
 </tbody>
 </table>
-<h2 id="milestone-table-m01-m55">Milestone Table (M01-M55)<a class="headerlink" href="#milestone-table-m01-m55" title="Permanent link">&para;</a></h2>
+<h2 id="milestone-table-m01-m66">Milestone Table (M01-M66)<a class="headerlink" href="#milestone-table-m01-m66" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -2740,6 +2806,94 @@ the next phase.</p>
 <td>Done</td>
 <td><code>PVTI_lAHOD-xmQM4Br351zhMX-Wo</code></td>
 <td><a href="../tasks/M55_TASK_112_FREE_CI_TEST_HYGIENE_AND_VERSION_PARITY/">M55_TASK_112_FREE_CI_TEST_HYGIENE_AND_VERSION_PARITY.md</a></td>
+</tr>
+<tr>
+<td>M56</td>
+<td>Free SARIF v2.1.0 Export in <code>verity-redteam-core</code> (<code>TASK-113-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhOMCxo</code></td>
+<td><a href="../tasks/M56_TASK_113_FREE_SARIF_V210_CORE/">M56_TASK_113_FREE_SARIF_V210_CORE.md</a></td>
+</tr>
+<tr>
+<td>M57</td>
+<td>Default ANSI/Unicode Sanitization &amp; Nonce-Framed Untrusted Evidence (<code>TASK-114-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhOMC6k</code></td>
+<td><a href="../tasks/M57_TASK_114_FREE_ANSI_UNICODE_SANITIZATION_AND_NONCE_FRAMING/">M57_TASK_114_FREE_ANSI_UNICODE_SANITIZATION_AND_NONCE_FRAMING.md</a></td>
+</tr>
+<tr>
+<td>M58</td>
+<td>LLM-Safe JSON Envelope, Structured Error Codes &amp; Compliance Control Matrix (<code>TASK-115-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhOMDCM</code></td>
+<td><a href="../tasks/M58_TASK_115_FREE_LLM_SAFE_JSON_ENVELOPE/">M58_TASK_115_FREE_LLM_SAFE_JSON_ENVELOPE.md</a></td>
+</tr>
+<tr>
+<td>M59</td>
+<td>Collapse Default <code>verity serve</code> MCP Surface to 3 Core Tools &amp; Omit Unlicensed Pro Actions (<code>TASK-116-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhOMDLg</code></td>
+<td><a href="../tasks/M59_TASK_116_FREE_COLLAPSE_MCP_SURFACE_AND_OMIT_PRO/">M59_TASK_116_FREE_COLLAPSE_MCP_SURFACE_AND_OMIT_PRO.md</a></td>
+</tr>
+<tr>
+<td>M60</td>
+<td>JSONC-Safe <code>verity mcp install</code>, <code>AtomicBackupManager</code> &amp; Durable Command Resolution (<code>TASK-117-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhOMDUc</code></td>
+<td><a href="../tasks/M60_TASK_117_FREE_JSONC_MCP_INSTALL_AND_DURABLE_CMD/">M60_TASK_117_FREE_JSONC_MCP_INSTALL_AND_DURABLE_CMD.md</a></td>
+</tr>
+<tr>
+<td>M61</td>
+<td>Zero-Init <code>verity scan .</code> (Project-Scoped Default) &amp; Dev Loopback Noise Tuning (<code>TASK-118-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhOMDbs</code></td>
+<td><a href="../tasks/M61_TASK_118_FREE_ZERO_INIT_SCAN_AND_DEV_NOISE_TUNING/">M61_TASK_118_FREE_ZERO_INIT_SCAN_AND_DEV_NOISE_TUNING.md</a></td>
+</tr>
+<tr>
+<td>M62</td>
+<td>Injection-Safe <code>SKILL.md</code> &amp; Non-TTY Safe <code>verity init</code> (<code>TASK-119-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhOMDk4</code></td>
+<td><a href="../tasks/M62_TASK_119_FREE_INIT_SKILL_MD_AND_NON_TTY/">M62_TASK_119_FREE_INIT_SKILL_MD_AND_NON_TTY.md</a></td>
+</tr>
+<tr>
+<td>M63</td>
+<td><code>verity doctor [--format json] [--smoke]</code> Health &amp; Spawnability Diagnostics (<code>TASK-120-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhOMDt4</code></td>
+<td><a href="../tasks/M63_TASK_120_FREE_DOCTOR_DIAGNOSTICS_AND_SMOKE/">M63_TASK_120_FREE_DOCTOR_DIAGNOSTICS_AND_SMOKE.md</a></td>
+</tr>
+<tr>
+<td>M64</td>
+<td>Hardened <code>--live</code> MCP Sandboxing &amp; <code>.verity/mcp-lock.json</code> Supply-Chain Pinning (<code>TASK-121-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhOMD30</code></td>
+<td><a href="../tasks/M64_TASK_121_FREE_HARDENED_LIVE_SANDBOX_AND_MCP_LOCK/">M64_TASK_121_FREE_HARDENED_LIVE_SANDBOX_AND_MCP_LOCK.md</a></td>
+</tr>
+<tr>
+<td>M65</td>
+<td>Production <code>httpx</code> Client &amp; Multi-Span Grounding for <code>verity scan --llm-assist</code> (<code>TASK-122-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhOMEAw</code></td>
+<td><a href="../tasks/M65_TASK_122_FREE_HTTPX_CLIENT_AND_MULTISPAN_GROUNDING/">M65_TASK_122_FREE_HTTPX_CLIENT_AND_MULTISPAN_GROUNDING.md</a></td>
+</tr>
+<tr>
+<td>M66</td>
+<td>Local CLI Discovery (<code>verity discover</code>) &amp; Unified <code>ExecutionBackend</code> + ACP (<code>TASK-123-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhOMELc</code></td>
+<td><a href="../tasks/M66_TASK_123_FREE_DISCOVER_AND_UNIFIED_EXECUTION_BACKEND_ACP/">M66_TASK_123_FREE_DISCOVER_AND_UNIFIED_EXECUTION_BACKEND_ACP.md</a></td>
 </tr>
 </tbody>
 </table>
