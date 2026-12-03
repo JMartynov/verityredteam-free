@@ -685,6 +685,17 @@ Guards, Passports & CVEs, SBOM / Drift / Baseline, Stream & MCP Server). It is l
 token-protected, served under a strict CSP, and prints one concise activity line per action.
 See the [Local Web Control Center guide](https://jmartynov.github.io/verityredteam-free/latest/cli/web-viewer/).
 
+### Interactive Onboarding & Safe Config Fix (`verity init`, `verity fix`)
+
+- **`verity init`** — a 5-step onboarding wizard that scaffolds `verity.toml`, `.verityignore`, and `.agents/policies.yaml` idempotently. `--all-clients` registers the `verity` MCP server in every discovered client, `--workspace` writes project-local scaffold files only, `--non-interactive` runs without prompts (CI mode), and `-y`/`--yes` assumes yes to confirmation prompts. `--register-mcp` injects the server into `.vscode/settings.json` through the lossless `JsoncPatcher` (preserving `//` and `/* */` comments) backed by `AtomicBackupManager`, which performs a `StdioDiscoveryTransport` pre-flight handshake and rolls the file back byte-for-byte if the probe fails; `--auto-approve` auto-approves non-interactive registration.
+- **`verity fix`** — safe MCP configuration remediation. It runs in dry-run preview mode by default and masks plaintext secrets; pass `--write` to mutate disk. Free strategies: `pin-versions`, `externalize-secrets` (writes a `0o600` `.env.verity` file with `${KEY}` placeholders), and `harden-config` (`http://` → `https://`). Pro AST/GitOps strategies (`--strategy ast-sql`, `--strategy ast-guard`, `--strategy remediate-pr`, or `--path`) fail closed with `PRO_FEATURE_REQUIRED` (exit code `2`) unless `verity-pro` is installed.
+
+```bash
+verity fix --config-file .mcp.json
+verity fix --config-file .mcp.json --strategy pin-versions --strategy externalize-secrets --strategy harden-config --write
+verity init --all-clients --workspace --non-interactive -y --register-mcp --auto-approve
+```
+
 ## Tier 1 — Must-Have Product Core
 
 The twelve capabilities a team installs Verity for. Everything is available in the Apache-2.0 Free edition unless the row carries the `[Pro]` badge.
@@ -792,7 +803,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.9
+    rev: v0.2.10
     hooks:
       - id: verity-scan
 ```

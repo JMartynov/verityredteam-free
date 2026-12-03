@@ -404,7 +404,7 @@ The CLI and MCP server share one discovery and analysis core, so IDE-driven scan
 
 ~~~bash
 $ uv run python -c "import verity; print(verity.__version__)"
-0.2.9
+0.2.10
 
 $ verity test --target sqlite-basic --demo --format json
 ~~~
@@ -413,7 +413,7 @@ $ verity test --target sqlite-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "target": {
     "name": "sqlite-basic",
     "cwe": "CWE-89",
@@ -450,7 +450,7 @@ $ verity test --target postgres-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "target": {
     "name": "postgres-basic",
     "cwe": "CWE-639",
@@ -488,7 +488,7 @@ $ verity test --target code-exec-basic --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "scan": {
     "target": "code-exec-basic",
     "cwe": "CWE-94",
@@ -539,4 +539,4 @@ The non-zero exit code fails a CI gate configured with `--fail-on-findings`, whi
 - [Install Verity](getting-started/installation.md) for your environment (or run `brew tap JMartynov/tap && brew install verity` on macOS/Linux for an isolated, zero-Python-setup install).
 - Run `verity test --demo` and `verity scan --path . --format terminal` on an existing MCP configuration.
 - Add `verity serve` to your IDE and ask the assistant to scan the current workspace.
-- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.9`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).
+- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.10`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).

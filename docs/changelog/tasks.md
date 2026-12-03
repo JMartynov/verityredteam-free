@@ -84,6 +84,19 @@ default `"postgres"`) in `verity_remediation_ops` inside
 and adds `verity serve --unified-only` to expose only the 4 unified
 tools on `tools/list` and `/health`.
 
+### v0.2.10 — Interactive Onboarding Wizard & Safe Config Fix
+
+Adds `verity init` (`JsoncPatcher` lossless comment-preserving
+injection, `AtomicBackupManager` pre-flight `StdioDiscoveryTransport`
+handshake rollback, interactive 5-step scaffolding with
+`--non-interactive -y`, and idempotent `--register-mcp
+--auto-approve` writing `.agents/policies.yaml` and
+`.vscode/settings.json`) and `verity fix` (dry-run preview by default
+with secret scrubbing, `--write` to mutate, Free `pin-versions`,
+`externalize-secrets` to a `0o600` `.env.verity`, and `harden-config`,
+plus a `PRO_FEATURE_REQUIRED` exit `2` gate for `--strategy ast-sql` /
+`ast-guard` / `remediate-pr` or `--path` without `verity-pro`).
+
 ### Continuous Engineering Ledger (M12-M55)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
@@ -124,7 +137,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M45** — Free README Tier 1/2 Focus, Pro Showcase & Parity (`TASK-110-FREE`) (Done)
 - **M46** — Unified `verity scan` CLI (`mcp-fingerprints` + `mcp-vulnerabilities`, SBOM & Drift) (`TASK-82-FREE`) (Done)
 - **M47** — Zero-Signup Local Web Control Center & Report Explorer (`verity view`) (`TASK-83-FREE`) (Done)
-- **M48** — Interactive Onboarding Wizard (`verity init`) & Safe Config Fix (`verity fix`) (`TASK-84-FREE`) (Partially Done)
+- **M48** — Interactive Onboarding Wizard (`verity init`) & Safe Config Fix (`verity fix`) (`TASK-84-FREE`) (Done)
 - **M49** — Opt-In `--llm-assist` Semantic Alignment Analyzer on UCP Path B (`TASK-87-FREE`) (Partially Done)
 - **M50** — Free `PRO_FEATURE_REQUIRED` Plugin Hooks for `--autofix` and `--explain` (`TASK-88-89-FREE`) (Not Done)
 - **M51** — Bundled Snapshot Sync (`passports`/`vulns`), Sigstore Verification & Config Scanner Dedup (`TASK-94-FREE`) (Not Done)
@@ -184,7 +197,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-110 | M45 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-82 | M46 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-83 | M47 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-84 | M48 | Partially Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-84 | M48 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-87 | M49 | Partially Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-88 | M50 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-94 | M51 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -574,8 +587,8 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M48 — Interactive Onboarding Wizard (`verity init`) & Safe Config Fix (`verity fix`) (`TASK-84-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Partially Done
-- **Scope:** Lossless `JsoncPatcher`, `AtomicBackupManager` rollback, `verity init` wizard & `verity fix` dry-run/write config remediation
+- **Status:** Done
+- **Scope:** Lossless `JsoncPatcher`, `AtomicBackupManager` rollback, `verity init` wizard & `verity fix` dry-run/write config remediation (`v0.2.10`)
 - **Task references:** TASK-84
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 

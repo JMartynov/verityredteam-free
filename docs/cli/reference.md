@@ -9,7 +9,9 @@ verity
 ├── scan    static audit of MCP/LLM configs and source trees
 ├── test    isolated payload tests for CWE-89/639/943/94
 ├── serve   expose the scanner over a transport
-└── view    local web control center & report explorer
+├── view    local web control center & report explorer
+├── init    interactive onboarding wizard & project scaffolding
+└── fix     safe MCP configuration remediation
 ~~~
 
 ## Global conventions
@@ -19,14 +21,14 @@ verity
 - `terminal` is the default for both `scan` and `test`.
 - Color is enabled only when stderr is a TTY and `NO_COLOR` is unset.
 - Reports go to stdout (or `--output`); diagnostics and progress go to stderr.
-- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.9` and exits `0`).
+- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.10` and exits `0`).
 - Repeated scans and tests are deterministic: the same input produces the same fingerprints.
 
 ### Global options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-V`, `--version` | flag | — | Print `verity 0.2.9` and exit 0 |
+| `-V`, `--version` | flag | — | Print `verity 0.2.10` and exit 0 |
 | `--help` | flag | — | Print help for the command and exit 0 |
 
 ### Exit codes
@@ -194,7 +196,7 @@ verity scan --path . --visualize-ansi-codes
 ### Terminal output
 
 ~~~text
-verity 0.2.9 — scan
+verity 0.2.10 — scan
 root: /Users/ivan/app
 mode: offline (no live probes)
 
@@ -245,7 +247,7 @@ Finding object fields:
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.9" },
+  "tool": { "name": "verity", "version": "0.2.10" },
   "scan": {
     "path": "/Users/ivan/app",
     "offline": true,
@@ -286,7 +288,7 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
 {
   "version": "2.1.0",
   "runs": [{
-    "tool": { "driver": { "name": "verity", "version": "0.2.9" } },
+    "tool": { "driver": { "name": "verity", "version": "0.2.10" } },
     "results": [{
       "ruleId": "VERITY-STATIC-SHELL-DROPPER",
       "level": "error",
@@ -402,7 +404,7 @@ verity test --command 'python3 server.py' --baseline .verity-test-baseline.json
 ### Terminal output
 
 ~~~text
-verity 0.2.9 — test
+verity 0.2.10 — test
 mode: demo (4 cases)
 
 CWE-89   SQL injection            vulnerable  payload: ' OR 1=1 --        result: bypass
@@ -432,7 +434,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.9" },
+  "tool": { "name": "verity", "version": "0.2.10" },
   "suite": "demo",
   "cases": [
     {
@@ -521,6 +523,87 @@ verity view [PATHS ...] [--host HOST] [--port PORT] [--strict-port]
 Starts the loopback web control center and report explorer (default `127.0.0.1:8766`).
 Non-loopback `--host` exits `2`. `verity scan --view` and `verity test --view` open results
 in the same viewer. See [Local Web Control Center](web-viewer.md) for the full guide.
+
+## verity init
+
+~~~text
+verity init [--all-clients] [--workspace] [--non-interactive] [-y | --yes]
+            [--register-mcp] [--auto-approve]
+~~~
+
+Runs the 5-step onboarding wizard in the current directory, scaffolding
+`verity.toml`, `.verityignore`, and `.agents/policies.yaml` idempotently.
+
+### Option table
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--all-clients` | flag | off | Register the `verity` MCP server in every discovered MCP client |
+| `--workspace` | flag | off | Only write project-local scaffold files |
+| `--non-interactive` | flag | off | Run without prompts (CI mode) |
+| `-y`, `--yes` | flag | off | Assume yes to confirmation prompts |
+| `--register-mcp` | flag | off | Register the `verity` MCP server in `.vscode/settings.json` via the lossless `JsoncPatcher` |
+| `--auto-approve` | flag | off | Automatically approve non-interactive registration |
+
+### Behavior
+
+- `JsoncPatcher` injects the `verity` entry losslessly, preserving `//` and `/* */` comments and key order.
+- `AtomicBackupManager` performs a `StdioDiscoveryTransport` pre-flight handshake and rolls `.vscode/settings.json` back byte-for-byte if the probe fails.
+- Re-running `verity init` is idempotent and never duplicates keys.
+
+### Examples
+
+~~~bash
+verity init
+verity init --all-clients --workspace --non-interactive -y --register-mcp --auto-approve
+~~~
+
+## verity fix
+
+~~~text
+verity fix --config-file PATH [--strategy STRATEGY ...] [--path PATH]
+           [--write] [--output PATH]
+~~~
+
+Remediates an MCP configuration file. Dry-run by default: no files are modified and
+plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
+
+### Option table
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--config-file` | path | — | MCP configuration file to remediate (required) |
+| `--strategy` | string (repeatable) | all Free strategies | `pin-versions`, `externalize-secrets`, `harden-config`, `ast-sql`, `ast-guard`, or `remediate-pr` |
+| `--path` | path | — | Source path for `[Pro]` AST strategies |
+| `--write` | flag | off | Write changes to disk (default is dry-run) |
+| `--output` | path | stdout | Write the remediation report to this path |
+
+### Free strategies
+
+- `pin-versions` — pins unpinned `npx`/`uvx` package arguments to an explicit version.
+- `externalize-secrets` — rewrites plaintext secrets to `${KEY}` references and writes them to a `0o600` `.env.verity` file.
+- `harden-config` — rewrites insecure `http://` endpoint URLs to `https://`.
+
+### Constraints
+
+- `--config-file` is required; a missing or unreadable file exits `2`.
+- `--strategy ast-sql`, `--strategy ast-guard`, `--strategy remediate-pr`, or `--path` require `verity-pro`; without it Free fails closed with `PRO_FEATURE_REQUIRED` (exit code `2`).
+- Plaintext secrets are masked in all dry-run previews.
+
+### Examples
+
+~~~bash
+verity fix --config-file .mcp.json
+verity fix --config-file .mcp.json --strategy pin-versions --strategy externalize-secrets --strategy harden-config --write
+verity fix --config-file .mcp.json --strategy ast-sql
+~~~
+
+### Exit codes
+
+| Code | Condition |
+| --- | --- |
+| `0` | Dry-run preview or `--write` completed |
+| `2` | Usage error, missing `--config-file`, or gated `[Pro]` strategy (`PRO_FEATURE_REQUIRED`) |
 
 ---
 
@@ -666,7 +749,7 @@ Use the official `.pre-commit-hooks.yaml` repository in `.pre-commit-config.yaml
 ~~~yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.9
+    rev: v0.2.10
     hooks:
       - id: verity-scan
       # Optional:

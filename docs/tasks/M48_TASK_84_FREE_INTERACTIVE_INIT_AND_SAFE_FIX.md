@@ -2,7 +2,7 @@
 task_id: M48
 alias: TASK-84-FREE
 title: "Interactive Onboarding Wizard (verity init) & Safe Config Fix (verity fix)"
-status: Partially Done
+status: Done
 priority: Medium (P1)
 size: L
 estimate_days: 6
@@ -14,9 +14,8 @@ target_repos: [verityredteam-free]
 
 # M48 (`TASK-84-FREE`): Interactive Onboarding Wizard (`verity init`) & Safe Config Fix (`verity fix`)
 
-## Status Note (`Partially Done`)
-- **Already Implemented (from M2)**: Legacy `src/verity/onboarding/{controller.py,models.py,config_scanner.py}` provide initial config scanning and controller primitives.
-- **Remaining in M48**: Lossless `JsoncPatcher`, `AtomicBackupManager` with handshake rollback, `verity init` 5-step wizard & `--register-mcp`, `verity fix` core remediation engine (`pin-versions`, `externalize-secrets`, `harden-config`), and Pro-gating for AST/PR strategies.
+## Status Note (`Done`, `v0.2.10`)
+- **Shipped & Verified (v0.2.10)**: All M48 deliverables are complete — lossless `JsoncPatcher`, `AtomicBackupManager` pre-flight `StdioDiscoveryTransport` handshake rollback, `verity init` 5-step wizard & `--register-mcp` (`--auto-approve`, `--non-interactive`), `verity fix` core strategies (`pin-versions`, `externalize-secrets` to `0o600` `.env.verity`, `harden-config`) with Pro AST gate (`PRO_FEATURE_REQUIRED`, exit `2`), and `tests/unit/test_init_and_fix.py`.
 
 ## Purpose & Architectural Decisions
 - **Lossless JSONC & Atomic Rollback**: Add `JsoncPatcher` preserving `//` and `/* */` comments and URLs, plus `AtomicBackupManager` rolling back target config files byte-for-byte if the pre-flight `StdioDiscoveryTransport` `initialize` handshake fails.
