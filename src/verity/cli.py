@@ -1030,6 +1030,117 @@ def _export_sarif(report: dict[str, Any], output: str | None) -> int:
     return 0
 
 
+def _extract_python_tool_inputs(path: str) -> list[Any]:
+    """Parse a Python file for ``@mcp.tool`` functions -> semantic check inputs."""
+    import ast
+
+    from verity.scanner.semantic_assist import ToolSemanticCheckInput
+
+    p = Path(path)
+    if not p.is_file():
+        return []
+    try:
+        source = p.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    try:
+        tree = ast.parse(source, filename=str(p))
+    except SyntaxError:
+        return []
+
+    inputs: list[Any] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        is_tool = False
+        for dec in node.decorator_list:
+            d: Any = dec
+            if isinstance(d, ast.Call):
+                d = d.func
+            if isinstance(d, ast.Attribute) and d.attr == "tool":
+                is_tool = True
+                break
+            if isinstance(d, ast.Name) and "tool" in d.id.lower():
+                is_tool = True
+                break
+        if not is_tool:
+            continue
+        docstring = ast.get_docstring(node) or ""
+        ast_calls: list[str] = []
+        for stmt in node.body:
+            for sub in ast.walk(stmt):
+                if not isinstance(sub, ast.Call):
+                    continue
+                func: Any = sub.func
+                parts: list[str] = []
+                while isinstance(func, ast.Attribute):
+                    parts.insert(0, func.attr)
+                    func = func.value
+                if isinstance(func, ast.Name):
+                    parts.insert(0, func.id)
+                if parts:
+                    ast_calls.append(".".join(parts))
+        inputs.append(
+            ToolSemanticCheckInput(
+                tool_name=node.name,
+                sanitized_description=docstring,
+                untrusted_annotations={},
+                input_schema={},
+                ast_call_summary=ast_calls,
+            )
+        )
+    return inputs
+
+
+def _collect_semantic_assist_findings(
+    args: argparse.Namespace,
+) -> list[dict[str, Any]]:
+    """Enumerate candidate tools and run the opt-in SemanticAssistClient."""
+    if not getattr(args, "llm_assist", False):
+        return []
+
+    from verity.scanner.semantic_assist import SemanticAssistClient
+
+    provider = getattr(args, "llm_provider", "ollama") or "ollama"
+    model = getattr(args, "llm_model", None)
+
+    py_files: list[str] = []
+    for target in _as_str_list(getattr(args, "path", None)):
+        p = Path(target)
+        if p.is_file() and p.suffix.lower() == ".py":
+            py_files.append(str(p))
+        elif p.is_dir():
+            py_files.extend(str(f) for f in p.rglob("*.py") if f.is_file())
+
+    if not py_files:
+        return []
+
+    try:
+        client = SemanticAssistClient(provider=provider, model=model)
+    except Exception:
+        return []
+
+    advisories: list[dict[str, Any]] = []
+    for py_file in py_files:
+        try:
+            inputs = _extract_python_tool_inputs(py_file)
+        except Exception:
+            continue
+        for check_input in inputs:
+            try:
+                emitted = client.analyze_tool(check_input)
+            except Exception:
+                continue
+            for item in emitted:
+                payload = dict(item) if isinstance(item, dict) else item.to_dict()
+                if not payload.get("file_path"):
+                    payload["file_path"] = py_file
+                if payload.get("line_number") in (None, "", "-"):
+                    payload["line_number"] = 1
+                advisories.append(payload)
+    return advisories
+
+
 def _cmd_scan(args: argparse.Namespace) -> int:
     if args.format == "sarif" and not _pro_plugin_available():
         _print_pro_message("export_sarif", SARIF_MISSING_MESSAGE)
@@ -1115,6 +1226,12 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     findings, scanned_files, duration_ms, discovered_configs = _collect_scan_data(
         args, project_root=canonical_root, ignore_matcher=ignore_matcher
     )
+
+    if getattr(args, "llm_assist", False):
+        try:
+            findings.extend(_collect_semantic_assist_findings(args))
+        except Exception as exc:  # pragma: no cover - defensive
+            print(f"LLM assist failed: {exc}", file=sys.stderr)
 
     assign_fingerprints(
         findings,
@@ -1323,10 +1440,17 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     if threshold:
         limit = _SEVERITY_RANK.get(threshold, len(_SEVERITY_ORDER))
         for finding in active:
+            if finding.get("provenance") == "ADVISORY_LLM_ASSIST":
+                continue
             rank = _SEVERITY_RANK.get(
                 _as_severity(finding.get("severity")), len(_SEVERITY_ORDER)
             )
             if rank <= limit:
+                return 1
+
+    if getattr(args, "fail_on_advisory", False):
+        for finding in active:
+            if finding.get("provenance") == "ADVISORY_LLM_ASSIST":
                 return 1
     return 0
 
@@ -2194,6 +2318,27 @@ def build_parser() -> argparse.ArgumentParser:
         dest="visualize_ansi_codes",
         action="store_true",
         help="Escape raw ANSI/Unicode control characters into visible tokens.",
+    )
+    scan.add_argument(
+        "--llm-assist",
+        action="store_true",
+        help="Enable the opt-in LLM semantic alignment analyzer.",
+    )
+    scan.add_argument(
+        "--llm-provider",
+        default="ollama",
+        choices=("ollama", "deepseek", "openai", "anthropic", "gemini"),
+        help="LLM provider for --llm-assist.",
+    )
+    scan.add_argument(
+        "--llm-model",
+        default=None,
+        help="LLM model identifier for --llm-assist.",
+    )
+    scan.add_argument(
+        "--fail-on-advisory",
+        action="store_true",
+        help="Return exit code 1 when advisory LLM findings are present.",
     )
     scan.set_defaults(func=_cmd_scan)
 

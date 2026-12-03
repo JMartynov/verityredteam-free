@@ -12,13 +12,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
+from verity import cli
 from verity.scanner.semantic_assist import (
     SemanticAssistClient,
     SemanticFindingDraft,
     ToolSemanticCheckInput,
 )
-
-from verity import cli
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 

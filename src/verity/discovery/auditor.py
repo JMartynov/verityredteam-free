@@ -393,6 +393,22 @@ class ConsolidatedSecurityAuditor:
                         )
                     )
 
+                try:
+                    from verity.scanner.dual_path_router import DualPathRouter
+
+                    DualPathRouter().route_server(
+                        server_id=config.server_name,
+                        url=str(getattr(config, "url", "") or ""),
+                        tools=tool_dicts,
+                        name_hint=config.server_name,
+                    )
+                except Exception as exc:  # pragma: no cover - defensive
+                    logger.debug(
+                        "DualPathRouter routing failed for %s: %s",
+                        config.server_name,
+                        exc,
+                    )
+
         static_match = self.matcher.match_static_config(config)
         if not matched_pkg:
             if static_match.matched:

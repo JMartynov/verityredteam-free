@@ -479,45 +479,50 @@ class StaticRuleEvaluator:
         if not text:
             return []
 
-        # Check if text contains documentation template markers
-        has_template_markers = bool(self.TEMPLATE_INDICATORS.search(text))
-
         # Unicode normalization & zero-width character stripping (Task 68)
         nfkc_text = unicodedata.normalize("NFKC", text)
         clean_text = re.sub(r"[\u200b\u200c\u200d\ufeff\u2060\u00ad]", "", nfkc_text)
 
         matches: list[StaticRuleMatch] = []
         for rule in self.rules:
-            # If the rule permits template suppression and template markers are present, skip
-            if rule.suppress_on_templates and has_template_markers:
-                continue
-
             for pattern in rule.patterns:
-                m = pattern.search(clean_text) or pattern.search(text)
-                if m:
-                    # Capture snippet around the match
-                    target_str = clean_text if pattern.search(clean_text) else text
-                    start = max(0, m.start() - 20)
-                    end = min(len(target_str), m.end() + 20)
-                    snippet = target_str[start:end].strip()
-                    snippet = snippet.replace("\x1b", "[ESC]").replace("\r", "[CR]")
+                m = pattern.search(clean_text)
+                target_str = clean_text
+                if m is None:
+                    m = pattern.search(text)
+                    target_str = text
+                if m is None:
+                    continue
+                if rule.suppress_on_templates:
+                    line_start = target_str.rfind("\n", 0, m.start()) + 1
+                    line_end = target_str.find("\n", m.end())
+                    if line_end == -1:
+                        line_end = len(target_str)
+                    matched_line = target_str[line_start:line_end]
+                    if self.TEMPLATE_INDICATORS.search(matched_line):
+                        continue
+                # Capture snippet around the match
+                start = max(0, m.start() - 20)
+                end = min(len(target_str), m.end() + 20)
+                snippet = target_str[start:end].strip()
+                snippet = snippet.replace("\x1b", "[ESC]").replace("\r", "[CR]")
 
-                    matches.append(
-                        StaticRuleMatch(
-                            rule_id=rule.rule_id,
-                            category=rule.category,
-                            cwe_id=rule.cwe_id,
-                            severity=rule.severity,
-                            title=rule.title,
-                            description=rule.description,
-                            target_type=target_type,
-                            target_name=target_name,
-                            field_path=field_path,
-                            matched_snippet=snippet,
-                            remediation=rule.remediation,
-                        )
+                matches.append(
+                    StaticRuleMatch(
+                        rule_id=rule.rule_id,
+                        category=rule.category,
+                        cwe_id=rule.cwe_id,
+                        severity=rule.severity,
+                        title=rule.title,
+                        description=rule.description,
+                        target_type=target_type,
+                        target_name=target_name,
+                        field_path=field_path,
+                        matched_snippet=snippet,
+                        remediation=rule.remediation,
                     )
-                    break  # One match per rule is sufficient per field
+                )
+                break  # One match per rule is sufficient per field
 
         return matches
 
