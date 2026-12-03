@@ -1892,6 +1892,104 @@ def _cmd_view(args: argparse.Namespace) -> int:
     )
 
 
+def _emit_pro_feature_required(feature: str) -> None:
+    """Print a fail-closed Pro-feature gate message and return exit code 2."""
+    payload = {
+        "error": "PRO_FEATURE_REQUIRED",
+        "code": "PRO_FEATURE_REQUIRED",
+        "feature": feature,
+        "message": (
+            f"{feature} requires the verity-pro plugin. "
+            "Install verity-pro to enable this capability."
+        ),
+    }
+    print(json.dumps(payload, indent=2))
+
+
+def _cmd_init(args: argparse.Namespace) -> int:
+    from verity.onboarding.wizard import run_init
+
+    return run_init(
+        workspace_root=Path.cwd(),
+        all_clients=bool(getattr(args, "all_clients", False)),
+        workspace_only=bool(getattr(args, "workspace", False)),
+        non_interactive=bool(getattr(args, "non_interactive", False)),
+        assume_yes=bool(getattr(args, "assume_yes", False)),
+        register_mcp=bool(getattr(args, "register_mcp", False)),
+        auto_approve=bool(getattr(args, "auto_approve", False)),
+    )
+
+
+def _cmd_fix(args: argparse.Namespace) -> int:
+    from verity.remediation import (
+        FREE_STRATEGIES,
+        PRO_STRATEGIES,
+        apply_strategies,
+        load_config,
+        serialize_config,
+    )
+
+    requested = list(getattr(args, "strategy", None) or [])
+    target_path = getattr(args, "path", None)
+    pro_requested = bool(target_path) or any(
+        strategy in PRO_STRATEGIES for strategy in requested
+    )
+
+    if pro_requested and not _pro_plugin_available():
+        _emit_pro_feature_required("fix")
+        return 2
+
+    if target_path and not requested and not _pro_plugin_available():
+        # `--path` implies a Pro AST scan; fail closed without a strategy.
+        _emit_pro_feature_required("fix")
+        return 2
+
+    free_requested = [s for s in requested if s in FREE_STRATEGIES]
+    if requested:
+        if not free_requested:
+            print(
+                "No applicable Free strategies requested; "
+                "verity-pro is required for the selected strategy.",
+                file=sys.stderr,
+            )
+            return 0
+        strategies = free_requested
+    else:
+        strategies = list(FREE_STRATEGIES)
+
+    config_file = getattr(args, "config_file", None)
+    if not config_file:
+        print("--config-file is required for verity fix.", file=sys.stderr)
+        return 2
+
+    config_path = Path(config_file)
+    if not config_path.is_file():
+        print(f"Config file not found: {config_file}", file=sys.stderr)
+        return 2
+
+    try:
+        data = load_config(config_path)
+    except Exception as exc:
+        print(f"Failed to read config {config_file}: {exc}", file=sys.stderr)
+        return 2
+
+    write = bool(getattr(args, "write", False))
+    updated, applied = apply_strategies(
+        data, strategies, workspace=Path.cwd(), write=write
+    )
+
+    if not write:
+        print(
+            "Dry-run: no files modified. "
+            f"Strategies available: {', '.join(applied)}."
+        )
+        return 0
+
+    config_path.write_text(serialize_config(updated), encoding="utf-8")
+    print(f"Applied strategies: {', '.join(applied)}.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the Verity argument parser."""
     parser = argparse.ArgumentParser(prog="verity", description="Verity MCP security toolkit.")
@@ -2238,6 +2336,80 @@ def build_parser() -> argparse.ArgumentParser:
         help="Permit actions to trigger live MCP probes.",
     )
     view.set_defaults(func=_cmd_view)
+
+    init = subparsers.add_parser(
+        "init",
+        help="Scaffold Verity project files and register the MCP server.",
+    )
+    init.add_argument(
+        "--all-clients",
+        action="store_true",
+        help="Register in every discovered MCP client.",
+    )
+    init.add_argument(
+        "--workspace",
+        action="store_true",
+        help="Only write project-local scaffold files.",
+    )
+    init.add_argument(
+        "--non-interactive",
+        action="store_true",
+        help="Run without prompts (CI mode).",
+    )
+    init.add_argument(
+        "-y",
+        "--yes",
+        dest="assume_yes",
+        action="store_true",
+        help="Assume yes to confirmation prompts.",
+    )
+    init.add_argument(
+        "--register-mcp",
+        action="store_true",
+        help="Register the verity MCP server in .vscode/settings.json.",
+    )
+    init.add_argument(
+        "--auto-approve",
+        action="store_true",
+        help="Automatically approve non-interactive registration.",
+    )
+    init.set_defaults(func=_cmd_init)
+
+    fix = subparsers.add_parser(
+        "fix",
+        help="Remediate MCP configuration issues (dry-run by default).",
+    )
+    fix.add_argument(
+        "--config-file",
+        default=None,
+        help="MCP configuration file to remediate.",
+    )
+    fix.add_argument(
+        "--strategy",
+        action="append",
+        default=None,
+        help=(
+            "Remediation strategy to apply (repeatable): "
+            "pin-versions, externalize-secrets, harden-config, "
+            "ast-sql, ast-guard, remediate-pr."
+        ),
+    )
+    fix.add_argument(
+        "--path",
+        default=None,
+        help="Source path for Pro AST strategies.",
+    )
+    fix.add_argument(
+        "--write",
+        action="store_true",
+        help="Write changes to disk (default is dry-run).",
+    )
+    fix.add_argument(
+        "--output",
+        default=None,
+        help="Write the remediation report to this path.",
+    )
+    fix.set_defaults(func=_cmd_fix)
 
     return parser
 

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from verity.onboarding.backup import AtomicBackupManager
 from verity.onboarding.config_scanner import StaticConfigScanner
 from verity.onboarding.controller import OnboardingController
+from verity.onboarding.jsonc_patcher import JsoncPatcher
 from verity.onboarding.models import (
     ConfigAssessmentReport,
     ConfigSecurityFinding,
@@ -11,13 +13,17 @@ from verity.onboarding.models import (
     McpSurfaceAssessment,
     OnboardingState,
 )
+from verity.onboarding.wizard import run_init
 
 __all__ = [
+    "AtomicBackupManager",
     "ConfigAssessmentReport",
     "ConfigSecurityFinding",
     "ConnectionAndPolicyProfile",
+    "JsoncPatcher",
     "McpSurfaceAssessment",
     "OnboardingController",
     "OnboardingState",
     "StaticConfigScanner",
+    "run_init",
 ]
