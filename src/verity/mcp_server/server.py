@@ -34,8 +34,9 @@ MCP_TOOL_NAMES: frozenset[str] = frozenset(
 class VerityDiscoveryMcpServer:
     """JSON-RPC MCP Server instance handling requests via tool dispatcher."""
 
-    def __init__(self, context: ServerContext) -> None:
+    def __init__(self, context: ServerContext, unified_only: bool = False) -> None:
         self.context = context
+        self.unified_only = unified_only
         self.dispatcher = VerityToolDispatcher(context)
 
     def handle_request(self, request: dict[str, Any]) -> dict[str, Any] | None:
@@ -63,10 +64,13 @@ class VerityDiscoveryMcpServer:
             }
 
         if method == "tools/list":
+            tool_defs = (
+                UNIFIED_TOOL_DEFINITIONS if self.unified_only else TOOL_DEFINITIONS
+            )
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
-                "result": {"tools": TOOL_DEFINITIONS},
+                "result": {"tools": tool_defs},
             }
 
         if method == "tools/call":
@@ -598,7 +602,10 @@ def handle_jsonrpc_request(request: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
-def run_stdio_server(server: VerityDiscoveryMcpServer | None = None) -> None:
+def run_stdio_server(
+    server: VerityDiscoveryMcpServer | None = None,
+    unified_only: bool = False,
+) -> None:
     """Run MCP server in standard I/O (stdio) JSON-RPC mode."""
     import sys
 
@@ -606,7 +613,7 @@ def run_stdio_server(server: VerityDiscoveryMcpServer | None = None) -> None:
 
     if server is None:
         context = initialize_server_context()
-        server = VerityDiscoveryMcpServer(context)
+        server = VerityDiscoveryMcpServer(context, unified_only=unified_only)
 
     for line in sys.stdin:
         line = line.strip()
@@ -632,6 +639,7 @@ def create_http_sse_server(
     host: str = "0.0.0.0",
     port: int = 8765,
     server: VerityDiscoveryMcpServer | None = None,
+    unified_only: bool = False,
 ) -> ThreadingHTTPServer:
     """Factory creating configured ThreadingHTTPServer for MCP SSE/HTTP JSON-RPC."""
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -640,7 +648,15 @@ def create_http_sse_server(
 
     if server is None:
         context = initialize_server_context()
-        server = VerityDiscoveryMcpServer(context)
+        server = VerityDiscoveryMcpServer(context, unified_only=unified_only)
+
+    def _active_tool_count() -> int:
+        """Return the tools/list size, honoring the server's ``unified_only`` mode."""
+        return (
+            len(UNIFIED_TOOL_DEFINITIONS)
+            if getattr(server, "unified_only", False)
+            else len(TOOL_DEFINITIONS)
+        )
 
     class McpHttpHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
@@ -657,7 +673,7 @@ def create_http_sse_server(
                         "ok": True,
                         "status": "healthy",
                         "server": "verity-mcp-auditor",
-                        "tools": len(TOOL_DEFINITIONS),
+                        "tools": _active_tool_count(),
                     }).encode("utf-8")
                 )
             elif self.path in ("/sse", "/events"):
@@ -691,7 +707,7 @@ def create_http_sse_server(
                     json.dumps({
                         "ok": True,
                         "server": "verity-mcp-auditor",
-                        "tools": len(TOOL_DEFINITIONS),
+                        "tools": _active_tool_count(),
                     }).encode("utf-8")
                 )
 
@@ -739,9 +755,15 @@ def run_http_sse_server(
     host: str = "0.0.0.0",
     port: int = 8765,
     server: VerityDiscoveryMcpServer | None = None,
+    unified_only: bool = False,
 ) -> None:
     """Run lightweight HTTP/SSE JSON-RPC 2.0 server using Python standard library."""
-    httpd = create_http_sse_server(host=host, port=port, server=server)
+    httpd = create_http_sse_server(
+        host=host,
+        port=port,
+        server=server,
+        unified_only=unified_only,
+    )
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
@@ -755,12 +777,18 @@ def run_server(
     port: int = 8765,
     transport: str = "stdio",
     server: VerityDiscoveryMcpServer | None = None,
+    unified_only: bool = False,
 ) -> None:
     """Entrypoint to run the server in stdio or SSE/HTTP mode."""
     if transport == "stdio":
-        run_stdio_server(server=server)
+        run_stdio_server(server=server, unified_only=unified_only)
     else:
-        run_http_sse_server(host=host, port=port, server=server)
+        run_http_sse_server(
+            host=host,
+            port=port,
+            server=server,
+            unified_only=unified_only,
+        )
 
 
 def create_mcp_server() -> Callable[..., None]:

@@ -1854,7 +1854,12 @@ def _cmd_test(args: argparse.Namespace) -> int:
 def _cmd_serve(args: argparse.Namespace) -> int:
     from verity.mcp_server.server import run_server
 
-    run_server(host=args.host, port=args.port, transport=args.transport)
+    run_server(
+        host=args.host,
+        port=args.port,
+        transport=args.transport,
+        unified_only=getattr(args, "unified_only", False),
+    )
     return 0
 
 
@@ -2182,6 +2187,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     serve.add_argument("--host", default="127.0.0.1", help="Bind host for network transports.")
     serve.add_argument("--port", type=int, default=8765, help="Bind port for network transports.")
+    serve.add_argument(
+        "--unified-only",
+        action="store_true",
+        default=False,
+        help="Expose only the 4 unified tools on tools/list and /health.",
+    )
     serve.set_defaults(func=_cmd_serve)
 
     view = subparsers.add_parser(

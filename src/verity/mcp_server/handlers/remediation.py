@@ -92,11 +92,17 @@ class RemediationHandlerMixin:
             if not getattr(self, "_remediation_pro_enabled", False):
                 return pro_feature_required_response(action)
             raw_query = options.get("sql_query") or options.get("query", "")
+            raw_dialect = options.get("dialect")
+            dialect = (
+                raw_dialect.strip().lower()
+                if isinstance(raw_dialect, str) and raw_dialect.strip()
+                else "postgres"
+            )
             try:
                 import sqlglot
                 from sqlglot import exp
 
-                stmts = [s for s in sqlglot.parse(raw_query, read="postgres") if s is not None]
+                stmts = [s for s in sqlglot.parse(raw_query, read=dialect) if s is not None]
             except Exception:
                 stmts = []
 

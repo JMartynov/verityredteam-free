@@ -586,10 +586,23 @@ class SecurityScanHandlerMixin:
                 "error": f"Discovery failed: {discovery_res.get('error')}",
             }
 
+        from verity.scanner.dual_path_router import (
+            DualPathRouter,
+            PathClassification,
+            ServerRoutingType,
+        )
+        from verity.scanner.readonly_guard import ReadOnlySafetyGuard, SafetyVerdict
+
         tools = discovery_res.get("tools", [])
         prompts = discovery_res.get("prompts", [])
         resources = discovery_res.get("resources", [])
         name_hint = options.get("name_hint") or options.get("command")
+        server_id = str(
+            options.get("target_server_id")
+            or name_hint
+            or options.get("url")
+            or "unknown-server"
+        )
 
         fp_res = self._fingerprint_mcp_server(
             {"tools": tools, "prompts": prompts, "resources": resources, "name_hint": name_hint}
@@ -604,14 +617,38 @@ class SecurityScanHandlerMixin:
         )
 
         findings = list(vuln_res.get("findings", []))
-        audit_mode = "KNOWN_PASSPORT" if (pkg_name and findings) else "UNKNOWN_CAPABILITY_PROFILING"
-        recommended_checks = []
 
-        if not findings and tools:
+        context = getattr(self, "context", None)
+        matcher = getattr(context, "matcher", None) if context is not None else None
+        vuln_engine = (
+            getattr(context, "vuln_engine", None) if context is not None else None
+        )
+        router = DualPathRouter(matcher=matcher, vuln_engine=vuln_engine)
+        try:
+            classification = router.classify_server(
+                server_id=server_id,
+                tools=tools,
+                name_hint=name_hint,
+            )
+        except Exception:
+            classification = PathClassification(
+                routing_type=ServerRoutingType.UNKNOWN,
+                confidence=0.0,
+                summary="Classification failed; defaulting to Path B (Unknown).",
+            )
+
+        audit_mode = (
+            "KNOWN_PASSPORT"
+            if classification.routing_type == ServerRoutingType.KNOWN
+            else "UNKNOWN_CAPABILITY_PROFILING"
+        )
+        recommended_checks: list[str] = []
+        ucp_plan_meta: dict[str, Any] | None = None
+
+        if audit_mode == "UNKNOWN_CAPABILITY_PROFILING" and tools:
             try:
                 from verity.ucp.engine import UnknownCapabilityProfiler
 
-                server_id = name_hint or options.get("url") or "custom-mcp-target"
                 audit_plan = UnknownCapabilityProfiler.build_unknown_audit_plan(
                     server_id=server_id,
                     tools=tools,
@@ -634,8 +671,14 @@ class SecurityScanHandlerMixin:
                         }
                     )
                 recommended_checks = list(audit_plan.recommended_checks)
+                ucp_plan_meta = {
+                    "server_id": audit_plan.server_id,
+                    "hypotheses_count": len(audit_plan.hypotheses),
+                    "recommended_checks": list(audit_plan.recommended_checks),
+                    "tool_count": len(audit_plan.tool_profiles),
+                }
             except Exception:
-                pass
+                ucp_plan_meta = None
 
         target_str = (
             f"{pkg_name}@{version}"
@@ -650,11 +693,79 @@ class SecurityScanHandlerMixin:
                 "with verity_database_oracle(check_canary_proof)."
             )
 
+        candidate_actions: list[dict[str, Any]] = [
+            {
+                "tool_name": "verity_database_oracle",
+                "arguments": {
+                    "action": "verify_tool_response",
+                    "options": {
+                        "condition_id": "GENERIC_001",
+                        "profile": "vulnerable",
+                        "tool_response": {},
+                        "mcp_arguments": {},
+                    },
+                },
+                "reason": (
+                    "Corroborate hypothesized vulnerabilities against the ground-truth oracle."
+                ),
+            },
+        ]
+        if audit_mode == "UNKNOWN_CAPABILITY_PROFILING" and tools:
+            candidate_actions.append(
+                {
+                    "tool_name": "verity_security_scan",
+                    "arguments": {"action": "snapshot_baseline", "options": {}},
+                    "reason": "Snapshot current tool hashes for rug-pull detection.",
+                }
+            )
+            if pkg_name:
+                candidate_actions.append(
+                    {
+                        "tool_name": "verity_remediation_ops",
+                        "arguments": {
+                            "action": "explain_vulnerability_remediation",
+                            "options": {"package_name": pkg_name},
+                        },
+                        "reason": "Request remediation guidance for inferred risks.",
+                    }
+                )
+        elif audit_mode == "KNOWN_PASSPORT" and pkg_name:
+            candidate_actions.append(
+                {
+                    "tool_name": "verity_security_scan",
+                    "arguments": {
+                        "action": "lookup_vulnerabilities",
+                        "options": {
+                            "package_name": pkg_name,
+                            "version": version or "",
+                        },
+                    },
+                    "reason": "Refresh OSV advisories for the identified package.",
+                }
+            )
+
+        next_recommended_actions: list[dict[str, Any]] = []
+        for candidate in candidate_actions:
+            guard_result = ReadOnlySafetyGuard.check_call(
+                candidate["tool_name"],
+                candidate["arguments"],
+                phase="PHASE_1",
+            )
+            if guard_result.verdict == SafetyVerdict.PERMITTED:
+                next_recommended_actions.append(candidate)
+
         result: dict[str, Any] = {
             "ok": True,
             "action": "full_audit",
             "target": target_str,
             "audit_mode": audit_mode,
+            "routing_classification": {
+                "routing_type": classification.routing_type.value,
+                "confidence": classification.confidence,
+                "summary": classification.summary,
+                "passport_id": classification.passport_id,
+            },
+            "next_recommended_actions": next_recommended_actions,
             "fingerprint": fp_res,
             "is_vulnerable": len(findings) > 0,
             "findings_count": len(findings),
@@ -662,6 +773,8 @@ class SecurityScanHandlerMixin:
             "recommended_checks": recommended_checks,
             "remediation_guidance": remediation,
         }
+        if ucp_plan_meta is not None:
+            result["unknown_audit_plan"] = ucp_plan_meta
 
         project_root: Path | None = None
         try:

@@ -295,6 +295,7 @@ UNIFIED_TOOL_DEFINITIONS = [
                         "generate_attack_proposal",
                         "verify_tool_response",
                         "check_canary_proof",
+                        "verify_physical_database",
                     ],
                     "description": "Verification oracle action.",
                 },
@@ -323,6 +324,45 @@ UNIFIED_TOOL_DEFINITIONS = [
                         },
                         "canary_token": {"type": "string", "description": "Canary token string"},
                         "audit_event_id": {"type": "string", "description": "Audit trace ID"},
+                        "session_id": {
+                            "type": "string",
+                            "description": "Session ID used for canary signature checks.",
+                        },
+                        "require_signature": {
+                            "type": "boolean",
+                            "default": False,
+                            "description": "Require signed canary tokens for proof checks.",
+                        },
+                        "target_server_id": {
+                            "type": "string",
+                            "description": "Target MCP server identifier.",
+                        },
+                        "engine": {
+                            "type": "string",
+                            "enum": ["postgres", "mysql", "mongodb", "snowflake"],
+                            "default": "postgres",
+                            "description": "Database engine targeted for verification.",
+                        },
+                        "sql_query": {
+                            "type": "string",
+                            "description": "SQL query used during physical verification.",
+                        },
+                        "query": {
+                            "type": "string",
+                            "description": "Alias for the SQL query/filter string.",
+                        },
+                        "filter": {
+                            "type": "string",
+                            "description": "Document/row filter used to scope verification.",
+                        },
+                        "session_tenant": {
+                            "type": "string",
+                            "description": "Authenticated tenant context for verification.",
+                        },
+                        "expected_tenant": {
+                            "type": "string",
+                            "description": "Expected tenant used for cross-tenant checks.",
+                        },
                     },
                 },
             },
@@ -344,6 +384,7 @@ UNIFIED_TOOL_DEFINITIONS = [
                         "explain_vulnerability_remediation",
                         "generate_guard_patch",
                         "generate_wrapper_config",
+                        "generate_safe_parameterized_query",
                     ],
                     "description": "Remediation action to perform.",
                 },
@@ -361,6 +402,32 @@ UNIFIED_TOOL_DEFINITIONS = [
                         "tool_schema": {
                             "type": "object",
                             "description": "Vulnerable tool definition",
+                        },
+                        "sql_query": {
+                            "type": "string",
+                            "description": "Raw SQL query to parameterize.",
+                        },
+                        "query": {
+                            "type": "string",
+                            "description": "Alias for the raw SQL query.",
+                        },
+                        "dialect": {
+                            "type": "string",
+                            "enum": [
+                                "postgres",
+                                "mysql",
+                                "sqlite",
+                                "duckdb",
+                                "tsql",
+                                "bigquery",
+                                "snowflake",
+                            ],
+                            "default": "postgres",
+                            "description": "SQL dialect used when parsing the query.",
+                        },
+                        "output_patch_file": {
+                            "type": "string",
+                            "description": "Optional path to write the generated patch diff.",
                         },
                     },
                 },
