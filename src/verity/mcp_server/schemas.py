@@ -385,6 +385,8 @@ UNIFIED_TOOL_DEFINITIONS = [
                         "generate_guard_patch",
                         "generate_wrapper_config",
                         "generate_safe_parameterized_query",
+                        "synthesize_verified_patch",
+                        "explain_finding_context",
                     ],
                     "description": "Remediation action to perform.",
                 },
@@ -428,6 +430,18 @@ UNIFIED_TOOL_DEFINITIONS = [
                         "output_patch_file": {
                             "type": "string",
                             "description": "Optional path to write the generated patch diff.",
+                        },
+                        "finding": {
+                            "type": "object",
+                            "description": (
+                                "Finding context used for Pro autofix/explain synthesis."
+                            ),
+                        },
+                        "snippet": {
+                            "type": "string",
+                            "description": (
+                                "Relevant code snippet supplied for Pro explain synthesis."
+                            ),
                         },
                     },
                 },

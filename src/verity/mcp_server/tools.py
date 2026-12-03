@@ -51,6 +51,8 @@ class VerityToolDispatcher(
         self._plan_provider: Any = None
         self._canary_manifest: dict[str, str] | None = None
         self._remediation_pro_enabled: bool = False
+        self._autofix_provider: Any = None
+        self._explain_provider: Any = None
         self.loaded_plugins: list[str] = []
         if load_plugins:
             from verity.mcp_server.plugin_loader import (
@@ -75,6 +77,14 @@ class VerityToolDispatcher(
 
     def set_remediation_pro_enabled(self, enabled: bool = True) -> None:
         self._remediation_pro_enabled = enabled
+
+    def set_autofix_provider(self, provider: Any) -> None:
+        """Register a Pro autofix (verified patch synthesis) provider."""
+        self._autofix_provider = provider
+
+    def set_explain_provider(self, provider: Any) -> None:
+        """Register a Pro finding-context explanation provider."""
+        self._explain_provider = provider
 
     @property
     def oracle(self) -> DatabaseOracleProtocol:

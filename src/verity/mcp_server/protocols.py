@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Protocol, runtime_checkable
 
 __all__ = [
+    "AutofixProviderProtocol",
     "BasicConditionVerificationResult",
     "BasicResponseOracle",
     "DatabaseOracleProtocol",
+    "ExplainProviderProtocol",
     "pro_feature_required_response",
 ]
 
@@ -87,6 +89,40 @@ class BasicResponseOracle:
             evidence=str(tool_response)[:200],
             observed_in_database=False,
         )
+
+
+@runtime_checkable
+class AutofixProviderProtocol(Protocol):
+    """Protocol for enterprise (``verity-pro``) autofix patch synthesis.
+
+    Providers may expose a named ``synthesize_verified_patch`` method or be
+    callable directly; the free dispatcher delegates to whichever exists.
+    """
+
+    def synthesize_verified_patch(self, options: dict[str, Any]) -> dict[str, Any]:
+        """Synthesize a verified remediation patch from ``options``."""
+        ...
+
+    def __call__(self, options: dict[str, Any]) -> dict[str, Any]:
+        """Callable fallback delegating to ``synthesize_verified_patch``."""
+        ...
+
+
+@runtime_checkable
+class ExplainProviderProtocol(Protocol):
+    """Protocol for enterprise (``verity-pro``) finding-context explanation.
+
+    Providers may expose a named ``explain_finding_context`` method or be
+    callable directly; the free dispatcher delegates to whichever exists.
+    """
+
+    def explain_finding_context(self, options: dict[str, Any]) -> dict[str, Any]:
+        """Explain the context of a finding from ``options``."""
+        ...
+
+    def __call__(self, options: dict[str, Any]) -> dict[str, Any]:
+        """Callable fallback delegating to ``explain_finding_context``."""
+        ...
 
 
 def pro_feature_required_response(

@@ -1142,6 +1142,19 @@ def _collect_semantic_assist_findings(
 
 
 def _cmd_scan(args: argparse.Namespace) -> int:
+    if getattr(args, "explain", False) and not _pro_plugin_available():
+        _print_pro_message(
+            "explain_finding_context",
+            "Finding context explanation requires the verity-pro plugin.",
+        )
+        return 2
+
+    positional_targets = getattr(args, "targets", None)
+    if positional_targets:
+        merged_paths = _as_str_list(getattr(args, "path", None))
+        merged_paths = list(dict.fromkeys([*positional_targets, *merged_paths]))
+        args.path = merged_paths or None
+
     if args.format == "sarif" and not _pro_plugin_available():
         _print_pro_message("export_sarif", SARIF_MISSING_MESSAGE)
         return 2
@@ -2045,6 +2058,13 @@ def _cmd_init(args: argparse.Namespace) -> int:
 
 
 def _cmd_fix(args: argparse.Namespace) -> int:
+    if getattr(args, "autofix", False) and not _pro_plugin_available():
+        _print_pro_message(
+            "synthesize_verified_patch",
+            "Verified autofix synthesis requires the verity-pro plugin.",
+        )
+        return 2
+
     from verity.remediation import (
         FREE_STRATEGIES,
         PRO_STRATEGIES,
@@ -2340,6 +2360,21 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Return exit code 1 when advisory LLM findings are present.",
     )
+    scan.add_argument(
+        "--explain",
+        action="store_true",
+        help="Explain finding context (requires the verity-pro plugin).",
+    )
+    scan.add_argument(
+        "targets",
+        nargs="*",
+        default=None,
+        metavar="TARGET",
+        help=(
+            "Positional source files, directories, or config files to scan "
+            "(merged with --path)."
+        ),
+    )
     scan.set_defaults(func=_cmd_scan)
 
     test = subparsers.add_parser("test", help="Run defensive probes and checks.")
@@ -2553,6 +2588,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--output",
         default=None,
         help="Write the remediation report to this path.",
+    )
+    fix.add_argument(
+        "--autofix",
+        action="store_true",
+        help="Synthesize verified autofix patches (requires the verity-pro plugin).",
     )
     fix.set_defaults(func=_cmd_fix)
 

@@ -156,6 +156,28 @@ class RemediationHandlerMixin:
                 ),
             }
 
+        if action == "synthesize_verified_patch":
+            provider = getattr(self, "_autofix_provider", None)
+            if provider is None:
+                return pro_feature_required_response(action)
+            handler = getattr(provider, "synthesize_verified_patch", None)
+            if callable(handler):
+                return handler(options)
+            if callable(provider):
+                return provider(options)
+            return pro_feature_required_response(action)
+
+        if action == "explain_finding_context":
+            provider = getattr(self, "_explain_provider", None)
+            if provider is None:
+                return pro_feature_required_response(action)
+            handler = getattr(provider, "explain_finding_context", None)
+            if callable(handler):
+                return handler(options)
+            if callable(provider):
+                return provider(options)
+            return pro_feature_required_response(action)
+
         return {
             "ok": False,
             "error": f"Unsupported action '{action}' for verity_remediation_ops",
