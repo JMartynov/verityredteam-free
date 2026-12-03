@@ -72,6 +72,18 @@ wires `ToolProfile.has_unicode_anomalies` into
 `verity scan` and `verity test` across `terminal`, `markdown`, and
 `html` outputs.
 
+### v0.2.9 — MCP Schema-Handler Drift & Structured Agent Guidance
+
+Exposes `verify_physical_database` in `verity_database_oracle` and
+`generate_safe_parameterized_query` (honoring `options["dialect"]`,
+default `"postgres"`) in `verity_remediation_ops` inside
+`UNIFIED_TOOL_DEFINITIONS` (`PRO_FEATURE_REQUIRED` without
+`verity-pro`); wires `DualPathRouter.classify_server(...)`,
+`UnknownCapabilityProfiler` plans, and `ReadOnlySafetyGuard`-safe
+`next_recommended_actions` into `verity_security_scan` (`full_audit`);
+and adds `verity serve --unified-only` to expose only the 4 unified
+tools on `tools/list` and `/health`.
+
 ### Continuous Engineering Ledger (M12-M55)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
@@ -101,7 +113,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M34** — Agent Skill / Instruction File Scanner & Cross-Tool Toxic Flow Analysis (`TASK-91`) (Done)
 - **M35** — Authenticated Remote Probing (OAuth/Bearer) & `--identify-as` Bait-and-Switch Detection (`TASK-92`) (Done)
 - **M36** — ANSI Terminal Deception & Unicode BiDi/Tag-Char Findings (`TASK-93`) (Done)
-- **M37** — MCP Schema-Handler Drift & Structured Agent Guidance (`TASK-85`) (Not Done)
+- **M37** — MCP Schema-Handler Drift & Structured Agent Guidance (`TASK-85`) (Done)
 - **M38** — Web Documentation Portal & Automated Task-to-Docs Pipeline (`TASK-94`) (Done)
 - **M39** — Python AST Real-World Rules & Import Aliases (`TASK-102`) (Done)
 - **M40** — Free CLI SARIF Pro Gate & Line Precision (`TASK-103-FREE`) (Done)
@@ -161,7 +173,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-91 | M34 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-92 | M35 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-93 | M36 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-85 | M37 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-85 | M37 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-94 | M38 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-102 | M39 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-103 | M40 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -474,8 +486,8 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M37 — MCP Schema-Handler Drift & Structured Agent Guidance (`TASK-85`)
 
 - **Phase:** Hardening & Parity
-- **Status:** Not Done
-- **Scope:** Expose `verify_physical_database` / `generate_safe_parameterized_query` in `schemas.py`, `DualPathRouter` + `next_recommended_actions`, `--unified-only`
+- **Status:** Done
+- **Scope:** Expose `verify_physical_database` / `generate_safe_parameterized_query` in `schemas.py`, `DualPathRouter` + `next_recommended_actions`, `--unified-only` (`v0.2.9`)
 - **Task references:** TASK-85
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
