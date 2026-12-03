@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from verity.scanner.instruction_scanner import InstructionFileScanner
-
 from verity.scanner.models import ScannerSeverity
 
 

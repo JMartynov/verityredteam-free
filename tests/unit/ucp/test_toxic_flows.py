@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from verity.ucp.toxic_flows import ToxicFlowAnalyzer
-
 from verity.ucp.engine import UnknownCapabilityProfiler
+from verity.ucp.toxic_flows import ToxicFlowAnalyzer
 
 FETCH_WEB_TOOL = {
     "name": "fetch_web_page",
