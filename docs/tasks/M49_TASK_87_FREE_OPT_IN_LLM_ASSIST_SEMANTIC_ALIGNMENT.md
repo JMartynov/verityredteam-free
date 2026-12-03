@@ -2,7 +2,7 @@
 task_id: M49
 alias: TASK-87-FREE
 title: "Opt-In --llm-assist Semantic Alignment Analyzer on UCP Path B"
-status: Partially Done
+status: Done
 priority: Medium (P1)
 size: M
 estimate_days: 3
@@ -14,9 +14,8 @@ target_repos: [verityredteam-free]
 
 # M49 (`TASK-87-FREE`): Opt-In `--llm-assist` Semantic Alignment Analyzer on UCP Path B
 
-## Status Note (`Partially Done`)
-- **Already Done (in `M39` / `TASK-102`)**: `src/verity/scanner/python_ast.py` already implements `visit_AsyncFunctionDef` (`@mcp.tool` async handlers) and real `CWE-22` / `CWE-89` / `CWE-862` AST def-use heuristics.
-- **Remaining in M49**: Wire `DualPathRouter.route_server(...)` into `ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)`, fix `TEMPLATE_INDICATORS` in `src/verity/scanner/static_rules.py`, add pure-stdlib `src/verity/scanner/semantic_assist.py`, and expose `--llm-assist` CLI flags.
+## Status Note (`Done`, `v0.2.11`)
+- **Shipped in M49 (`v0.2.11`)**: `DualPathRouter.route_server(...)` is wired into `ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)` for non-empty `live_cap.tools`; `TEMPLATE_INDICATORS` is corrected in `src/verity/scanner/static_rules.py`; pure-stdlib `src/verity/scanner/semantic_assist.py` provides `SemanticAssistClient` with input pre-sanitization and an exact `evidence_span` guard emitting `VERITY-SEMANTIC-ASSIST-ADVISORY`; `verity scan` exposes `--llm-assist`, `--llm-provider`, `--llm-model`, and `--fail-on-advisory`; and the paired unit tests pass.
 
 ## Purpose & Architectural Decisions
 - **100% Deterministic Default**: Without `--llm-assist`, `verity scan` performs zero HTTP/LLM calls and keeps 100% deterministic offline output and exit codes.

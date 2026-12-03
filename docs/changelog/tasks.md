@@ -97,6 +97,18 @@ with secret scrubbing, `--write` to mutate, Free `pin-versions`,
 plus a `PRO_FEATURE_REQUIRED` exit `2` gate for `--strategy ast-sql` /
 `ast-guard` / `remediate-pr` or `--path` without `verity-pro`).
 
+### v0.2.11 — Opt-In `--llm-assist` Semantic Alignment & UCP Path B Routing
+
+Adds the opt-in `--llm-assist` analyzer (`--llm-provider`,
+`--llm-model`, `--fail-on-advisory`): a pure-stdlib
+`SemanticAssistClient` pre-sanitizes `ToolSemanticCheckInput` fields and
+discards drafts whose `evidence_span` is not an exact substring, emitting
+advisory `VERITY-SEMANTIC-ASSIST-ADVISORY` findings that never fail a scan
+unless `--fail-on-advisory` is set. Also wires
+`DualPathRouter.route_server(...)` into
+`ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)` for
+non-empty `live_cap.tools` and fixes `TEMPLATE_INDICATORS` accuracy.
+
 ### Continuous Engineering Ledger (M12-M55)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
@@ -138,7 +150,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M46** — Unified `verity scan` CLI (`mcp-fingerprints` + `mcp-vulnerabilities`, SBOM & Drift) (`TASK-82-FREE`) (Done)
 - **M47** — Zero-Signup Local Web Control Center & Report Explorer (`verity view`) (`TASK-83-FREE`) (Done)
 - **M48** — Interactive Onboarding Wizard (`verity init`) & Safe Config Fix (`verity fix`) (`TASK-84-FREE`) (Done)
-- **M49** — Opt-In `--llm-assist` Semantic Alignment Analyzer on UCP Path B (`TASK-87-FREE`) (Partially Done)
+- **M49** — Opt-In `--llm-assist` Semantic Alignment Analyzer on UCP Path B (`TASK-87-FREE`) (Done)
 - **M50** — Free `PRO_FEATURE_REQUIRED` Plugin Hooks for `--autofix` and `--explain` (`TASK-88-89-FREE`) (Not Done)
 - **M51** — Bundled Snapshot Sync (`passports`/`vulns`), Sigstore Verification & Config Scanner Dedup (`TASK-94-FREE`) (Not Done)
 - **M52** — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) & Optional YARA Engine (`TASK-95-FREE`) (Not Done)
@@ -198,7 +210,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-82 | M46 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-83 | M47 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-84 | M48 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-87 | M49 | Partially Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-87 | M49 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-88 | M50 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-94 | M51 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-95 | M52 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -595,8 +607,8 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M49 — Opt-In `--llm-assist` Semantic Alignment Analyzer on UCP Path B (`TASK-87-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Partially Done
-- **Scope:** Wire `DualPathRouter` in `auditor.py`, fix `TEMPLATE_INDICATORS`, pure-stdlib `semantic_assist.py` with exact `evidence_span` guard, `--llm-assist`
+- **Status:** Done
+- **Scope:** Wire `DualPathRouter` in `auditor.py`, fix `TEMPLATE_INDICATORS`, pure-stdlib `semantic_assist.py` with exact `evidence_span` guard, `--llm-assist` (`v0.2.11`)
 - **Task references:** TASK-87
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 

@@ -223,6 +223,14 @@ Pass `--toxic-flows` with `--schema-file` or run `verity scan --live-probe` to e
 - **Live UCP Unicode anomaly audit**: `MetadataNormalizer` catches `U+E0000–U+E007F` and `\x1b`, and `ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)` emits `VERITY-UCP-UNICODE-ANOMALY`.
 - **Safe report escaping (`--visualize-ansi-codes`)**: Escapes `\x1b`, `\r`, BiDi controls, and Unicode Tags into `[ESC]`, `[CR]`, `[U+202E]`, and `[TAG:U+...]` tokens in `terminal`, `markdown`, and `html` reports.
 
+### Opt-In LLM Semantic Alignment (`--llm-assist`) & UCP Path B Routing
+
+- **Strictly opt-in (`--llm-assist`)**: without it, `verity scan` performs zero HTTP/LLM calls and stays fully deterministic and offline.
+- **Provider selection**: `--llm-provider` accepts `ollama` (default), `deepseek`, `openai`, `anthropic`, or `gemini`; `--llm-model` overrides the provider default.
+- **Advisory gating (`--fail-on-advisory`)**: exits `1` when any `ADVISORY_LLM_ASSIST` finding is present.
+- **Exact evidence guard**: the pure-stdlib `SemanticAssistClient` emits `VERITY-SEMANTIC-ASSIST-ADVISORY` (`provenance: ADVISORY_LLM_ASSIST`, severity `INFO`) only after exact `evidence_span` substring verification.
+- **UCP Path B routing**: `ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)` routes non-empty `live_cap.tools` through `DualPathRouter.route_server(...)` for Path B classification.
+
 ### SqlSecurityGuard dialects (7)
 
 | Dialect | Flag value | Coverage |
@@ -404,7 +412,7 @@ The CLI and MCP server share one discovery and analysis core, so IDE-driven scan
 
 ~~~bash
 $ uv run python -c "import verity; print(verity.__version__)"
-0.2.10
+0.2.11
 
 $ verity test --target sqlite-basic --demo --format json
 ~~~
@@ -413,7 +421,7 @@ $ verity test --target sqlite-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.10",
+  "version": "0.2.11",
   "target": {
     "name": "sqlite-basic",
     "cwe": "CWE-89",
@@ -450,7 +458,7 @@ $ verity test --target postgres-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.10",
+  "version": "0.2.11",
   "target": {
     "name": "postgres-basic",
     "cwe": "CWE-639",
@@ -488,7 +496,7 @@ $ verity test --target code-exec-basic --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.10",
+  "version": "0.2.11",
   "scan": {
     "target": "code-exec-basic",
     "cwe": "CWE-94",
@@ -539,4 +547,4 @@ The non-zero exit code fails a CI gate configured with `--fail-on-findings`, whi
 - [Install Verity](getting-started/installation.md) for your environment (or run `brew tap JMartynov/tap && brew install verity` on macOS/Linux for an isolated, zero-Python-setup install).
 - Run `verity test --demo` and `verity scan --path . --format terminal` on an existing MCP configuration.
 - Add `verity serve` to your IDE and ask the assistant to scan the current workspace.
-- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.10`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).
+- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.11`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).

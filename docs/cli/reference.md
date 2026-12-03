@@ -21,14 +21,14 @@ verity
 - `terminal` is the default for both `scan` and `test`.
 - Color is enabled only when stderr is a TTY and `NO_COLOR` is unset.
 - Reports go to stdout (or `--output`); diagnostics and progress go to stderr.
-- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.10` and exits `0`).
+- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.11` and exits `0`).
 - Repeated scans and tests are deterministic: the same input produces the same fingerprints.
 
 ### Global options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-V`, `--version` | flag | — | Print `verity 0.2.10` and exit 0 |
+| `-V`, `--version` | flag | — | Print `verity 0.2.11` and exit 0 |
 | `--help` | flag | — | Print help for the command and exit 0 |
 
 ### Exit codes
@@ -80,6 +80,7 @@ verity scan [--config-file PATH [PATH ...]] [--schema-file PATH] [--path PATH [P
             [--show-suppressed] [--strict-policy] [--no-inline-ignores]
             [--no-default-ignores] [--offline] [--live-probe]
             [--skills] [--toxic-flows] [--visualize-ansi-codes]
+            [--llm-assist] [--llm-provider {ollama,deepseek,openai,anthropic,gemini}] [--llm-model MODEL] [--fail-on-advisory]
 ~~~
 
 Statically audits discovered MCP/LLM configuration files (across 17 clients with JSONC `//` and `/* */` comment stripping) and Python source trees. Target code is parsed, never executed.
@@ -122,6 +123,10 @@ Statically audits discovered MCP/LLM configuration files (across 17 clients with
 | `--skills` | flag | off | Scan agent skill / instruction files (`SKILL.md`, `.cursorrules`, `.cursor/rules/*.mdc`, `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`) via `InstructionFileScanner` |
 | `--toxic-flows` | flag | off | Analyze tool profiles (`--schema-file` or `--live-probe`) for `VERITY-TOXIC-FLOW-LETHAL-TRIFECTA` and `VERITY-TOXIC-FLOW-POISONED-EXFIL` |
 | `--visualize-ansi-codes` | flag | off | Escape raw `\x1b`, `\r`, BiDi controls, and Unicode Tag characters into visible `[ESC]`, `[CR]`, `[U+202E]`, and `[TAG:U+...]` tokens in `terminal`, `markdown`, and `html` reports |
+| `--llm-assist` | flag | off | Enable the opt-in LLM semantic alignment analyzer. Without it, `verity scan` makes zero HTTP/LLM calls and stays 100% deterministic offline |
+| `--llm-provider` | enum | `ollama` | `ollama`, `deepseek`, `openai`, `anthropic`, or `gemini` for `--llm-assist` |
+| `--llm-model` | string | provider default | Override the provider's default model identifier for `--llm-assist` |
+| `--fail-on-advisory` | flag | off | Exit `1` when any `ADVISORY_LLM_ASSIST` finding is present |
 
 ### Constraints
 
@@ -176,7 +181,19 @@ verity scan --offline --compare-inventory-baseline .verity-inventory.json --fail
 
 # Escape ANSI / Unicode deception sequences in terminal, Markdown, or HTML reports
 verity scan --path . --visualize-ansi-codes
+
+# Opt-in LLM semantic alignment (advisory findings gate CI)
+verity scan --path . --llm-assist --llm-provider ollama --fail-on-advisory
 ~~~
+
+### Opt-in semantic alignment (`--llm-assist` & `DualPathRouter` UCP Path B)
+
+- `--llm-assist` is off by default: without it, `verity scan` performs zero HTTP/LLM calls and remains fully deterministic and offline.
+- `SemanticAssistClient` is pure stdlib (`urllib.request`, no extra AI SDKs) and pre-sanitizes inputs (zero-width stripping, secret redaction, prompt-injection phrase removal).
+- Findings are emitted as `VERITY-SEMANTIC-ASSIST-ADVISORY` (`provenance: ADVISORY_LLM_ASSIST`, severity `INFO`) only after exact `evidence_span` substring verification.
+- `--llm-provider` accepts `ollama` (default), `deepseek`, `openai`, `anthropic`, or `gemini`; `--llm-model` overrides the provider default.
+- `--fail-on-advisory` returns exit `1` when any `ADVISORY_LLM_ASSIST` finding is present.
+- `ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)` routes non-empty `live_cap.tools` through `DualPathRouter.route_server(...)` for UCP Path B classification.
 
 ### Brownfield baselines (`.verity-baseline.json`)
 
@@ -196,7 +213,7 @@ verity scan --path . --visualize-ansi-codes
 ### Terminal output
 
 ~~~text
-verity 0.2.10 — scan
+verity 0.2.11 — scan
 root: /Users/ivan/app
 mode: offline (no live probes)
 
@@ -247,7 +264,7 @@ Finding object fields:
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.10" },
+  "tool": { "name": "verity", "version": "0.2.11" },
   "scan": {
     "path": "/Users/ivan/app",
     "offline": true,
@@ -288,7 +305,7 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
 {
   "version": "2.1.0",
   "runs": [{
-    "tool": { "driver": { "name": "verity", "version": "0.2.10" } },
+    "tool": { "driver": { "name": "verity", "version": "0.2.11" } },
     "results": [{
       "ruleId": "VERITY-STATIC-SHELL-DROPPER",
       "level": "error",
@@ -404,7 +421,7 @@ verity test --command 'python3 server.py' --baseline .verity-test-baseline.json
 ### Terminal output
 
 ~~~text
-verity 0.2.10 — test
+verity 0.2.11 — test
 mode: demo (4 cases)
 
 CWE-89   SQL injection            vulnerable  payload: ' OR 1=1 --        result: bypass
@@ -434,7 +451,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.10" },
+  "tool": { "name": "verity", "version": "0.2.11" },
   "suite": "demo",
   "cases": [
     {
@@ -749,7 +766,7 @@ Use the official `.pre-commit-hooks.yaml` repository in `.pre-commit-config.yaml
 ~~~yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.10
+    rev: v0.2.11
     hooks:
       - id: verity-scan
       # Optional:

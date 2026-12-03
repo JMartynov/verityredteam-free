@@ -696,6 +696,21 @@ verity fix --config-file .mcp.json --strategy pin-versions --strategy externaliz
 verity init --all-clients --workspace --non-interactive -y --register-mcp --auto-approve
 ```
 
+### Opt-In LLM Semantic Alignment (`--llm-assist`)
+
+`--llm-assist` is strictly opt-in: without it, `verity scan` makes zero HTTP/LLM calls and stays 100% deterministic offline.
+
+- `--llm-provider` — `ollama` (default), `deepseek`, `openai`, `anthropic`, or `gemini`.
+- `--llm-model` — override the provider's default model identifier.
+- `--fail-on-advisory` — exit `1` when any `ADVISORY_LLM_ASSIST` finding is present.
+
+The pure-stdlib `SemanticAssistClient` uses only `urllib.request` (zero extra AI SDK dependencies) and pre-sanitizes every input: zero-width stripping, secret redaction, and prompt-injection phrase removal. It emits `VERITY-SEMANTIC-ASSIST-ADVISORY` (`provenance: ADVISORY_LLM_ASSIST`, severity `INFO`) only after exact `evidence_span` substring verification. During `ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)`, non-empty `live_cap.tools` are routed via `DualPathRouter.route_server(...)` for UCP Path B classification.
+
+```bash
+verity scan --path ./src/my_mcp_server --llm-assist --llm-provider ollama
+verity scan --path ./src/my_mcp_server --llm-assist --llm-provider deepseek --llm-model deepseek-chat --fail-on-advisory
+```
+
 ## Tier 1 — Must-Have Product Core
 
 The twelve capabilities a team installs Verity for. Everything is available in the Apache-2.0 Free edition unless the row carries the `[Pro]` badge.
@@ -803,7 +818,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.10
+    rev: v0.2.11
     hooks:
       - id: verity-scan
 ```
