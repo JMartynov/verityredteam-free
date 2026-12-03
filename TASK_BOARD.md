@@ -4,7 +4,7 @@
 > **GitHub Project Board**: [Project #5: Verity RedTeam Free Task Board](https://github.com/users/JMartynov/projects/5)  
 > **Target Repository (Free Core)**: [`/Users/ivan/Project/3t.tools.intellij/verityredteam-free`](file:///Users/ivan/Project/3t.tools.intellij/verityredteam-free) (`JMartynov/verityredteam-free`)  
 > **Source Repository (Enterprise Pro)**: [`/Users/ivan/Project/3t.tools.intellij/verityredteam`](file:///Users/ivan/Project/3t.tools.intellij/verityredteam)  
-> **Status**: Shipped — Wave 1 (`M1`–`M6`), Wave 2 (`M7`–`M11`), Runtime Hardening (`M12`–`M29`), Distribution (`M30`), CI & Brownfield Baselines (`M31`), GitHub Action & Pre-Commit (`M32`), TypeScript/JS MCP SAST (`M33`), Agent Skill Scanner & Toxic Flows (`M34`), Authenticated Remote Probing & Bait-and-Switch (`M35`), ANSI Terminal & Unicode Deception (`M36`), MCP Schema-Handler Drift & Structured Agent Guidance (`M37`), Docs Portal (`M38`), Realism (`M39`–`M45`), Unified Scan CLI (`M46`), Local Web Viewer (`M47`), Interactive Onboarding & Safe Config Fix (`M48`), Opt-In LLM Semantic Alignment (`M49`), CI/Release Automation (`M54`–`M55`) [51 / 55 Done]; Active / Queued — Next Wave (`M50`–`M53`) [4 Not Done]  
+> **Status**: Shipped — Wave 1 (`M1`–`M6`), Wave 2 (`M7`–`M11`), Runtime Hardening (`M12`–`M29`), Distribution (`M30`), CI & Brownfield Baselines (`M31`), GitHub Action & Pre-Commit (`M32`), TypeScript/JS MCP SAST (`M33`), Agent Skill Scanner & Toxic Flows (`M34`), Authenticated Remote Probing & Bait-and-Switch (`M35`), ANSI Terminal & Unicode Deception (`M36`), MCP Schema-Handler Drift & Structured Agent Guidance (`M37`), Docs Portal (`M38`), Realism (`M39`–`M45`), Unified Scan CLI (`M46`), Local Web Viewer (`M47`), Interactive Onboarding & Safe Config Fix (`M48`), Opt-In LLM Semantic Alignment (`M49`), CI/Release Automation (`M54`–`M55`) [51 / 66 Done]; Active / Queued — Next Wave (`M50`–`M53`) & Gemini Review Hardening Wave (`M56`–`M66`) [15 Not Done]  
 > **Target Baseline**: `v0.1.0` (`M1`–`M6`) / `v0.2.0` (`M7`–`M11`) / `v0.2.1` (`M12`–`M29`, `M38`–`M45`) / `v0.2.2` (`M30`, `M31`, `M46`) / `v0.2.3` (`M32`, `M54`, `M55` — `verity-redteam-core==0.2.3` & `JMartynov/verity-scan-action@v1`) / `v0.2.4` (`M47` — `verity-redteam-core==0.2.4`) / `v0.2.5` (`M33` — `verity-redteam-core==0.2.5`) / `v0.2.6` (`M34` — `verity-redteam-core==0.2.6`) / `v0.2.7` (`M35` — `verity-redteam-core==0.2.7`) / `v0.2.8` (`M36` — `verity-redteam-core==0.2.8`) / `v0.2.9` (`M37` — `verity-redteam-core==0.2.9`) / `v0.2.10` (`M48` — `verity-redteam-core==0.2.10`) / `v0.2.11` (`M49` — `verity-redteam-core==0.2.11`)  
 > **Verification Suite**: `uv run pytest tests/` (`933+ passed, 1 skipped`), `uv run ruff check src tests scripts`, `uv run mkdocs build --strict`  
 > **Architecture Plan**: [`open_core_migration_plan.md`](file:///Users/ivan/Project/3t.tools.intellij/verityredteam/docs/plans/open_core_migration_plan.md)  
@@ -99,28 +99,38 @@ flowchart TD
 
 ## Executive Priority & Decision Grouping Dashboard
 
-- **Completion Snapshot (`51 / 55` `Done`)**: `M1`–`M37`, `M38`, `M39`–`M45`, `M46`, `M47`, `M48`, `M49`, `M54`–`M55` (`Done`); `M50`–`M53` (`Not Done`).
+- **Completion Snapshot (`51 / 66` `Done`)**: `M1`–`M37`, `M38`, `M39`–`M45`, `M46`, `M47`, `M48`, `M49`, `M54`–`M55` (`Done`); `M50`–`M53`, `M56`–`M66` (`Not Done`).
 
 ### High Priority (`P0`) Focus Queue (`Not Done`)
 
-- None — all P0 tasks shipped
+- `M56` (`Not Done` — Free OASIS SARIF v2.1.0 export in `verity-redteam-core`)
+- `M57` (`Not Done` — Default ANSI/Unicode sanitization & nonce-framed untrusted evidence)
+- `M58` (`Not Done` — LLM-safe JSON envelope, `ERR_*` codes & compliance control matrix)
+- `M59` (`Not Done` — Collapse default `verity serve` surface to 3 core tools & omit unlicensed Pro actions)
+- `M60` (`Not Done` — JSONC-safe `verity mcp install`, `AtomicBackupManager` & durable command resolution)
+- `M61` (`Not Done` — Zero-init `verity scan .` project scope & dev loopback noise tuning)
 
 ### Medium Priority (`P1`) Focus Queue (`Not Done`)
 
 - `M50` (`Not Done` — `PRO_FEATURE_REQUIRED` hooks for `--autofix`/`--explain`)
 - `M51` (`Not Done` — Snapshot `.json.gz` sync, Sigstore & config scanner dedup)
 - `M52` (`Not Done` — LangChain/CrewAI/AutoGen SAST & YARA)
+- `M62` (`Not Done` — Injection-safe `SKILL.md` & non-TTY safe `verity init`)
+- `M63` (`Not Done` — `verity doctor [--format json] [--smoke]` health & spawnability diagnostics)
+- `M64` (`Not Done` — Hardened `--live` MCP sandboxing & `.verity/mcp-lock.json` supply-chain pinning)
+- `M65` (`Not Done` — Production `httpx` client & multi-span grounding for `verity scan --llm-assist`)
 
 ### Low Priority (`P2`) Queue (`Not Done`)
 
 - `M53` — Pre-Boot Maintainer & Package Reputation Scoring
+- `M66` — Local CLI Discovery (`verity discover`) & Unified `ExecutionBackend` + ACP
 
 ### Grouped by Decisions / Target Files / Purposes
 
-1. *Group A — Zero-Friction Distribution & CI/CD Adoption* (`M30` [Done], `M31` [Done], `M32` [Done], `M48` [Done])
+1. *Group A — Zero-Friction Distribution & CI/CD Adoption* (`M30` [Done], `M31` [Done], `M32` [Done], `M48` [Done], `M60`, `M61`, `M62`, `M63`)
 2. *Group B — Multi-Language & Multi-Framework SAST Expansion* (`M33` [Done], `M34` [Done], `M52`, `M39` [Done])
-3. *Group C — Transport, Deception & Supply-Chain Hardening* (`M35` [Done], `M36` [Done], `M46` [Done], `M51`, `M53`, `M44` [Done])
-4. *Group D — Agent Guidance, Local Viewer & Opt-In Advisory Hooks* (`M37` [Done], `M47` [Done], `M49` [Done], `M50`, `M40` [Done], `M43` [Done])
+3. *Group C — Transport, Deception & Supply-Chain Hardening* (`M35` [Done], `M36` [Done], `M46` [Done], `M51`, `M53`, `M44` [Done], `M57`, `M64`)
+4. *Group D — Agent Guidance, Local Viewer & Opt-In Advisory Hooks* (`M37` [Done], `M47` [Done], `M49` [Done], `M50`, `M40` [Done], `M43` [Done], `M56`, `M58`, `M59`, `M65`, `M66`)
 5. *Group E — Product Documentation & Open-Core Foundation* (`M1`–`M29` [Done], `M38` [Done], `M41`–`M42` [Done], `M45` [Done])
 
 ## 📋 Task Matrix & Status Overview
@@ -157,7 +167,7 @@ flowchart TD
 | **M28** | **Fix Retired `verity-core` Package Name in `AGENTS.md` & Extend Documentation Parity Guard** | Replace `verity-core` with `verity-redteam-core` in `AGENTS.md` and extend `test_no_stale_package_references` | [M28_fix_agents_md_retired_package_name.md](docs/tasks/M28_fix_agents_md_retired_package_name.md) | `Done` | [View Item #M28](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhKQXFA`) |
 | **M29** | **Populate Exact GitHub Project #5 Item IDs & Links Across `TASK_BOARD.md` (`M1`–`M29`)** | Harvest `PVTI_…` item IDs via `gh project item-list 5`, backfill `M1`–`M11` rows/sections, add dynamic parity guard | [M29_exact_task_board_project_links.md](docs/tasks/M29_exact_task_board_project_links.md) | `Done` | [View Item #M29](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhKQXJA`) |
 
-### 📦 Wave 1 Adoption, Docs Portal, Feature Realism & Next-Gen Roadmap (`M30`–`M55`)
+### 📦 Wave 1 Adoption, Docs Portal, Feature Realism & Next-Gen Roadmap (`M30`–`M66`)
 
 > Canonical technical specs and ATDD matrices live in [`docs/tasks/`](docs/tasks). Each row below tracks the `verityredteam-free` deliverable on [Project #5](https://github.com/users/JMartynov/projects/5).
 
@@ -189,6 +199,17 @@ flowchart TD
 | **M53** | **Pre-Boot Maintainer & Package Reputation Scoring (0-100) (`TASK-97-FREE`)** | Opt-in `ReputationScorer` (0-100) on `DualPathRouter` Path B respecting `VERITY_OFFLINE=1` | [M53_TASK_97_FREE_PRE_BOOT_REPUTATION_SCORING.md](docs/tasks/M53_TASK_97_FREE_PRE_BOOT_REPUTATION_SCORING.md) | `Not Done` | [View Item #M53](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhMEjic`) |
 | **M54** | **GitHub Pipeline Publishing, Homebrew Tap, GitHub Releases & Upstream Sync Automation (`TASK-111-FREE`)** | Fix `homebrew-tap.yml` fallback/`--from-lock`/`ruby -c`/`HOMEBREW_TAP_TOKEN` preflight, GitHub Release assets + post-publish PyPI E2E in `workflow.yaml`, add `upstream-sync.yml` | [M54_TASK_111_FREE_PIPELINE_PUBLISHING_AND_RELEASE_AUTOMATION.md](docs/tasks/M54_TASK_111_FREE_PIPELINE_PUBLISHING_AND_RELEASE_AUTOMATION.md) | `Done` | [View Item #M54](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhMX-Sc`) |
 | **M55** | **CI Workflow Hygiene, Dynamic E2E Container Version Parity & Static Security Gates (`TASK-112-FREE`)** | Dynamic workflow discovery in `test_workflow_hygiene.py`, dynamic `VERITY_VERSION` across E2E Dockerfiles & parity tests, `scripts` ruff + portal PR check | [M55_TASK_112_FREE_CI_TEST_HYGIENE_AND_VERSION_PARITY.md](docs/tasks/M55_TASK_112_FREE_CI_TEST_HYGIENE_AND_VERSION_PARITY.md) | `Done` | [View Item #M55](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhMX-Wo`) |
+| **M56** | **Free SARIF v2.1.0 Export in `verity-redteam-core` (`TASK-113-FREE`)** | Remove SARIF Pro gate in `cli.py`, `viewer/actions.py`, `findings.js`, `action.yml`; preserve `artifactLocation.uri`, `region.startLine`, `verity.__version__` | [M56_TASK_113_FREE_SARIF_V210_CORE.md](docs/tasks/M56_TASK_113_FREE_SARIF_V210_CORE.md) | `Not Done` | [View Item #M56](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOMCxo`) |
+| **M57** | **Default ANSI/Unicode Sanitization & Nonce-Framed Untrusted Evidence (`TASK-114-FREE`)** | Always-on 4-layer ANSI/BiDi/tag/zero-width escaping (`<=240` chars), `evidence.escaped_snippet`, `<untrusted_evidence nonce="...">`, TTY-only `--visualize-ansi-codes`, pure JSON/SARIF `stdout` | [M57_TASK_114_FREE_ANSI_UNICODE_SANITIZATION_AND_NONCE_FRAMING.md](docs/tasks/M57_TASK_114_FREE_ANSI_UNICODE_SANITIZATION_AND_NONCE_FRAMING.md) | `Not Done` | [View Item #M57](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOMC6k`) |
+| **M58** | **LLM-Safe JSON Envelope, Structured Error Codes & Compliance Control Matrix (`TASK-115-FREE`)** | Top-level `schema_version`, `status`, `exit_code`, `command_succeeded: true` on exit 0/1, `ERR_*` codes + `next_action`, `--compliance` control coverage matrix | [M58_TASK_115_FREE_LLM_SAFE_JSON_ENVELOPE.md](docs/tasks/M58_TASK_115_FREE_LLM_SAFE_JSON_ENVELOPE.md) | `Not Done` | [View Item #M58](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOMDCM`) |
+| **M59** | **Collapse Default `verity serve` MCP Surface to 3 Core Tools & Omit Unlicensed Pro Actions (`TASK-116-FREE`)** | Default 3 read-only tools (`verity_scan`, `verity_policy_check`, `verity_remediate_preview`) + 2 prompts, `--legacy-tools`/`--profile db`, omit unlicensed Pro tools (`retryable: false`), `stdio` default | [M59_TASK_116_FREE_COLLAPSE_MCP_SURFACE_AND_OMIT_PRO.md](docs/tasks/M59_TASK_116_FREE_COLLAPSE_MCP_SURFACE_AND_OMIT_PRO.md) | `Not Done` | [View Item #M59](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOMDLg`) |
+| **M60** | **JSONC-Safe `verity mcp install`, `AtomicBackupManager` & Durable Command Resolution (`TASK-117-FREE`)** | `verity mcp install`/`rollback`, `--scope project`/`user`, `tokenize_jsonc` + `AtomicBackupManager`, `resolve_durable_mcp_command`, client-aware `--dry-run`-default `verity fix` | [M60_TASK_117_FREE_JSONC_MCP_INSTALL_AND_DURABLE_CMD.md](docs/tasks/M60_TASK_117_FREE_JSONC_MCP_INSTALL_AND_DURABLE_CMD.md) | `Not Done` | [View Item #M60](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOMDUc`) |
+| **M61** | **Zero-Init `verity scan .` (Project-Scoped Default) & Dev Loopback Noise Tuning (`TASK-118-FREE`)** | Zero-init defaults + `.verity/` `.gitignore` hint, project-scoped `MultiClientConfigScanner` (`--global` opt-in, `stale_config`), loopback `info`/`low` tuning | [M61_TASK_118_FREE_ZERO_INIT_SCAN_AND_DEV_NOISE_TUNING.md](docs/tasks/M61_TASK_118_FREE_ZERO_INIT_SCAN_AND_DEV_NOISE_TUNING.md) | `Not Done` | [View Item #M61](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOMDbs`) |
+| **M62** | **Injection-Safe `SKILL.md` & Non-TTY Safe `verity init` (`TASK-119-FREE`)** | `!sys.stdin.isatty()` / `--yes` non-blocking init, injection-safe `.agents/skills/verity-security/SKILL.md` (`--no-skill`), `--update-agents-md` opt-in | [M62_TASK_119_FREE_INIT_SKILL_MD_AND_NON_TTY.md](docs/tasks/M62_TASK_119_FREE_INIT_SKILL_MD_AND_NON_TTY.md) | `Not Done` | [View Item #M62](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOMDk4`) |
+| **M63** | **`verity doctor [--format json] [--smoke]` Health & Spawnability Diagnostics (`TASK-120-FREE`)** | Validate configs, `SKILL.md`, durable MCP GUI spawnability, Ollama `/api/tags` (`250 ms`), non-secret auth refs, cached probes (`<300 ms`), `--check-keychain`, `--smoke` | [M63_TASK_120_FREE_DOCTOR_DIAGNOSTICS_AND_SMOKE.md](docs/tasks/M63_TASK_120_FREE_DOCTOR_DIAGNOSTICS_AND_SMOKE.md) | `Not Done` | [View Item #M63](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOMDt4`) |
+| **M64** | **Hardened `--live` MCP Sandboxing & `.verity/mcp-lock.json` Supply-Chain Pinning (`TASK-121-FREE`)** | `StdioDiscoveryTransport` shell denylist, stripped env + isolated `TMPDIR`/`HOME`, `1 MiB`/`10s`/`os.killpg`, `sandbox-exec`/`bwrap`, `verity lock` + canonical `tool_sha256` drift | [M64_TASK_121_FREE_HARDENED_LIVE_SANDBOX_AND_MCP_LOCK.md](docs/tasks/M64_TASK_121_FREE_HARDENED_LIVE_SANDBOX_AND_MCP_LOCK.md) | `Not Done` | [View Item #M64](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOMD30`) |
+| **M65** | **Production `httpx` Client & Multi-Span Grounding for `verity scan --llm-assist` (`TASK-122-FREE`)** | `httpx` (`trust_env=True`, base URLs, `SSL_CERT_FILE`, `Retry-After`, provider SSE) + `GroundedFinding` (`CodeSpan`) `verify_multi_span_grounding` | [M65_TASK_122_FREE_HTTPX_CLIENT_AND_MULTISPAN_GROUNDING.md](docs/tasks/M65_TASK_122_FREE_HTTPX_CLIENT_AND_MULTISPAN_GROUNDING.md) | `Not Done` | [View Item #M65](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOMEAw`) |
+| **M66** | **Local CLI Discovery (`verity discover`) & Unified `ExecutionBackend` + ACP (`TASK-123-FREE`)** | `verity discover` (`TargetStatus` state machine), `ExecutionBackend` protocol, `AcpExecutionBackend` (`agent-client-protocol`), `HeadlessCliBackend` (`pty` fallback + two-tier watchdog) | [M66_TASK_123_FREE_DISCOVER_AND_UNIFIED_EXECUTION_BACKEND_ACP.md](docs/tasks/M66_TASK_123_FREE_DISCOVER_AND_UNIFIED_EXECUTION_BACKEND_ACP.md) | `Not Done` | [View Item #M66](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOMELc`) |
 
 ---
 
@@ -1216,3 +1237,113 @@ Plan: [`FEATURE_REALISM_ACTION_PLAN_AND_TASKS.md`](docs/reports/FEATURE_REALISM_
 - Dynamically discover all `.github/workflows/*.{yml,yaml}` files (including `pages.yml` and `upstream-sync.yml`) in `tests/unit/test_workflow_hygiene.py`.
 - Replace hardcoded `"0.2.2"` literals across `tests/e2e_containers/` Dockerfiles, `verify_all_scenarios.sh`, `run_e2e.sh`, and `test_cli_auditor_parity.py` with dynamic `VERITY_VERSION` resolution from `pyproject.toml` / `verity.__version__`.
 - Include `scripts` in `ruff check src tests scripts` across `ci.yml` / `full-tests.yml` and run `scripts/build_docs_portal.py --check` on PRs in `ci.yml`.
+
+### M56: Free SARIF v2.1.0 Export in `verity-redteam-core` (`TASK-113-FREE`)
+
+**Task Spec**
+- [`M56_TASK_113_FREE_SARIF_V210_CORE.md`](docs/tasks/M56_TASK_113_FREE_SARIF_V210_CORE.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhOMCxo`)
+
+**Status & Deliverables**
+- **Status:** `Not Done` (P0, S)
+- Unblock single-repo OASIS SARIF v2.1.0 export (`verity scan --format sarif`, `verity test --format sarif`, `verity view`, `action.yml`) in the Apache-2.0 core with zero Pro gate; reserve Pro (`verity-lite`) for fleet governance, `partialFingerprints`/`suppressions[]`, and signed audit bundles.
+- Preserve `artifactLocation.uri`, `region.startLine` (fallback `1`), and `driver.version == verity.__version__`.
+
+### M57: Default ANSI/Unicode Sanitization & Nonce-Framed Untrusted Evidence (`TASK-114-FREE`)
+
+**Task Spec**
+- [`M57_TASK_114_FREE_ANSI_UNICODE_SANITIZATION_AND_NONCE_FRAMING.md`](docs/tasks/M57_TASK_114_FREE_ANSI_UNICODE_SANITIZATION_AND_NONCE_FRAMING.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhOMC6k`)
+
+**Status & Deliverables**
+- **Status:** `Not Done` (P0, M)
+- Enable 4-layer prompt-injection sanitization by default across all CLI and MCP outputs (`[ANSI:...]`, `\uXXXX` escaping of C0/C1/BiDi/tag/zero-width chars, `max_chars=240`, `evidence.escaped_snippet`, and randomized `<untrusted_evidence nonce="...">` Markdown tags).
+- Reserve `--visualize-ansi-codes` strictly for human TTY highlighting and keep `stdout` pure data in `--format json` / `--format sarif`.
+
+### M58: LLM-Safe JSON Envelope, Structured Error Codes & Compliance Control Matrix (`TASK-115-FREE`)
+
+**Task Spec**
+- [`M58_TASK_115_FREE_LLM_SAFE_JSON_ENVELOPE.md`](docs/tasks/M58_TASK_115_FREE_LLM_SAFE_JSON_ENVELOPE.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhOMDCM`)
+
+**Status & Deliverables**
+- **Status:** `Not Done` (P0, S)
+- Emit top-level `schema_version: "1.0"`, `status`, `exit_code`, and `command_succeeded: true` on both exit `0` and `1` (`false` only on exit `2`) in `--format json`.
+- Standardize `ERR_*` codes with `next_action` hints and upgrade `--compliance` to a control coverage matrix (`tested_passed`, `tested_failed`, `not_applicable_static`).
+
+### M59: Collapse Default `verity serve` MCP Surface to 3 Core Tools & Omit Unlicensed Pro Actions (`TASK-116-FREE`)
+
+**Task Spec**
+- [`M59_TASK_116_FREE_COLLAPSE_MCP_SURFACE_AND_OMIT_PRO.md`](docs/tasks/M59_TASK_116_FREE_COLLAPSE_MCP_SURFACE_AND_OMIT_PRO.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhOMDLg`)
+
+**Status & Deliverables**
+- **Status:** `Not Done` (P0, M)
+- Collapse default `tools/list` to `verity_scan`, `verity_policy_check`, and `verity_remediate_preview` (plus `audit_workspace_security` / `audit_mcp_configs` prompts), gating legacy and DB tools behind `--legacy-tools` / `--profile db`.
+- Omit unlicensed Pro tools/actions from `tools/list` (returning `retryable: false`, `UNAVAILABLE_IN_COMMUNITY_EDITION`, and `free_alternative` on direct call), default to `stdio`, and harden opt-in HTTP/SSE.
+
+### M60: JSONC-Safe `verity mcp install`, `AtomicBackupManager` & Durable Command Resolution (`TASK-117-FREE`)
+
+**Task Spec**
+- [`M60_TASK_117_FREE_JSONC_MCP_INSTALL_AND_DURABLE_CMD.md`](docs/tasks/M60_TASK_117_FREE_JSONC_MCP_INSTALL_AND_DURABLE_CMD.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhOMDUc`)
+
+**Status & Deliverables**
+- **Status:** `Not Done` (P0, M)
+- Unify MCP onboarding into `verity mcp install [--client ... --scope project|user]` and `verity mcp rollback` using `tokenize_jsonc` / `set_top_level_jsonc_key`, `AtomicBackupManager` SHA-256 manifests (`os.fsync` + `os.replace`), and `resolve_durable_mcp_command`.
+- Default `verity fix` to `--dry-run` (requiring `--apply` / `--write`) with client-aware `pin-versions` and `externalize-secrets` (`${env:VAR}`, `.gitignore` check).
+
+### M61: Zero-Init `verity scan .` (Project-Scoped Default) & Dev Loopback Noise Tuning (`TASK-118-FREE`)
+
+**Task Spec**
+- [`M61_TASK_118_FREE_ZERO_INIT_SCAN_AND_DEV_NOISE_TUNING.md`](docs/tasks/M61_TASK_118_FREE_ZERO_INIT_SCAN_AND_DEV_NOISE_TUNING.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhOMDbs`)
+
+**Status & Deliverables**
+- **Status:** `Not Done` (P0, S)
+- Run `verity scan .` and `verity mcp install` cleanly with zero prior `verity init` files (suggesting `.verity/` in `.gitignore`), scoping `MultiClientConfigScanner` to project scope by default (`--global` / `--all-clients` opt-in with `stale_config` downgrade).
+- Tune localhost/loopback dev MCP findings to `info`/`low` while keeping `0.0.0.0`, wildcard mounts, unguarded shells, secrets, hidden Unicode/ANSI, and `mcp-lock.json` drift at `high`/`critical`.
+
+### M62: Injection-Safe `SKILL.md` & Non-TTY Safe `verity init` (`TASK-119-FREE`)
+
+**Task Spec**
+- [`M62_TASK_119_FREE_INIT_SKILL_MD_AND_NON_TTY.md`](docs/tasks/M62_TASK_119_FREE_INIT_SKILL_MD_AND_NON_TTY.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhOMDk4`)
+
+**Status & Deliverables**
+- **Status:** `Not Done` (P1, S)
+- Auto-detect `!sys.stdin.isatty()` and support `--yes` without blocking on `stdin`, scaffolding `verity.toml`, `.verityignore`, `.agents/policies.yaml`, and injection-safe `.agents/skills/verity-security/SKILL.md` (`--no-skill` opt-out).
+- Leave `AGENTS.md` and `CLAUDE.md` untouched unless `--update-agents-md` is explicitly passed.
+
+### M63: `verity doctor [--format json] [--smoke]` Health & Spawnability Diagnostics (`TASK-120-FREE`)
+
+**Task Spec**
+- [`M63_TASK_120_FREE_DOCTOR_DIAGNOSTICS_AND_SMOKE.md`](docs/tasks/M63_TASK_120_FREE_DOCTOR_DIAGNOSTICS_AND_SMOKE.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhOMDt4`)
+
+**Status & Deliverables**
+- **Status:** `Not Done` (P1, M)
+- Add `verity doctor [--format text|json] [--smoke] [--check-keychain]` validating configs, `SKILL.md`, GUI-env durable MCP spawnability, Ollama `/api/tags` (`250 ms`), non-secret auth refs, and cached probes (`.verity/probe_cache.json`, `<300 ms`).
+- Avoid Keychain prompts and paid LLM calls unless `--check-keychain` or `--smoke` (isolated `TemporaryDirectory`) is explicitly requested.
+
+### M64: Hardened `--live` MCP Sandboxing & `.verity/mcp-lock.json` Supply-Chain Pinning (`TASK-121-FREE`)
+
+**Task Spec**
+- [`M64_TASK_121_FREE_HARDENED_LIVE_SANDBOX_AND_MCP_LOCK.md`](docs/tasks/M64_TASK_121_FREE_HARDENED_LIVE_SANDBOX_AND_MCP_LOCK.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhOMD30`)
+
+**Status & Deliverables**
+- **Status:** `Not Done` (P1, L)
+- Harden `StdioDiscoveryTransport` with pre-spawn shell denylist (`--allow-untrusted-exec`), stripped env allowlist + isolated `TMPDIR`/`HOME`, `1 MiB` line cap, `10s` timeout, `os.killpg` teardown, and `sandbox-exec`/`bwrap` (`--require-os-sandbox`).
+- Add `verity lock [--verify-only]` and `.verity/mcp-lock.json` pinning canonical hashes to distinguish `mcp-version-upgrade` (`info`/`low`) from `mcp-schema-drift` (`critical`/`high`, exit `1`).
+
+### M65: Production `httpx` Client & Multi-Span Grounding for `verity scan --llm-assist` (`TASK-122-FREE`)
+
+**Task Spec**
+- [`M65_TASK_122_FREE_HTTPX_CLIENT_AND_MULTISPAN_GROUNDING.md`](docs/tasks/M65_TASK_122_FREE_HTTPX_CLIENT_AND_MULTISPAN_GROUNDING.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhOMEAw`)
+
+**Status & Deliverables**
+- **Status:** `Not Done` (P1, M)
+- Upgrade `SemanticAssistClient` to `httpx` (BSD-3-Clause) with base URL overrides, `trust_env=True`, custom CAs (`SSL_CERT_FILE`), granular timeouts, bounded `Retry-After` retries, and provider SSE/schema normalization.
+- Upgrade grounding to `GroundedFinding` (`spans: list[CodeSpan]`) + `verify_multi_span_grounding` with bounded retry (`max_retries = 2`).
+
+### M66: Local CLI Discovery (`verity discover`) & Unified `ExecutionBackend` + ACP (`TASK-123-FREE`)
+
+**Task Spec**
+- [`M66_TASK_123_FREE_DISCOVER_AND_UNIFIED_EXECUTION_BACKEND_ACP.md`](docs/tasks/M66_TASK_123_FREE_DISCOVER_AND_UNIFIED_EXECUTION_BACKEND_ACP.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhOMELc`)
+
+**Status & Deliverables**
+- **Status:** `Not Done` (P2, L)
+- Add `verity discover [--format text|json]` with concurrent `PATH`/fallback-bin probing, `TargetStatus` state machine, and `.verity/probe_cache.json`.
+- Ship unified `ExecutionBackend` (`AcpExecutionBackend` over `agent-client-protocol` + `HeadlessCliBackend` with `stdin=DEVNULL`, `pty.openpty()` fallback, two-tier watchdog, and `os.killpg` teardown).

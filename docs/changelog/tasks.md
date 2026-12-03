@@ -1,4 +1,4 @@
-# Task Changelog (M01 - M55)
+# Task Changelog (M01 - M66)
 
 This changelog is generated from `TASK_BOARD.md` and
 `docs/tasks/*.md` by `scripts/build_docs_portal.py`. It merges the
@@ -7,7 +7,7 @@ any behaviour back to a milestone and a verification command.
 
 Discovered task specifications with frontmatter `task_id`:
 
-`M30`, `M31`, `M32`, `M33`, `M34`, `M35`, `M36`, `M37`, `TASK-94`, `M39`, `M40`, `M41`, `M42`, `M43`, `M44`, `M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`, `M55`
+`M30`, `M31`, `M32`, `M33`, `M34`, `M35`, `M36`, `M37`, `TASK-94`, `M39`, `M40`, `M41`, `M42`, `M43`, `M44`, `M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`, `M55`, `M56`, `M57`, `M58`, `M59`, `M60`, `M61`, `M62`, `M63`, `M64`, `M65`, `M66`
 
 ## Release Notes
 
@@ -109,7 +109,7 @@ unless `--fail-on-advisory` is set. Also wires
 `ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)` for
 non-empty `live_cap.tools` and fixes `TEMPLATE_INDICATORS` accuracy.
 
-### Continuous Engineering Ledger (M12-M55)
+### Continuous Engineering Ledger (M12-M66)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
 
@@ -157,6 +157,17 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M53** — Pre-Boot Maintainer & Package Reputation Scoring (0-100) (`TASK-97-FREE`) (Not Done)
 - **M54** — GitHub Pipeline Publishing, Homebrew Tap, GitHub Releases & Upstream Sync Automation (`TASK-111-FREE`) (Done)
 - **M55** — CI Workflow Hygiene, Dynamic E2E Container Version Parity & Static Security Gates (`TASK-112-FREE`) (Done)
+- **M56** — Free SARIF v2.1.0 Export in `verity-redteam-core` (`TASK-113-FREE`) (Not Done)
+- **M57** — Default ANSI/Unicode Sanitization & Nonce-Framed Untrusted Evidence (`TASK-114-FREE`) (Not Done)
+- **M58** — LLM-Safe JSON Envelope, Structured Error Codes & Compliance Control Matrix (`TASK-115-FREE`) (Not Done)
+- **M59** — Collapse Default `verity serve` MCP Surface to 3 Core Tools & Omit Unlicensed Pro Actions (`TASK-116-FREE`) (Not Done)
+- **M60** — JSONC-Safe `verity mcp install`, `AtomicBackupManager` & Durable Command Resolution (`TASK-117-FREE`) (Not Done)
+- **M61** — Zero-Init `verity scan .` (Project-Scoped Default) & Dev Loopback Noise Tuning (`TASK-118-FREE`) (Not Done)
+- **M62** — Injection-Safe `SKILL.md` & Non-TTY Safe `verity init` (`TASK-119-FREE`) (Not Done)
+- **M63** — `verity doctor [--format json] [--smoke]` Health & Spawnability Diagnostics (`TASK-120-FREE`) (Not Done)
+- **M64** — Hardened `--live` MCP Sandboxing & `.verity/mcp-lock.json` Supply-Chain Pinning (`TASK-121-FREE`) (Not Done)
+- **M65** — Production `httpx` Client & Multi-Span Grounding for `verity scan --llm-assist` (`TASK-122-FREE`) (Not Done)
+- **M66** — Local CLI Discovery (`verity discover`) & Unified `ExecutionBackend` + ACP (`TASK-123-FREE`) (Not Done)
 
 ## Task Verification Matrix
 
@@ -217,6 +228,17 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-97 | M53 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-111 | M54 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-112 | M55 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-113 | M56 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-114 | M57 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-115 | M58 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-116 | M59 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-117 | M60 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-118 | M61 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-119 | M62 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-120 | M63 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-121 | M64 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-122 | M65 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-123 | M66 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 
 ## Detailed Engineering Notes
 
@@ -658,6 +680,94 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **Status:** Done
 - **Scope:** Dynamic workflow discovery in `test_workflow_hygiene.py`, dynamic `VERITY_VERSION` across E2E Dockerfiles & parity tests, `scripts` ruff + portal PR check
 - **Task references:** TASK-112
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M56 — Free SARIF v2.1.0 Export in `verity-redteam-core` (`TASK-113-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** Remove SARIF Pro gate in `cli.py`, `viewer/actions.py`, `findings.js`, `action.yml`; preserve `artifactLocation.uri`, `region.startLine`, `verity.__version__`
+- **Task references:** TASK-113
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M57 — Default ANSI/Unicode Sanitization & Nonce-Framed Untrusted Evidence (`TASK-114-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** Always-on 4-layer ANSI/BiDi/tag/zero-width escaping (`<=240` chars), `evidence.escaped_snippet`, `<untrusted_evidence nonce="...">`, TTY-only `--visualize-ansi-codes`, pure JSON/SARIF `stdout`
+- **Task references:** TASK-114
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M58 — LLM-Safe JSON Envelope, Structured Error Codes & Compliance Control Matrix (`TASK-115-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** Top-level `schema_version`, `status`, `exit_code`, `command_succeeded: true` on exit 0/1, `ERR_*` codes + `next_action`, `--compliance` control coverage matrix
+- **Task references:** TASK-115
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M59 — Collapse Default `verity serve` MCP Surface to 3 Core Tools & Omit Unlicensed Pro Actions (`TASK-116-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** Default 3 read-only tools (`verity_scan`, `verity_policy_check`, `verity_remediate_preview`) + 2 prompts, `--legacy-tools`/`--profile db`, omit unlicensed Pro tools (`retryable: false`), `stdio` default
+- **Task references:** TASK-116
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M60 — JSONC-Safe `verity mcp install`, `AtomicBackupManager` & Durable Command Resolution (`TASK-117-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** `verity mcp install`/`rollback`, `--scope project`/`user`, `tokenize_jsonc` + `AtomicBackupManager`, `resolve_durable_mcp_command`, client-aware `--dry-run`-default `verity fix`
+- **Task references:** TASK-117
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M61 — Zero-Init `verity scan .` (Project-Scoped Default) & Dev Loopback Noise Tuning (`TASK-118-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** Zero-init defaults + `.verity/` `.gitignore` hint, project-scoped `MultiClientConfigScanner` (`--global` opt-in, `stale_config`), loopback `info`/`low` tuning
+- **Task references:** TASK-118
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M62 — Injection-Safe `SKILL.md` & Non-TTY Safe `verity init` (`TASK-119-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** `!sys.stdin.isatty()` / `--yes` non-blocking init, injection-safe `.agents/skills/verity-security/SKILL.md` (`--no-skill`), `--update-agents-md` opt-in
+- **Task references:** TASK-119
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M63 — `verity doctor [--format json] [--smoke]` Health & Spawnability Diagnostics (`TASK-120-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** Validate configs, `SKILL.md`, durable MCP GUI spawnability, Ollama `/api/tags` (`250 ms`), non-secret auth refs, cached probes (`<300 ms`), `--check-keychain`, `--smoke`
+- **Task references:** TASK-120
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M64 — Hardened `--live` MCP Sandboxing & `.verity/mcp-lock.json` Supply-Chain Pinning (`TASK-121-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** `StdioDiscoveryTransport` shell denylist, stripped env + isolated `TMPDIR`/`HOME`, `1 MiB`/`10s`/`os.killpg`, `sandbox-exec`/`bwrap`, `verity lock` + canonical `tool_sha256` drift
+- **Task references:** TASK-121
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M65 — Production `httpx` Client & Multi-Span Grounding for `verity scan --llm-assist` (`TASK-122-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** `httpx` (`trust_env=True`, base URLs, `SSL_CERT_FILE`, `Retry-After`, provider SSE) + `GroundedFinding` (`CodeSpan`) `verify_multi_span_grounding`
+- **Task references:** TASK-122
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M66 — Local CLI Discovery (`verity discover`) & Unified `ExecutionBackend` + ACP (`TASK-123-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** `verity discover` (`TargetStatus` state machine), `ExecutionBackend` protocol, `AcpExecutionBackend` (`agent-client-protocol`), `HeadlessCliBackend` (`pty` fallback + two-tier watchdog)
+- **Task references:** TASK-123
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
 ## Customer Upgrade Guide

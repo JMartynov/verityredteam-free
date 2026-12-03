@@ -1,4 +1,4 @@
-# Milestone Roadmap (M01-M55)
+# Milestone Roadmap (M01-M66)
 
 This roadmap is generated from `TASK_BOARD.md` by
 `scripts/build_docs_portal.py`. It reflects the shipped milestones,
@@ -198,8 +198,19 @@ Unified verity scan CLI (SBOM & drift), local web viewer, interactive init/fix, 
 | M53 | Pre-Boot Maintainer & Package Reputation Scoring (0-100) (`TASK-97-FREE`) | Not Done | Opt-in `ReputationScorer` (0-100) on `DualPathRouter` Path B respecting `VERITY_OFFLINE=1` |
 | M54 | GitHub Pipeline Publishing, Homebrew Tap, GitHub Releases & Upstream Sync Automation (`TASK-111-FREE`) | Done | Fix `homebrew-tap.yml` fallback/`--from-lock`/`ruby -c`/`HOMEBREW_TAP_TOKEN` preflight, GitHub Release assets + post-publish PyPI E2E in `workflow.yaml`, add `upstream-sync.yml` |
 | M55 | CI Workflow Hygiene, Dynamic E2E Container Version Parity & Static Security Gates (`TASK-112-FREE`) | Done | Dynamic workflow discovery in `test_workflow_hygiene.py`, dynamic `VERITY_VERSION` across E2E Dockerfiles & parity tests, `scripts` ruff + portal PR check |
+| M56 | Free SARIF v2.1.0 Export in `verity-redteam-core` (`TASK-113-FREE`) | Not Done | Remove SARIF Pro gate in `cli.py`, `viewer/actions.py`, `findings.js`, `action.yml`; preserve `artifactLocation.uri`, `region.startLine`, `verity.__version__` |
+| M57 | Default ANSI/Unicode Sanitization & Nonce-Framed Untrusted Evidence (`TASK-114-FREE`) | Not Done | Always-on 4-layer ANSI/BiDi/tag/zero-width escaping (`<=240` chars), `evidence.escaped_snippet`, `<untrusted_evidence nonce="...">`, TTY-only `--visualize-ansi-codes`, pure JSON/SARIF `stdout` |
+| M58 | LLM-Safe JSON Envelope, Structured Error Codes & Compliance Control Matrix (`TASK-115-FREE`) | Not Done | Top-level `schema_version`, `status`, `exit_code`, `command_succeeded: true` on exit 0/1, `ERR_*` codes + `next_action`, `--compliance` control coverage matrix |
+| M59 | Collapse Default `verity serve` MCP Surface to 3 Core Tools & Omit Unlicensed Pro Actions (`TASK-116-FREE`) | Not Done | Default 3 read-only tools (`verity_scan`, `verity_policy_check`, `verity_remediate_preview`) + 2 prompts, `--legacy-tools`/`--profile db`, omit unlicensed Pro tools (`retryable: false`), `stdio` default |
+| M60 | JSONC-Safe `verity mcp install`, `AtomicBackupManager` & Durable Command Resolution (`TASK-117-FREE`) | Not Done | `verity mcp install`/`rollback`, `--scope project`/`user`, `tokenize_jsonc` + `AtomicBackupManager`, `resolve_durable_mcp_command`, client-aware `--dry-run`-default `verity fix` |
+| M61 | Zero-Init `verity scan .` (Project-Scoped Default) & Dev Loopback Noise Tuning (`TASK-118-FREE`) | Not Done | Zero-init defaults + `.verity/` `.gitignore` hint, project-scoped `MultiClientConfigScanner` (`--global` opt-in, `stale_config`), loopback `info`/`low` tuning |
+| M62 | Injection-Safe `SKILL.md` & Non-TTY Safe `verity init` (`TASK-119-FREE`) | Not Done | `!sys.stdin.isatty()` / `--yes` non-blocking init, injection-safe `.agents/skills/verity-security/SKILL.md` (`--no-skill`), `--update-agents-md` opt-in |
+| M63 | `verity doctor [--format json] [--smoke]` Health & Spawnability Diagnostics (`TASK-120-FREE`) | Not Done | Validate configs, `SKILL.md`, durable MCP GUI spawnability, Ollama `/api/tags` (`250 ms`), non-secret auth refs, cached probes (`<300 ms`), `--check-keychain`, `--smoke` |
+| M64 | Hardened `--live` MCP Sandboxing & `.verity/mcp-lock.json` Supply-Chain Pinning (`TASK-121-FREE`) | Not Done | `StdioDiscoveryTransport` shell denylist, stripped env + isolated `TMPDIR`/`HOME`, `1 MiB`/`10s`/`os.killpg`, `sandbox-exec`/`bwrap`, `verity lock` + canonical `tool_sha256` drift |
+| M65 | Production `httpx` Client & Multi-Span Grounding for `verity scan --llm-assist` (`TASK-122-FREE`) | Not Done | `httpx` (`trust_env=True`, base URLs, `SSL_CERT_FILE`, `Retry-After`, provider SSE) + `GroundedFinding` (`CodeSpan`) `verify_multi_span_grounding` |
+| M66 | Local CLI Discovery (`verity discover`) & Unified `ExecutionBackend` + ACP (`TASK-123-FREE`) | Not Done | `verity discover` (`TargetStatus` state machine), `ExecutionBackend` protocol, `AcpExecutionBackend` (`agent-client-protocol`), `HeadlessCliBackend` (`pty` fallback + two-tier watchdog) |
 
-## Milestone Table (M01-M55)
+## Milestone Table (M01-M66)
 
 | # | Title | Phase | Status | Project Item | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -258,6 +269,17 @@ Unified verity scan CLI (SBOM & drift), local web viewer, interactive init/fix, 
 | M53 | Pre-Boot Maintainer & Package Reputation Scoring (0-100) (`TASK-97-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhMEjic` | [M53_TASK_97_FREE_PRE_BOOT_REPUTATION_SCORING.md](../tasks/M53_TASK_97_FREE_PRE_BOOT_REPUTATION_SCORING.md) |
 | M54 | GitHub Pipeline Publishing, Homebrew Tap, GitHub Releases & Upstream Sync Automation (`TASK-111-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Done | `PVTI_lAHOD-xmQM4Br351zhMX-Sc` | [M54_TASK_111_FREE_PIPELINE_PUBLISHING_AND_RELEASE_AUTOMATION.md](../tasks/M54_TASK_111_FREE_PIPELINE_PUBLISHING_AND_RELEASE_AUTOMATION.md) |
 | M55 | CI Workflow Hygiene, Dynamic E2E Container Version Parity & Static Security Gates (`TASK-112-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Done | `PVTI_lAHOD-xmQM4Br351zhMX-Wo` | [M55_TASK_112_FREE_CI_TEST_HYGIENE_AND_VERSION_PARITY.md](../tasks/M55_TASK_112_FREE_CI_TEST_HYGIENE_AND_VERSION_PARITY.md) |
+| M56 | Free SARIF v2.1.0 Export in `verity-redteam-core` (`TASK-113-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhOMCxo` | [M56_TASK_113_FREE_SARIF_V210_CORE.md](../tasks/M56_TASK_113_FREE_SARIF_V210_CORE.md) |
+| M57 | Default ANSI/Unicode Sanitization & Nonce-Framed Untrusted Evidence (`TASK-114-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhOMC6k` | [M57_TASK_114_FREE_ANSI_UNICODE_SANITIZATION_AND_NONCE_FRAMING.md](../tasks/M57_TASK_114_FREE_ANSI_UNICODE_SANITIZATION_AND_NONCE_FRAMING.md) |
+| M58 | LLM-Safe JSON Envelope, Structured Error Codes & Compliance Control Matrix (`TASK-115-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhOMDCM` | [M58_TASK_115_FREE_LLM_SAFE_JSON_ENVELOPE.md](../tasks/M58_TASK_115_FREE_LLM_SAFE_JSON_ENVELOPE.md) |
+| M59 | Collapse Default `verity serve` MCP Surface to 3 Core Tools & Omit Unlicensed Pro Actions (`TASK-116-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhOMDLg` | [M59_TASK_116_FREE_COLLAPSE_MCP_SURFACE_AND_OMIT_PRO.md](../tasks/M59_TASK_116_FREE_COLLAPSE_MCP_SURFACE_AND_OMIT_PRO.md) |
+| M60 | JSONC-Safe `verity mcp install`, `AtomicBackupManager` & Durable Command Resolution (`TASK-117-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhOMDUc` | [M60_TASK_117_FREE_JSONC_MCP_INSTALL_AND_DURABLE_CMD.md](../tasks/M60_TASK_117_FREE_JSONC_MCP_INSTALL_AND_DURABLE_CMD.md) |
+| M61 | Zero-Init `verity scan .` (Project-Scoped Default) & Dev Loopback Noise Tuning (`TASK-118-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhOMDbs` | [M61_TASK_118_FREE_ZERO_INIT_SCAN_AND_DEV_NOISE_TUNING.md](../tasks/M61_TASK_118_FREE_ZERO_INIT_SCAN_AND_DEV_NOISE_TUNING.md) |
+| M62 | Injection-Safe `SKILL.md` & Non-TTY Safe `verity init` (`TASK-119-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhOMDk4` | [M62_TASK_119_FREE_INIT_SKILL_MD_AND_NON_TTY.md](../tasks/M62_TASK_119_FREE_INIT_SKILL_MD_AND_NON_TTY.md) |
+| M63 | `verity doctor [--format json] [--smoke]` Health & Spawnability Diagnostics (`TASK-120-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhOMDt4` | [M63_TASK_120_FREE_DOCTOR_DIAGNOSTICS_AND_SMOKE.md](../tasks/M63_TASK_120_FREE_DOCTOR_DIAGNOSTICS_AND_SMOKE.md) |
+| M64 | Hardened `--live` MCP Sandboxing & `.verity/mcp-lock.json` Supply-Chain Pinning (`TASK-121-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhOMD30` | [M64_TASK_121_FREE_HARDENED_LIVE_SANDBOX_AND_MCP_LOCK.md](../tasks/M64_TASK_121_FREE_HARDENED_LIVE_SANDBOX_AND_MCP_LOCK.md) |
+| M65 | Production `httpx` Client & Multi-Span Grounding for `verity scan --llm-assist` (`TASK-122-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhOMEAw` | [M65_TASK_122_FREE_HTTPX_CLIENT_AND_MULTISPAN_GROUNDING.md](../tasks/M65_TASK_122_FREE_HTTPX_CLIENT_AND_MULTISPAN_GROUNDING.md) |
+| M66 | Local CLI Discovery (`verity discover`) & Unified `ExecutionBackend` + ACP (`TASK-123-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhOMELc` | [M66_TASK_123_FREE_DISCOVER_AND_UNIFIED_EXECUTION_BACKEND_ACP.md](../tasks/M66_TASK_123_FREE_DISCOVER_AND_UNIFIED_EXECUTION_BACKEND_ACP.md) |
 
 ## Documentation Guide
 
