@@ -2,24 +2,19 @@
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any, ClassVar
 
+from verity.discovery.config_scanner import MultiClientConfigScanner
 from verity.onboarding.models import ConfigAssessmentReport, ConfigSecurityFinding
 
 
 class StaticConfigScanner:
     """Scans local MCP client configuration files (Claude Desktop, Cursor, VSCode)."""
 
-    SECRET_KEY_PATTERNS = re.compile(
-        r"(api[_-]?key|secret|token|password|bearer|auth|jwt|private[_-]?key)",
-        re.IGNORECASE,
-    )
-    SECRET_VALUE_PATTERNS = re.compile(
-        r"(sk-[a-zA-Z0-9_-]{20,}|ghp_[a-zA-Z0-9]{30,}|eyJ[a-zA-Z0-9_-]{20,})",
-    )
+    SECRET_KEY_PATTERNS = MultiClientConfigScanner.SECRET_KEY_PATTERNS
+    SECRET_VALUE_PATTERNS = MultiClientConfigScanner.SECRET_VALUE_PATTERNS
     UNSAFE_SHELL_COMMANDS: ClassVar[set[str]] = {
         "sh",
         "bash",
@@ -30,6 +25,11 @@ class StaticConfigScanner:
         "powershell.exe",
     }
     SHELL_METACHAR_PATTERN = re.compile(r"[;&|><`$]")
+
+    @classmethod
+    def is_secret_env_entry(cls, key: str, raw_value: Any) -> bool:
+        """Delegate env secret detection to the shared client config scanner."""
+        return MultiClientConfigScanner.is_secret_env_entry(key, raw_value)
 
     @classmethod
     def scan_file(cls, config_path: str | Path) -> ConfigAssessmentReport:
@@ -53,8 +53,7 @@ class StaticConfigScanner:
             )
 
         try:
-            with open(path, encoding="utf-8") as f:
-                data = json.load(f)
+            data = MultiClientConfigScanner._parse_file_data(path)
         except Exception as err:
             return ConfigAssessmentReport(
                 scanned_file=str(path),
@@ -72,6 +71,23 @@ class StaticConfigScanner:
                 is_safe=False,
             )
 
+        if not isinstance(data, dict):
+            return ConfigAssessmentReport(
+                scanned_file=str(path),
+                discovered_servers=(),
+                findings=(
+                    ConfigSecurityFinding(
+                        issue_id="STATIC-CONFIG-MALFORMED-001",
+                        severity="MEDIUM",
+                        server_name="",
+                        config_path=str(path),
+                        description="Configuration file does not contain an object.",
+                        redacted_evidence=str(type(data)),
+                    ),
+                ),
+                is_safe=False,
+            )
+
         return cls.scan_dict(data, str(path))
 
     @classmethod
@@ -82,15 +98,10 @@ class StaticConfigScanner:
     ) -> ConfigAssessmentReport:
         """Analyze in-memory MCP configuration dictionary."""
         findings: list[ConfigSecurityFinding] = []
-        servers = data.get("mcpServers", {})
-        if not isinstance(servers, dict):
-            servers = data.get("servers", {})
-        if not isinstance(servers, dict):
-            servers = {}
+        specs = MultiClientConfigScanner._extract_server_specs(data)
+        discovered_servers = tuple(name for name, _ in specs)
 
-        discovered_servers = tuple(servers.keys())
-
-        for server_name, server_cfg in servers.items():
+        for server_name, server_cfg in specs:
             if not isinstance(server_cfg, dict):
                 continue
 
@@ -135,12 +146,7 @@ class StaticConfigScanner:
             env = server_cfg.get("env", {})
             if isinstance(env, dict):
                 for env_k, env_v in env.items():
-                    val_str = str(env_v)
-                    if (
-                        cls.SECRET_KEY_PATTERNS.search(env_k)
-                        and not val_str.startswith("${")
-                        and len(val_str) > 6
-                    ):
+                    if MultiClientConfigScanner.is_secret_env_entry(env_k, env_v):
                         findings.append(
                             ConfigSecurityFinding(
                                 issue_id="STATIC-SECRET-INLINE-001",
@@ -152,20 +158,6 @@ class StaticConfigScanner:
                                     f"in environment key '{env_k}'."
                                 ),
                                 redacted_evidence=f"{env_k}=***REDACTED_SECRET***",
-                            )
-                        )
-                    elif cls.SECRET_VALUE_PATTERNS.search(val_str):
-                        findings.append(
-                            ConfigSecurityFinding(
-                                issue_id="STATIC-SECRET-INLINE-001",
-                                severity="CRITICAL",
-                                server_name=server_name,
-                                config_path=config_path,
-                                description=(
-                                    f"Server '{server_name}' contains raw token pattern "
-                                    f"in environment key '{env_k}'."
-                                ),
-                                redacted_evidence=f"{env_k}=***REDACTED_API_TOKEN***",
                             )
                         )
 

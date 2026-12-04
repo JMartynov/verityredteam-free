@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import gzip
+import hashlib
 import json
 import logging
 import os
@@ -49,6 +50,167 @@ def decode_snapshot_bytes(payload: bytes) -> dict[str, Any] | None:
             return json.loads(payload.decode("utf-8"))
         except Exception:
             return None
+
+
+def validate_snapshot_payload(
+    payload: dict[str, Any] | None, snapshot_name: str
+) -> dict[str, Any]:
+    """Validate a snapshot payload against the expected top-level schema."""
+    if not isinstance(payload, dict):
+        raise ValueError(f"Snapshot payload for {snapshot_name} is not a JSON object")
+
+    name = Path(snapshot_name).name.lower()
+    if name.startswith("passports"):
+        expected_key = "passports"
+    elif name.startswith("vulnerabilities"):
+        expected_key = "vulnerabilities"
+    else:
+        return payload
+
+    section = payload.get(expected_key)
+    if not isinstance(section, dict) or not section:
+        raise ValueError(
+            f"Snapshot {snapshot_name} is missing a non-empty '{expected_key}' mapping"
+        )
+    return payload
+
+
+def _verification_outcome(result: Any) -> tuple[bool, str]:
+    getter = getattr(result, "get", None)
+    if callable(getter):
+        try:
+            verified = getter("verified")
+            if verified is not None:
+                return bool(verified), str(getter("reason") or "")
+        except Exception:
+            pass
+    for candidate in (
+        result if isinstance(result, dict) else None,
+        getattr(result, "data", None),
+    ):
+        if isinstance(candidate, dict):
+            return bool(candidate.get("verified")), str(candidate.get("reason") or "")
+    try:
+        converted = dict(result)
+    except Exception:
+        converted = None
+    if isinstance(converted, dict):
+        return bool(converted.get("verified")), str(converted.get("reason") or "")
+    verified_attr = getattr(result, "verified", None)
+    if verified_attr is not None:
+        return bool(verified_attr), str(getattr(result, "reason", "") or "")
+    return bool(result), ""
+
+
+def verify_snapshot_sigstore(
+    target_path: Path | str,
+    bundle_path: Path | str | None = None,
+    manifest_path: Path | str | None = None,
+    expected_identity: str | None = None,
+    expected_issuer: str | None = None,
+    offline: bool = False,
+) -> bool:
+    """Verify a downloaded snapshot via a Sigstore bundle or a SHA-256 manifest."""
+    target = Path(target_path)
+    if not target.is_file():
+        raise ValueError(f"Snapshot artifact not found: {target}")
+
+    if bundle_path is not None:
+        bundle = Path(bundle_path)
+        if not bundle.is_file():
+            raise ValueError(f"Sigstore bundle not found: {bundle}")
+        import mcp_vulnerabilities.attestation.verifier as att_verifier
+
+        kwargs: dict[str, Any] = {"offline": offline}
+        if expected_identity is not None:
+            kwargs["expected_identity"] = expected_identity
+        if expected_issuer is not None:
+            kwargs["expected_issuer"] = expected_issuer
+        result = att_verifier.verify_sigstore_bundle(target, bundle, **kwargs)
+        verified, reason = _verification_outcome(result)
+        if not verified:
+            raise ValueError(
+                f"Sigstore verification failed for {target}: "
+                f"{reason or 'unknown reason'}"
+            )
+        return True
+
+    if manifest_path is not None:
+        manifest_file = Path(manifest_path)
+        if not manifest_file.is_file():
+            raise ValueError(f"Manifest file not found: {manifest_file}")
+        try:
+            manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+        except Exception as exc:
+            raise ValueError(
+                f"Invalid manifest file {manifest_file}: {exc}"
+            ) from exc
+        files = manifest.get("files") if isinstance(manifest, dict) else None
+        if not isinstance(files, dict):
+            raise ValueError(
+                f"Manifest {manifest_file} does not contain a 'files' mapping"
+            )
+        entry = files.get(target.name)
+        if not isinstance(entry, dict):
+            raise ValueError(f"Manifest {manifest_file} has no entry for {target.name}")
+        content = target.read_bytes()
+        expected_sha = str(entry.get("sha256", "")).strip().lower()
+        actual_sha = hashlib.sha256(content).hexdigest()
+        if not expected_sha or actual_sha != expected_sha:
+            raise ValueError(
+                f"SHA-256 mismatch for {target.name}: "
+                f"expected {expected_sha}, got {actual_sha}"
+            )
+        expected_size = entry.get("size")
+        if expected_size is not None and int(expected_size) != len(content):
+            raise ValueError(
+                f"Size mismatch for {target.name}: "
+                f"expected {expected_size}, got {len(content)}"
+            )
+        return True
+
+    raise ValueError("Either bundle_path or manifest_path must be provided")
+
+
+def _fetch_bytes(url: str) -> bytes:
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "VerityRedTeam-SnapshotFetcher/1.0"}
+    )
+    with urllib.request.urlopen(
+        req, context=_create_ssl_context(), timeout=15.0
+    ) as resp:
+        return resp.read()
+
+
+def _verify_downloaded_snapshot(
+    content: bytes,
+    cached_filename: str,
+    bundle_bytes: bytes | None,
+    manifest_bytes: bytes | None,
+    expected_identity: str | None,
+    expected_issuer: str | None,
+    offline: bool,
+) -> None:
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_root = Path(tmp_dir)
+        target = tmp_root / cached_filename
+        target.write_bytes(content)
+        if bundle_bytes is not None:
+            bundle = tmp_root / f"{cached_filename}.sigstore.json"
+            bundle.write_bytes(bundle_bytes)
+            verify_snapshot_sigstore(
+                target,
+                bundle_path=bundle,
+                expected_identity=expected_identity,
+                expected_issuer=expected_issuer,
+                offline=offline,
+            )
+        elif manifest_bytes is not None:
+            manifest = tmp_root / "manifest.json"
+            manifest.write_bytes(manifest_bytes)
+            verify_snapshot_sigstore(target, manifest_path=manifest)
+        else:
+            raise ValueError("No verification artifact available")
 
 
 def resolve_cached_snapshot(cached_filename: str) -> Path | None:
@@ -159,17 +321,25 @@ def fetch_remote_snapshot(
     cached_filename: str,
     max_age_seconds: float = DEFAULT_TTL_SECONDS,
     force_refresh: bool = False,
+    *,
+    bundle_url: str | None = None,
+    manifest_url: str | None = None,
+    expected_identity: str | None = None,
+    expected_issuer: str | None = None,
+    offline: bool = False,
 ) -> dict[str, Any] | None:
     """Fetch a compressed JSON snapshot from a remote URL with disk caching."""
     cache_dir = _get_cache_dir()
     cache_path = cache_dir / cached_filename
     etag_path = cache_dir / f"{cached_filename}.etag"
 
-    if _is_offline():
+    if offline or _is_offline():
         return _offline_snapshot(cached_filename)
 
+    requires_verification = bool(bundle_url or manifest_url)
+
     # Check local cache validity
-    if not force_refresh and cache_path.is_file():
+    if not requires_verification and not force_refresh and cache_path.is_file():
         mtime = cache_path.stat().st_mtime
         if (time.time() - mtime) < max_age_seconds:
             try:
@@ -180,7 +350,12 @@ def fetch_remote_snapshot(
 
     # Perform conditional HTTP GET
     headers = {"User-Agent": "VerityRedTeam-SnapshotFetcher/1.0"}
-    if not force_refresh and cache_path.is_file() and etag_path.is_file():
+    if (
+        not requires_verification
+        and not force_refresh
+        and cache_path.is_file()
+        and etag_path.is_file()
+    ):
         try:
             etag = etag_path.read_text(encoding="utf-8").strip()
             if etag:
@@ -201,6 +376,27 @@ def fetch_remote_snapshot(
 
             content = resp.read()
             etag = resp.headers.get("ETag")
+
+            if requires_verification:
+                bundle_bytes = _fetch_bytes(bundle_url) if bundle_url else None
+                manifest_bytes = (
+                    _fetch_bytes(manifest_url) if manifest_url else None
+                )
+                try:
+                    _verify_downloaded_snapshot(
+                        content,
+                        cached_filename,
+                        bundle_bytes,
+                        manifest_bytes,
+                        expected_identity,
+                        expected_issuer,
+                        offline,
+                    )
+                except Exception as verify_err:
+                    logger.warning(
+                        "Snapshot verification failed for %s: %s", url, verify_err
+                    )
+                    return None
 
             # Cache persistence is best-effort and must not fail the network fetch
             try:
