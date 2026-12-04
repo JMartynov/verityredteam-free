@@ -25,21 +25,26 @@
 
 ## 2. DeepSeek Cost-Gated Parallel Worktree Workflow
 
-Delegate **production code, test files, and repetitive doc/board parity edits** (`*.py`, `*.sh`, `Dockerfile`, CI workflows, [`README.md`](README.md), `docs/*.md`, [`TASK_BOARD.md`](TASK_BOARD.md)) via `~/.gemini/config/skills/aider-deepseek/scripts/aider_bridge.py` (`deepseek/deepseek-flash`) following an **ATDD Red → Lock → Risk-Gated Review + Gated Merge** workflow. Documentation and board parity sweeps are delegated to DeepSeek Finalizers too (see Step 7), not hand-edited in Antigravity subagents.
+Delegate **production code, test files, and release copy edits** (`*.py`, `*.sh`, `Dockerfile`, CI workflows, [`README.md`](README.md), `docs/*.md`) via `~/.gemini/config/skills/aider-deepseek/scripts/aider_bridge.py` (`deepseek/deepseek-flash`) following an **ATDD Red → Lock → Risk-Gated Review + Gated Merge** workflow. Large [`TASK_BOARD.md`](TASK_BOARD.md) board/index updates use deterministic Python/portal scripts, never LLM search/replace; DeepSeek Finalizers handle bounded `README.md` / release copy only (see Step 7), not hand-edited in Antigravity subagents.
 
 ### Delegation Modes (`--mode`)
 
 | Mode | Use for | `--files` |
 | --- | --- | --- |
-| `--mode detailed` | Short, surgical edits: 1–3 known files, doc/board parity updates. | **Required** |
-| `--mode medium` | Standard feature/bugfix tasks. | Optional; lightweight scope when omitted. |
-| `--mode max-delegate` | Multi-file features/refactors where DeepSeek owns scoping, architecture, and verification. | Omit to auto-scope. |
+| `--mode detailed` | Short, surgical edits: 1–3 known files, tiny parity updates. | **Required** |
+| `--mode medium` | **Default once `Researcher` identified target files**: standard feature/bugfix or bounded release copy (`<=3` files). Explicit `--files` auto-enables `--no-questions` when `--test-cmd` is set. | Explicit when researched |
+| `--mode max-delegate` | **Only** unresearched/greenfield multi-file work where DeepSeek owns scoping, architecture, and verification. | Omit to auto-scope. |
 | `--mode research` | Read-only analysis or web/codebase search. | n/a |
 
 ### Contract & Context Hygiene
 - Always pass `--message-file <path>` for multi-line prompts (never inline `MSG=$(cat <<'EOF' ... EOF)` heredocs).
 - Pass `--allow-large-context` **upfront** whenever `src/verity/cli.py` or any `--read-files` spec exceeds 400 lines.
 - Never delete `.aider-sessions/<task_id>` after a `reply` error; run `inspect --json`, then resume with `turn --restore --allow-large-context` to keep the prefix cache warm.
+
+### Subagent & Model Guardrails
+
+- **Turn cap**: never exceed `25` turns in a single subagent; split multi-repo or multi-milestone board/doc updates into stateless per-repo batches to avoid quadratic Gemini cache-read growth.
+- **`flash_lite` scope**: single-command mechanical tasks only (`merge-worktree`, `pytest` verification) with an explicit `--cwd` pre-check. Use `flash` for multi-step DeepSeek engineering or multi-repo work.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
@@ -71,7 +76,7 @@ Delegate **production code, test files, and repetitive doc/board parity edits** 
    - Never use `aider_bridge.py --plan-align` for read-only repo audits (use Antigravity `research` `flash` subagents or `aider_bridge.py scope`). Use `--plan-align` only when true architectural ambiguity exists.
 
 3. **Pass 1 — Smart Dispatch & Closed-Loop TDD (`--worktree --no-auto-merge`)**:
-   - Invoke `aider_bridge.py dispatch` (auto-selects Tier 1 `patch`, Tier 2 `surgical`, Tier 3 `architect` + `plan_align`, or Tier 4 `research`) via an ephemeral sub-agent (`flash_lite` / `flash`) with explicit `--files` and `--read-files` (never broad globs). Pick `--mode` from the table above; `--mode detailed` requires explicit `--files`. Use `--worktree --no-auto-merge` with both `--test-cmd` and `--lint-cmd` for in-turn closed-loop TDD self-healing:
+   - Invoke `aider_bridge.py dispatch` (auto-selects Tier 1 `patch`, Tier 2 `surgical`, Tier 3 `architect` + `plan_align`, or Tier 4 `research`) via an ephemeral `flash` sub-agent with explicit `--files` and `--read-files` (never broad globs). **Default to `--mode medium` with explicit `--files` whenever `Researcher` has already identified the target files** (auto-enables `--no-questions` when `--test-cmd` is set); reserve `--mode max-delegate` for unresearched/greenfield tasks and `--mode detailed` for 1–3 known-file edits. Use `--worktree --no-auto-merge` with both `--test-cmd` and `--lint-cmd` for in-turn closed-loop TDD self-healing:
      ```bash
      python3 ~/.gemini/config/skills/aider-deepseek/scripts/aider_bridge.py dispatch \
        --task-id "<task_id>" \
@@ -116,14 +121,14 @@ Delegate **production code, test files, and repetitive doc/board parity edits** 
    - Run `aider_bridge.py merge-worktree --task-id "<task_id>"` (acquires `.git/aider_merge.lock.d`, enforces the exit-`5` guard on `.aider-sessions/<task_id>/state.json`, auto-rebases, merges into `main`, and removes the worktree) **THEN** `aider_bridge.py cleanup --task-id "<task_id>"` **only after all required passes and verification gates pass**.
 
 7. **Research Delegation & Documentation Finalizers**:
-   - **Researcher → ATDD Author Signature Manifest**: Run `aider_bridge.py scope --json` **synchronously first**; do not read files in parallel while `scope` runs, and never invoke `rg` (not on PATH). Researcher subagents MUST emit a compact **Signature Manifest** (`--files`, `--read-files`, exact symbol/function signatures, and explicit rule-catalog scope such as whether new rules join `DEFAULT_RULES` / `STATIC_RULE_IDS`) so the ATDD Author (or DeepSeek `--mode detailed`) does not re-read the codebase.
-   - **Mandatory DeepSeek Delegation in Docs/Release Finalizers**: Docs/Release Finalizer subagents MUST dispatch repetitive doc, board, parity-test, and version-bump edits ([`README.md`](README.md), `docs/*.md`, `scripts/build_docs_portal.py`, [`TASK_BOARD.md`](TASK_BOARD.md), parity tests) via `aider_bridge.py dispatch --mode detailed` (passing parity tests + `ruff check` as `--test-cmd` / `--lint-cmd`, e.g. [`tests/unit/test_documentation_parity.py`](tests/unit/test_documentation_parity.py)) instead of performing manual Gemini `edit_file` loops:
+   - **Researcher → ATDD Author Signature Manifest**: Run `aider_bridge.py scope --json` **synchronously first**; do not read files in parallel while `scope` runs, and never invoke `rg` (not on PATH). `Researcher` MUST write a structured `<scratch>/<milestone>_manifest.md` (file paths, exact line ranges, function/class signatures, and explicit rule-catalog scope such as whether new rules join `DEFAULT_RULES` / `STATIC_RULE_IDS`) and hand `ATDD Author` only that path—never truncated inline prose—so neither re-reads the codebase.
+   - **Mandatory DeepSeek Delegation in Docs/Release Finalizers**: Docs/Release Finalizer subagents MUST use deterministic Python/portal scripts for `TASK_BOARD.md` and index updates and MUST NOT use LLM search/replace (`edit_file` or Aider) on large board files. Limit DeepSeek `--mode medium` (`<=3` files) to [`README.md`](README.md), `docs/*.md`, parity tests, and release copy via `aider_bridge.py dispatch --mode medium` (passing parity tests + `ruff check` as `--test-cmd` / `--lint-cmd`, e.g. [`tests/unit/test_documentation_parity.py`](tests/unit/test_documentation_parity.py)) instead of performing manual Gemini `edit_file` loops:
      ```bash
      python3 ~/.gemini/config/skills/aider-deepseek/scripts/aider_bridge.py dispatch \
        --task-id "<task_id>" \
-       --mode detailed \
+       --mode medium \
        --worktree --no-auto-merge \
-       --files README.md docs/cli/reference.md TASK_BOARD.md \
+       --files README.md docs/cli/reference.md \
        --read-files tests/unit/test_documentation_parity.py \
        --test-cmd "UV_PROJECT_ENVIRONMENT=/Users/ivan/Project/3t.tools.intellij/verityredteam-free/.venv uv run --no-sync pytest tests/unit/test_documentation_parity.py" \
        --lint-cmd "UV_PROJECT_ENVIRONMENT=/Users/ivan/Project/3t.tools.intellij/verityredteam-free/.venv uv run --no-sync ruff check src tests" \
