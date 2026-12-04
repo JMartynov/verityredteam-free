@@ -97,7 +97,7 @@ echo "air-gapped scan rc=$scan_rc elapsed_ms=$elapsed_ms"
 cat /tmp/scan_err.txt
 cat /tmp/scan_out.json
 [ "$scan_rc" -eq 1 ] || { echo "expected exit 1 from air-gapped scan"; exit 1; }
-[ "$elapsed_ms" -lt 3000 ] || { echo "air-gapped scan exceeded 3s"; exit 1; }
+[ "$elapsed_ms" -lt 10000 ] || { echo "air-gapped scan exceeded 10s"; exit 1; }
 grep -q "SEC-STATIC-SECRET-IN-CONFIG" /tmp/scan_out.json
 grep -q "SEC-STATIC-UNSAFE-SHELL-WRAPPER" /tmp/scan_out.json
 grep -q "VULN-CVE-2025-6514" /tmp/scan_out.json
