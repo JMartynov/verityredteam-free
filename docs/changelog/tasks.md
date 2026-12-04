@@ -133,6 +133,28 @@ consolidated onto `MultiClientConfigScanner`
 (`src/verity/discovery/config_scanner.py`), delegating secret
 detection, parsing, and server extraction.
 
+### v0.2.14 — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) & Optional YARA Engine
+
+Adds deterministic multi-framework agent source scanning. Shared AST
+helpers live in `src/verity/scanner/agent_common.py`
+(`AgentSourceVisitor`, `detect_sink`, `module_imports`,
+`call_dotted_name`), and three visitors extend them:
+`src/verity/scanner/langchain_ast.py` (`LangChainAstVisitor`,
+`scan_langchain_source`, `scan_langchain_file`),
+`src/verity/scanner/crewai_ast.py` (`CrewAiAstVisitor`,
+`scan_crewai_source`, `scan_crewai_file`,
+`VERITY-AST-CREWAI-CODE-EXEC`), and
+`src/verity/scanner/autogen_ast.py` (`AutoGenAstVisitor`,
+`scan_autogen_source`, `scan_autogen_file`,
+`VERITY-AST-AUTOGEN-NO-DOCKER`). An optional YARA engine
+(`src/verity/scanner/yara_engine.py`, `YaraSignatureEngine`,
+`YaraScanStatus`, `is_yara_available`, `VERITY-YARA-<rule>`)
+degrades gracefully when `yara-python` is absent. All three visitors
+and the YARA engine are wired into `McpAstScannerEngine`
+(`src/verity/scanner/engine.py`, `_scan_python_with_frameworks` and
+`yara_rules_dir`) and covered by
+`tests/unit/scanner/test_multi_framework_and_yara.py`.
+
 ### Continuous Engineering Ledger (M12-M66)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
@@ -177,7 +199,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M49** — Opt-In `--llm-assist` Semantic Alignment Analyzer on UCP Path B (`TASK-87-FREE`) (Done)
 - **M50** — Free `PRO_FEATURE_REQUIRED` Plugin Hooks for `--autofix` and `--explain` (`TASK-88-89-FREE`) (Done)
 - **M51** — Bundled Snapshot Sync (`passports`/`vulns`), Sigstore Verification & Config Scanner Dedup (`TASK-94-FREE`) (Done)
-- **M52** — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) & Optional YARA Engine (`TASK-95-FREE`) (Not Done)
+- **M52** — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) & Optional YARA Engine (`TASK-95-FREE`) (Done)
 - **M53** — Pre-Boot Maintainer & Package Reputation Scoring (0-100) (`TASK-97-FREE`) (Not Done)
 - **M54** — GitHub Pipeline Publishing, Homebrew Tap, GitHub Releases & Upstream Sync Automation (`TASK-111-FREE`) (Done)
 - **M55** — CI Workflow Hygiene, Dynamic E2E Container Version Parity & Static Security Gates (`TASK-112-FREE`) (Done)
@@ -248,7 +270,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-87 | M49 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-88 | M50 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-94 | M51 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-95 | M52 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-95 | M52 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-97 | M53 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-111 | M54 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-112 | M55 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -677,8 +699,8 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M52 — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) & Optional YARA Engine (`TASK-95-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Not Done
-- **Scope:** `langchain_ast.py`, `crewai_ast.py`, `autogen_ast.py` visitors + optional `yara_engine.py` graceful fallback
+- **Status:** Done
+- **Scope:** `agent_common.py`, `langchain_ast.py`, `crewai_ast.py`, `autogen_ast.py` visitors + optional `yara_engine.py` graceful fallback (`v0.2.14`)
 - **Task references:** TASK-95
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 

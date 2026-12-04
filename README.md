@@ -600,6 +600,8 @@ opt-in `--scan-global` for global npm / `~/.npm/_npx` MCP packages.
 | `VERITY-AST-CWE-79-XSS` | CWE-79 | HIGH | Unescaped HTML/script injection in output |
 | `VERITY-AST-CWE-862-BOLA` | CWE-862 | HIGH | Missing tenant verification in multi-tenant tools |
 
+Multi-framework agent SAST extends the Python scanner: shared sink detection lives in `src/verity/scanner/agent_common.py`, and dedicated visitors extract LangChain (`@tool`, `Tool`, `StructuredTool`, `BaseTool`), CrewAI (`Agent(..., allow_code_execution=True)` -> `VERITY-AST-CREWAI-CODE-EXEC`), and AutoGen (`ConversableAgent` / `UserProxyAgent` / `AssistantAgent` with `use_docker=False` -> `VERITY-AST-AUTOGEN-NO-DOCKER`, plus `@register_for_execution` / `@register_for_llm`) tools while reusing the shared eval/shell/deserialization sink checks. Optional YARA signatures run through `YaraSignatureEngine` (`yara_rules_dir` on `McpAstScannerEngine`) and degrade gracefully when `yara-python` is not installed.
+
 ### TypeScript / JavaScript MCP AST scanning (`VERITY-AST-TS-*`, 5 rules)
 
 `verity scan --path` discovers `.ts`, `.tsx`, `.js`, `.mjs`, and `.cjs` files (skipping `node_modules`, `dist`, and `build`), extracts `server.tool(...)` schemas into `StaticRuleEvaluator` and `UnknownCapabilityProfiler`, and checks deterministic TypeScript/JavaScript sinks:
@@ -818,7 +820,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.13
+    rev: v0.2.14
     hooks:
       - id: verity-scan
 ```

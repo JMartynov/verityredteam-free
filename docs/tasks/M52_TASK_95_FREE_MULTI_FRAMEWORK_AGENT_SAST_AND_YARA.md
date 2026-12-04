@@ -2,7 +2,7 @@
 task_id: M52
 alias: TASK-95-FREE
 title: "Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) & Optional YARA Engine"
-status: Not Done
+status: Done
 priority: Medium (P1)
 size: L
 estimate_days: 5
@@ -13,6 +13,17 @@ target_repos: [verityredteam-free]
 ---
 
 # M52 (`TASK-95-FREE`): Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) & Optional YARA Engine
+
+## Status Note (`Done`, `v0.2.14`)
+
+- **Shipped in `v0.2.14` (`verity-redteam-core==0.2.14`).**
+- **Shared AST helpers**: `src/verity/scanner/agent_common.py` (`AgentSourceVisitor`, `detect_sink`, `module_imports`, `call_dotted_name`).
+- **LangChain visitor**: `src/verity/scanner/langchain_ast.py` (`LangChainAstVisitor`, `scan_langchain_source`, `scan_langchain_file`).
+- **CrewAI visitor**: `src/verity/scanner/crewai_ast.py` (`CrewAiAstVisitor`, `scan_crewai_source`, `scan_crewai_file`, `VERITY-AST-CREWAI-CODE-EXEC`).
+- **AutoGen visitor**: `src/verity/scanner/autogen_ast.py` (`AutoGenAstVisitor`, `scan_autogen_source`, `scan_autogen_file`, `VERITY-AST-AUTOGEN-NO-DOCKER`).
+- **Optional YARA engine**: `src/verity/scanner/yara_engine.py` (`YaraSignatureEngine`, `YaraScanStatus`, `is_yara_available`, `VERITY-YARA-<rule>`) with graceful fallback when `yara-python` is absent.
+- **Engine integration**: `McpAstScannerEngine` (`src/verity/scanner/engine.py`, `_scan_python_with_frameworks` and `yara_rules_dir`).
+- **Tests**: `tests/unit/scanner/test_multi_framework_and_yara.py`.
 
 ## Purpose & Architectural Decisions
 - **Multi-Framework Agent AST Visitors**: Add deterministic Python AST visitors for LangChain (`langchain_ast.py`), CrewAI (`crewai_ast.py`), and AutoGen (`autogen_ast.py`) extracting agent/tool declarations and detecting unsafe shell/eval/deserialization sinks, wired into `McpAstScannerEngine`.
