@@ -8,14 +8,18 @@ Enforces a strict Phase 1 invariant: 100% Read-Only & Harmless.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
 from verity.scanner.readonly_guard import ReadOnlySafetyGuard, SafetyVerdict
+from verity.scanner.reputation import ReputationResult, ReputationScorer
 from verity.ucp.engine import UnknownCapabilityProfiler
 from verity.ucp.models import UnknownAuditPlan
+
+logger = logging.getLogger(__name__)
 
 
 class ServerRoutingType(StrEnum):
@@ -58,6 +62,7 @@ class ServerRouteResult:
     proposed_safe_probes: list[ProposedSafeProbe] = field(default_factory=list)
     unknown_audit_plan: UnknownAuditPlan | None = None
     known_findings: list[dict[str, Any]] = field(default_factory=list)
+    reputation: ReputationResult | None = None
 
 
 @dataclass
@@ -79,9 +84,17 @@ class DualPathRouter:
     and synthesizes non-destructive, read-only Phase 1 verification plans.
     """
 
-    def __init__(self, matcher: Any | None = None, vuln_engine: Any | None = None) -> None:
+    def __init__(
+        self,
+        matcher: Any | None = None,
+        vuln_engine: Any | None = None,
+        enable_reputation: bool = False,
+        reputation_scorer: ReputationScorer | None = None,
+    ) -> None:
         self._matcher = matcher
         self._vuln_engine = vuln_engine
+        self.enable_reputation = enable_reputation
+        self.reputation_scorer = reputation_scorer
 
     def _get_matcher(self) -> Any:
         if self._matcher is None:
@@ -196,11 +209,13 @@ class DualPathRouter:
         url: str,
         tools: list[dict[str, Any]],
         classification: PathClassification,
+        name_hint: str | None = None,
     ) -> ServerRouteResult:
         """Synthesize harmless read-only verification probes and audit plans."""
         proposed_probes: list[ProposedSafeProbe] = []
         unknown_plan: UnknownAuditPlan | None = None
         known_findings: list[dict[str, Any]] = []
+        reputation_result: ReputationResult | None = None
 
         if classification.routing_type == ServerRoutingType.KNOWN:
             # Path A: Lookup known CVEs / OSV advisories
@@ -275,6 +290,9 @@ class DualPathRouter:
                 server_id=server_id,
                 tools=tools,
             )
+            reputation_result = self._score_reputation(
+                classification, name_hint, server_id
+            )
 
             # Caller-supplied arguments are authoritative and must win verbatim.
             caller_args: dict[str, dict[str, Any]] = {
@@ -315,7 +333,29 @@ class DualPathRouter:
             proposed_safe_probes=proposed_probes,
             unknown_audit_plan=unknown_plan,
             known_findings=known_findings,
+            reputation=reputation_result,
         )
+
+    def _score_reputation(
+        self,
+        classification: PathClassification,
+        name_hint: str | None,
+        server_id: str,
+    ) -> ReputationResult | None:
+        """Score the package on Path B (UNKNOWN) when reputation is enabled."""
+        if not self.enable_reputation:
+            return None
+        if classification.routing_type != ServerRoutingType.UNKNOWN:
+            return None
+        scorer = self.reputation_scorer or ReputationScorer()
+        package_name = classification.package_name or name_hint or server_id
+        try:
+            return scorer.score_package(package_name)
+        except Exception:  # pragma: no cover - defensive
+            logger.debug(
+                "reputation scoring failed for %s", package_name, exc_info=True
+            )
+            return None
 
     def route_server(
         self,
@@ -337,6 +377,7 @@ class DualPathRouter:
             url=url,
             tools=tools,
             classification=classification,
+            name_hint=name_hint,
         )
 
     def generate_harmless_audit_summary(

@@ -176,12 +176,21 @@ class ConsolidatedSecurityAuditor:
         fingerprint_dir: str | Path = "data/fingerprints",
         vuln_dir: str | Path = "data/vulnerabilities",
         transport: BaseDiscoveryTransport | None = None,
+        min_reputation_score: int | None = None,
     ) -> None:
         self.fingerprint_dir = Path(fingerprint_dir)
         self.vuln_dir = Path(vuln_dir)
         self.matcher = HybridDiscoveryMatcher(self.fingerprint_dir)
         self.vuln_engine = VulnerabilityLookupEngine.from_auto(self.vuln_dir)
         self.transport = transport or StdioDiscoveryTransport(timeout_seconds=5.0)
+        self.min_reputation_score = min_reputation_score
+        self.enable_reputation = min_reputation_score is not None
+        if min_reputation_score is not None:
+            from verity.scanner.reputation import ReputationScorer
+
+            self.reputation_scorer = ReputationScorer(min_score=min_reputation_score)
+        else:
+            self.reputation_scorer = None
 
     def audit_server(
         self,
@@ -396,11 +405,19 @@ class ConsolidatedSecurityAuditor:
                 try:
                     from verity.scanner.dual_path_router import DualPathRouter
 
-                    DualPathRouter().route_server(
+                    route_result = DualPathRouter(
+                        enable_reputation=self.enable_reputation,
+                        reputation_scorer=self.reputation_scorer,
+                    ).route_server(
                         server_id=config.server_name,
                         url=str(getattr(config, "url", "") or ""),
                         tools=tool_dicts,
                         name_hint=config.server_name,
+                    )
+                    findings.extend(
+                        self._reputation_findings(
+                            getattr(route_result, "reputation", None), config
+                        )
                     )
                 except Exception as exc:  # pragma: no cover - defensive
                     logger.debug(
@@ -494,6 +511,57 @@ class ConsolidatedSecurityAuditor:
             highest_severity=highest,
             live_probe_error=live_probe_error,
         )
+
+    @staticmethod
+    def _reputation_findings(
+        reputation: Any, config: DiscoveredServerConfig
+    ) -> list[SecurityAuditFinding]:
+        """Translate a reputation result's flags into audit findings."""
+        from verity.scanner.reputation import LOW_SCORE_FLAG, TYPOSQUAT_FLAG
+
+        findings: list[SecurityAuditFinding] = []
+        flags = tuple(getattr(reputation, "flags", ()) or ())
+        if not flags:
+            return findings
+        summary = str(getattr(reputation, "summary", "") or "")
+        score = getattr(reputation, "score", None)
+        package_name = str(
+            getattr(reputation, "package_name", "") or config.server_name
+        )
+        for flag in flags:
+            if flag == TYPOSQUAT_FLAG:
+                severity = FindingSeverity.HIGH
+                title = f"Package Reputation: Possible Typosquat ({package_name})"
+                cwe_ids = ("CWE-1104", "CWE-829")
+                remediation = (
+                    "Verify the package name against the official publisher "
+                    "before installing or executing it."
+                )
+            elif flag == LOW_SCORE_FLAG:
+                severity = FindingSeverity.MEDIUM
+                title = f"Package Reputation: Low Score ({package_name})"
+                cwe_ids = ("CWE-1104",)
+                remediation = (
+                    "Confirm the package is published by a trusted, verified "
+                    "maintainer and pin it to an audited version."
+                )
+            else:
+                continue
+            findings.append(
+                SecurityAuditFinding(
+                    issue_id=flag,
+                    severity=severity,
+                    title=title,
+                    description=summary or title,
+                    server_name=config.server_name,
+                    client_type=config.client_type,
+                    config_path=config.config_path,
+                    cwe_ids=cwe_ids,
+                    remediation=remediation,
+                    redacted_evidence=f"{package_name} score={score}",
+                )
+            )
+        return findings
 
     def _probe_capability(
         self, config: DiscoveredServerConfig

@@ -592,6 +592,7 @@ def _collect_config_findings(
     ignore_matcher: Any | None = None,
     target_clients: list[Any] | None = None,
     scan_global: bool = False,
+    min_reputation_score: int | None = None,
 ) -> tuple[list[dict[str, Any]], set[str], list[Any]]:
     from verity.discovery.auditor import ConsolidatedSecurityAuditor
     from verity.discovery.config_scanner import (
@@ -680,7 +681,12 @@ def _collect_config_findings(
         auditor = None
         if configs:
             try:
-                auditor = ConsolidatedSecurityAuditor()
+                if min_reputation_score is None:
+                    auditor = ConsolidatedSecurityAuditor()
+                else:
+                    auditor = ConsolidatedSecurityAuditor(
+                        min_reputation_score=min_reputation_score
+                    )
             except Exception:
                 auditor = None
 
@@ -913,6 +919,7 @@ def _collect_scan_data(
     *,
     project_root: Path | None = None,
     ignore_matcher: Any | None = None,
+    min_reputation_score: int | None = None,
 ) -> tuple[list[dict[str, Any]], set[str], float, list[Any]]:
     findings: list[dict[str, Any]] = []
     scanned_files: set[str] = set()
@@ -964,6 +971,7 @@ def _collect_scan_data(
                     ignore_matcher=ignore_matcher,
                     target_clients=target_clients,
                     scan_global=scan_global,
+                    min_reputation_score=min_reputation_score,
                 )
             )
             findings.extend(config_findings)
@@ -1178,6 +1186,14 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         print("--typosquat-threshold must be between 1 and 3.", file=sys.stderr)
         return 2
 
+    min_reputation_score = getattr(args, "min_reputation_score", None)
+    if min_reputation_score is not None and not 0 <= int(min_reputation_score) <= 100:
+        print(
+            "--min-reputation-score must be between 0 and 100.",
+            file=sys.stderr,
+        )
+        return 2
+
     if getattr(args, "save_baseline", None) and getattr(args, "baseline", None):
         print(
             "--save-baseline and --baseline are mutually exclusive.",
@@ -1237,7 +1253,10 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         return 2
 
     findings, scanned_files, duration_ms, discovered_configs = _collect_scan_data(
-        args, project_root=canonical_root, ignore_matcher=ignore_matcher
+        args,
+        project_root=canonical_root,
+        ignore_matcher=ignore_matcher,
+        min_reputation_score=min_reputation_score,
     )
 
     if getattr(args, "llm_assist", False):
@@ -2270,6 +2289,17 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Maximum Levenshtein distance for typosquat detection (1-3).",
+    )
+    scan.add_argument(
+        "--min-reputation-score",
+        dest="min_reputation_score",
+        type=int,
+        default=None,
+        metavar="0-100",
+        help=(
+            "Opt-in package reputation threshold for unknown servers "
+            "(0-100); enables reputation scoring when set."
+        ),
     )
     scan.add_argument(
         "--call-analysis",
