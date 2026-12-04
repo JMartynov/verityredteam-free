@@ -9,9 +9,13 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from verity.scanner.autogen_ast import scan_autogen_file
+from verity.scanner.crewai_ast import scan_crewai_file
+from verity.scanner.langchain_ast import scan_langchain_file
 from verity.scanner.models import AstFinding, ScannerSeverity, ScanReport
 from verity.scanner.python_ast import scan_python_file
 from verity.scanner.typescript_ast import TS_JS_SUFFIXES, scan_typescript_file
+from verity.scanner.yara_engine import YaraSignatureEngine
 
 logger = logging.getLogger("verity.scanner.engine")
 
@@ -94,9 +98,33 @@ class McpAstScannerEngine:
         self,
         min_severity: ScannerSeverity = ScannerSeverity.INFO,
         excluded_dirs: Sequence[str] | None = None,
+        yara_rules_dir: str | Path | None = None,
     ) -> None:
         self.min_severity = min_severity
         self.excluded_dirs = set(excluded_dirs) if excluded_dirs else IGNORE_DIRS
+        self._yara_engine: YaraSignatureEngine | None = (
+            YaraSignatureEngine(rules_dir=yara_rules_dir)
+            if yara_rules_dir is not None
+            else None
+        )
+
+    @staticmethod
+    def _finding_key(finding: AstFinding) -> tuple[str, int, str]:
+        """Return a stable location key used to merge framework findings."""
+        return finding.file_path, finding.line_number, finding.cwe_id
+
+    def _scan_python_with_frameworks(self, file_path: Path) -> list[AstFinding]:
+        """Scan a Python file with core and framework visitors, merging by location."""
+        merged: dict[tuple[str, int, str], AstFinding] = {}
+        for finding in scan_python_file(file_path):
+            merged[self._finding_key(finding)] = finding
+        for scanner in (scan_langchain_file, scan_crewai_file, scan_autogen_file):
+            for finding in scanner(file_path):
+                merged[self._finding_key(finding)] = finding
+        if self._yara_engine is not None:
+            for finding in self._yara_engine.scan_file(file_path):
+                merged[self._finding_key(finding)] = finding
+        return list(merged.values())
 
     def scan_path(
         self,
@@ -154,7 +182,7 @@ class McpAstScannerEngine:
             try:
                 suffix = file_path.suffix.lower()
                 if suffix == ".py":
-                    findings = scan_python_file(file_path)
+                    findings = self._scan_python_with_frameworks(file_path)
                 elif suffix in TS_JS_SUFFIXES:
                     findings = scan_typescript_file(file_path)
                 else:
