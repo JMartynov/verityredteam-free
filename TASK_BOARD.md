@@ -4,7 +4,7 @@
 > **GitHub Project Board**: [Project #5: Verity RedTeam Free Task Board](https://github.com/users/JMartynov/projects/5)  
 > **Target Repository (Free Core)**: [`/Users/ivan/Project/3t.tools.intellij/verityredteam-free`](file:///Users/ivan/Project/3t.tools.intellij/verityredteam-free) (`JMartynov/verityredteam-free`)  
 > **Source Repository (Enterprise Pro)**: [`/Users/ivan/Project/3t.tools.intellij/verityredteam`](file:///Users/ivan/Project/3t.tools.intellij/verityredteam)  
-> **Status**: Shipped — Wave 1 (`M1`–`M6`), Wave 2 (`M7`–`M11`), Runtime Hardening (`M12`–`M29`), Distribution (`M30`), CI & Brownfield Baselines (`M31`), GitHub Action & Pre-Commit (`M32`), TypeScript/JS MCP SAST (`M33`), Agent Skill Scanner & Toxic Flows (`M34`), Authenticated Remote Probing & Bait-and-Switch (`M35`), ANSI Terminal & Unicode Deception (`M36`), MCP Schema-Handler Drift & Structured Agent Guidance (`M37`), Docs Portal (`M38`), Realism (`M39`–`M45`), Unified Scan CLI (`M46`), Local Web Viewer (`M47`), Interactive Onboarding & Safe Config Fix (`M48`), Opt-In LLM Semantic Alignment (`M49`), Pro Autofix/Explain Hooks (`M50`), Bundled Snapshot Sync, Sigstore & Dedup (`M51`), Multi-Framework Agent SAST & Optional YARA (`M52`), Pre-Boot Reputation Scoring (`M53`), CI/Release Automation (`M54`–`M55`) [55 / 66 Done]; Active / Queued — Gemini Review Hardening Wave (`M56`–`M66`) [11 Not Done]  
+> **Status**: Shipped — Wave 1 (`M1`–`M6`), Wave 2 (`M7`–`M11`), Runtime Hardening (`M12`–`M29`), Distribution (`M30`), CI & Brownfield Baselines (`M31`), GitHub Action & Pre-Commit (`M32`), TypeScript/JS MCP SAST (`M33`), Agent Skill Scanner & Toxic Flows (`M34`), Authenticated Remote Probing & Bait-and-Switch (`M35`), ANSI Terminal & Unicode Deception (`M36`), MCP Schema-Handler Drift & Structured Agent Guidance (`M37`), Docs Portal (`M38`), Realism (`M39`–`M45`), Unified Scan CLI (`M46`), Local Web Viewer (`M47`), Interactive Onboarding & Safe Config Fix (`M48`), Opt-In LLM Semantic Alignment (`M49`), Pro Autofix/Explain Hooks (`M50`), Bundled Snapshot Sync, Sigstore & Dedup (`M51`), Multi-Framework Agent SAST & Optional YARA (`M52`), Pre-Boot Reputation Scoring (`M53`), CI/Release Automation (`M54`–`M55`) [55 / 69 Done]; Active / Queued — Gemini Review Hardening Wave (`M56`–`M66`) & Upstream Attribution Wave (`M67`–`M69`) [14 Not Done]  
 > **Target Baseline**: `v0.1.0` (`M1`–`M6`) / `v0.2.0` (`M7`–`M11`) / `v0.2.1` (`M12`–`M29`, `M38`–`M45`) / `v0.2.2` (`M30`, `M31`, `M46`) / `v0.2.3` (`M32`, `M54`, `M55` — `verity-redteam-core==0.2.3` & `JMartynov/verity-scan-action@v1`) / `v0.2.4` (`M47` — `verity-redteam-core==0.2.4`) / `v0.2.5` (`M33` — `verity-redteam-core==0.2.5`) / `v0.2.6` (`M34` — `verity-redteam-core==0.2.6`) / `v0.2.7` (`M35` — `verity-redteam-core==0.2.7`) / `v0.2.8` (`M36` — `verity-redteam-core==0.2.8`) / `v0.2.9` (`M37` — `verity-redteam-core==0.2.9`) / `v0.2.10` (`M48` — `verity-redteam-core==0.2.10`) / `v0.2.11` (`M49` — `verity-redteam-core==0.2.11`) / `v0.2.12` (`M50` — `verity-redteam-core==0.2.12`) / `v0.2.13` (`M51` — `verity-redteam-core==0.2.13`) / `v0.2.14` (`M52` — `verity-redteam-core==0.2.14`) / `v0.2.15` (`M53` — `verity-redteam-core==0.2.15`)  
 > **Verification Suite**: `uv run pytest tests/` (`933+ passed, 1 skipped`), `uv run ruff check src tests scripts`, `uv run mkdocs build --strict`  
 > **Architecture Plan**: [`open_core_migration_plan.md`](file:///Users/ivan/Project/3t.tools.intellij/verityredteam/docs/plans/open_core_migration_plan.md)  
@@ -99,7 +99,7 @@ flowchart TD
 
 ## Executive Priority & Decision Grouping Dashboard
 
-- **Completion Snapshot (`55 / 66` `Done`)**: `M1`–`M37`, `M38`, `M39`–`M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`–`M55` (`Done`); `M56`–`M66` (`Not Done`).
+- **Completion Snapshot (`55 / 69` `Done`)**: `M1`–`M37`, `M38`, `M39`–`M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`–`M55` (`Done`); `M56`–`M69` (`Not Done`).
 
 ### High Priority (`P0`) Focus Queue (`Not Done`)
 
@@ -116,16 +116,19 @@ flowchart TD
 - `M63` (`Not Done` — `verity doctor [--format json] [--smoke]` health & spawnability diagnostics)
 - `M64` (`Not Done` — Hardened `--live` MCP sandboxing & `.verity/mcp-lock.json` supply-chain pinning)
 - `M65` (`Not Done` — Production `httpx` client & multi-span grounding for `verity scan --llm-assist`)
+- `M67` (`Not Done` — Structured Provenance Metadata: PURL, `repo_url`, `commit_sha`, OSV `aliases`, Rekor ID, Git trailers & CI validation)
+- `M68` (`Not Done` — Curated Lists & Public OSV v1.6.0 Feeds: `osv-records.zip`, `SHA256SUMS`, release packaging & ecosystem onboarding)
 
 ### Low Priority (`P2`) Queue (`Not Done`)
 
 - `M66` — Local CLI Discovery (`verity discover`) & Unified `ExecutionBackend` + ACP
+- `M69` (`Not Done` — Cross-Repo Thread Linking: `owner/repo#123` PR template & `.github/workflows/check-cross-refs.yml` guardrail)
 
 ### Grouped by Decisions / Target Files / Purposes
 
 1. *Group A — Zero-Friction Distribution & CI/CD Adoption* (`M30` [Done], `M31` [Done], `M32` [Done], `M48` [Done], `M60`, `M61`, `M62`, `M63`)
 2. *Group B — Multi-Language & Multi-Framework SAST Expansion* (`M33` [Done], `M34` [Done], `M52` [Done], `M39` [Done])
-3. *Group C — Transport, Deception & Supply-Chain Hardening* (`M35` [Done], `M36` [Done], `M46` [Done], `M51` [Done], `M53` [Done], `M44` [Done], `M57`, `M64`)
+3. *Group C — Transport, Deception & Supply-Chain Hardening* (`M35` [Done], `M36` [Done], `M46` [Done], `M51` [Done], `M53` [Done], `M44` [Done], `M57`, `M64`, `M67`, `M68`, `M69`)
 4. *Group D — Agent Guidance, Local Viewer & Opt-In Advisory Hooks* (`M37` [Done], `M47` [Done], `M49` [Done], `M50` [Done], `M40` [Done], `M43` [Done], `M56`, `M58`, `M59`, `M65`, `M66`)
 5. *Group E — Product Documentation & Open-Core Foundation* (`M1`–`M29` [Done], `M38` [Done], `M41`–`M42` [Done], `M45` [Done])
 
@@ -163,7 +166,7 @@ flowchart TD
 | **M28** | **Fix Retired `verity-core` Package Name in `AGENTS.md` & Extend Documentation Parity Guard** | Replace `verity-core` with `verity-redteam-core` in `AGENTS.md` and extend `test_no_stale_package_references` | [M28_fix_agents_md_retired_package_name.md](docs/tasks/M28_fix_agents_md_retired_package_name.md) | `Done` | [View Item #M28](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhKQXFA`) |
 | **M29** | **Populate Exact GitHub Project #5 Item IDs & Links Across `TASK_BOARD.md` (`M1`–`M29`)** | Harvest `PVTI_…` item IDs via `gh project item-list 5`, backfill `M1`–`M11` rows/sections, add dynamic parity guard | [M29_exact_task_board_project_links.md](docs/tasks/M29_exact_task_board_project_links.md) | `Done` | [View Item #M29](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhKQXJA`) |
 
-### 📦 Wave 1 Adoption, Docs Portal, Feature Realism & Next-Gen Roadmap (`M30`–`M66`)
+### 📦 Wave 1 Adoption, Docs Portal, Feature Realism & Next-Gen Roadmap (`M30`–`M69`)
 
 > Canonical technical specs and ATDD matrices live in [`docs/tasks/`](docs/tasks). Each row below tracks the `verityredteam-free` deliverable on [Project #5](https://github.com/users/JMartynov/projects/5).
 
@@ -206,6 +209,9 @@ flowchart TD
 | **M64** | **Hardened `--live` MCP Sandboxing & `.verity/mcp-lock.json` Supply-Chain Pinning (`TASK-121-FREE`)** | `StdioDiscoveryTransport` shell denylist, stripped env + isolated `TMPDIR`/`HOME`, `1 MiB`/`10s`/`os.killpg`, `sandbox-exec`/`bwrap`, `verity lock` + canonical `tool_sha256` drift | [M64_TASK_121_FREE_HARDENED_LIVE_SANDBOX_AND_MCP_LOCK.md](docs/tasks/M64_TASK_121_FREE_HARDENED_LIVE_SANDBOX_AND_MCP_LOCK.md) | `Not Done` | [View Item #M64](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOMD30`) |
 | **M65** | **Production `httpx` Client & Multi-Span Grounding for `verity scan --llm-assist` (`TASK-122-FREE`)** | `httpx` (`trust_env=True`, base URLs, `SSL_CERT_FILE`, `Retry-After`, provider SSE) + `GroundedFinding` (`CodeSpan`) `verify_multi_span_grounding` | [M65_TASK_122_FREE_HTTPX_CLIENT_AND_MULTISPAN_GROUNDING.md](docs/tasks/M65_TASK_122_FREE_HTTPX_CLIENT_AND_MULTISPAN_GROUNDING.md) | `Not Done` | [View Item #M65](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOMEAw`) |
 | **M66** | **Local CLI Discovery (`verity discover`) & Unified `ExecutionBackend` + ACP (`TASK-123-FREE`)** | `verity discover` (`TargetStatus` state machine), `ExecutionBackend` protocol, `AcpExecutionBackend` (`agent-client-protocol`), `HeadlessCliBackend` (`pty` fallback + two-tier watchdog) | [M66_TASK_123_FREE_DISCOVER_AND_UNIFIED_EXECUTION_BACKEND_ACP.md](docs/tasks/M66_TASK_123_FREE_DISCOVER_AND_UNIFIED_EXECUTION_BACKEND_ACP.md) | `Not Done` | [View Item #M66](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOMELc`) |
+| **M67** | **Structured Provenance Metadata (PURL, Rekor, Git Trailers & CI Validation) (`TASK-124-FREE`)** | `MCPFingerprintRecord` Draft 2020-12 schema, normalized `PURL`/`repo_url`/`commit_sha`, OSV `aliases`/`related` hygiene, Sigstore Rekor coordinates, Git trailers & `validate-provenance.yml` | [M67_TASK_124_FREE_STRUCTURED_PROVENANCE_METADATA.md](docs/tasks/M67_TASK_124_FREE_STRUCTURED_PROVENANCE_METADATA.md) | `Not Done` | [View Item #M67](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOlHDs`) |
+| **M68** | **Curated Lists & Public OSV v1.6.0 Feeds (Release Packaging & Ecosystem Onboarding) (`TASK-125-FREE`)** | Per-record `MCPVULN-YYYY-NNNN.json` OSV v1.6.0 feed, deterministic `osv-records.zip` + `SHA256SUMS` release packaging, checksum-verified offline load & curated-list onboarding | [M68_TASK_125_FREE_CURATED_LISTS_AND_PUBLIC_OSV_FEEDS.md](docs/tasks/M68_TASK_125_FREE_CURATED_LISTS_AND_PUBLIC_OSV_FEEDS.md) | `Not Done` | [View Item #M68](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOlHFU`) |
+| **M69** | **Cross-Repo Thread Linking PR Template & CI Guardrail (`check-cross-refs.yml`) (`TASK-126-FREE`)** | `.github/PULL_REQUEST_TEMPLATE.md` neutral `owner/repo#123` guidance, closing-keyword ban, max link cap & `scripts/check_cross_refs.py` API guardrail in `.github/workflows/check-cross-refs.yml` | [M69_TASK_126_FREE_CROSS_REPO_THREAD_LINKING_GUARDRAIL.md](docs/tasks/M69_TASK_126_FREE_CROSS_REPO_THREAD_LINKING_GUARDRAIL.md) | `Not Done` | [View Item #M69](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhOlHGo`) |
 
 ---
 
@@ -1351,3 +1357,33 @@ Plan: [`FEATURE_REALISM_ACTION_PLAN_AND_TASKS.md`](docs/reports/FEATURE_REALISM_
 - **Status:** `Not Done` (P2, L)
 - Add `verity discover [--format text|json]` with concurrent `PATH`/fallback-bin probing, `TargetStatus` state machine, and `.verity/probe_cache.json`.
 - Ship unified `ExecutionBackend` (`AcpExecutionBackend` over `agent-client-protocol` + `HeadlessCliBackend` with `stdin=DEVNULL`, `pty.openpty()` fallback, two-tier watchdog, and `os.killpg` teardown).
+
+### M67: Structured Provenance Metadata (PURL, Rekor, Git Trailers & CI Validation) (`TASK-124-FREE`)
+
+**Task Spec**
+- [`M67_TASK_124_FREE_STRUCTURED_PROVENANCE_METADATA.md`](docs/tasks/M67_TASK_124_FREE_STRUCTURED_PROVENANCE_METADATA.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhOlHDs`)
+
+**Status & Deliverables**
+- **Status:** `Not Done` (P1, M)
+- Canonical `MCPFingerprintRecord` Draft 2020-12 schema + `PassportSchemaValidator` checks for `upstream.repo_url`, normalized `upstream.purl` (`pypi`/`npm`/`github`), 40-char lowercase `commit_sha`, and Sigstore Rekor fields (`rekor_log_index`, `rekor_log_id`, `integrated_time`, `certificate_san`, `certificate_issuer`, `bundle_sha256`).
+- Strict OSV `aliases` (identical) vs `related` (adjacent) hygiene in `data_fetcher.py`, canonical Git trailers (`Upstream-Repo`, `Upstream-Commit`, `Package-PURL`, `Rekor-Log-Index`), and `.github/workflows/validate-provenance.yml` rejecting raw `@username` mentions.
+
+### M68: Curated Lists & Public OSV v1.6.0 Feeds (Release Packaging & Ecosystem Onboarding) (`TASK-125-FREE`)
+
+**Task Spec**
+- [`M68_TASK_125_FREE_CURATED_LISTS_AND_PUBLIC_OSV_FEEDS.md`](docs/tasks/M68_TASK_125_FREE_CURATED_LISTS_AND_PUBLIC_OSV_FEEDS.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhOlHFU`)
+
+**Status & Deliverables**
+- **Status:** `Not Done` (P1, M)
+- Per-record OSV v1.6.0 export (`MCPVULN-YYYY-NNNN.json` with `schema_version: "1.6.0"`, `aliases`, `related`, `affected[].package.purl`, `ranges[]`, typed `references[]`) and deterministic `scripts/package_osv_feed.py` producing `osv-records.zip` + `SHA256SUMS` (with checksum-verified offline loading in `data_fetcher.py`).
+- Single-PR curated ecosystem onboarding guide & template (`docs/ecosystem/curated_lists.md`) for `awesome-mcp-servers` and MCP directories with anti-spam cadence guardrails.
+
+### M69: Cross-Repo Thread Linking PR Template & CI Guardrail (`check-cross-refs.yml`) (`TASK-126-FREE`)
+
+**Task Spec**
+- [`M69_TASK_126_FREE_CROSS_REPO_THREAD_LINKING_GUARDRAIL.md`](docs/tasks/M69_TASK_126_FREE_CROSS_REPO_THREAD_LINKING_GUARDRAIL.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhOlHGo`)
+
+**Status & Deliverables**
+- **Status:** `Not Done` (P2, S)
+- `.github/PULL_REQUEST_TEMPLATE.md` section `## Upstream Thread Cross-References (Optional)` enforcing neutral `owner/repo#123` phrasing only when 1-to-1 relevant (banning cross-repo `Fixes`/`Closes`/`Resolves` and bulk drive-by linking).
+- Pure-stdlib `scripts/check_cross_refs.py` + `.github/workflows/check-cross-refs.yml` enforcing per-PR link cap (max `2`), closing-keyword ban, `@username` hygiene, and mockable GitHub REST existence/lock checks.

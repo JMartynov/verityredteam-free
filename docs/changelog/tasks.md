@@ -1,4 +1,4 @@
-# Task Changelog (M01 - M66)
+# Task Changelog (M01 - M69)
 
 This changelog is generated from `TASK_BOARD.md` and
 `docs/tasks/*.md` by `scripts/build_docs_portal.py`. It merges the
@@ -7,7 +7,7 @@ any behaviour back to a milestone and a verification command.
 
 Discovered task specifications with frontmatter `task_id`:
 
-`M30`, `M31`, `M32`, `M33`, `M34`, `M35`, `M36`, `M37`, `TASK-94`, `M39`, `M40`, `M41`, `M42`, `M43`, `M44`, `M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`, `M55`, `M56`, `M57`, `M58`, `M59`, `M60`, `M61`, `M62`, `M63`, `M64`, `M65`, `M66`
+`M30`, `M31`, `M32`, `M33`, `M34`, `M35`, `M36`, `M37`, `TASK-94`, `M39`, `M40`, `M41`, `M42`, `M43`, `M44`, `M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`, `M55`, `M56`, `M57`, `M58`, `M59`, `M60`, `M61`, `M62`, `M63`, `M64`, `M65`, `M66`, `M67`, `M68`, `M69`
 
 ## Release Notes
 
@@ -171,7 +171,7 @@ findings, exposed via `--min-reputation-score 0-100` on
 with zero network I/O. Covered by `tests/unit/test_reputation.py`
 and `tests/unit/test_dual_path_router.py`.
 
-### Continuous Engineering Ledger (M12-M66)
+### Continuous Engineering Ledger (M12-M69)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
 
@@ -230,6 +230,9 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M64** — Hardened `--live` MCP Sandboxing & `.verity/mcp-lock.json` Supply-Chain Pinning (`TASK-121-FREE`) (Not Done)
 - **M65** — Production `httpx` Client & Multi-Span Grounding for `verity scan --llm-assist` (`TASK-122-FREE`) (Not Done)
 - **M66** — Local CLI Discovery (`verity discover`) & Unified `ExecutionBackend` + ACP (`TASK-123-FREE`) (Not Done)
+- **M67** — Structured Provenance Metadata (PURL, Rekor, Git Trailers & CI Validation) (`TASK-124-FREE`) (Not Done)
+- **M68** — Curated Lists & Public OSV v1.6.0 Feeds (Release Packaging & Ecosystem Onboarding) (`TASK-125-FREE`) (Not Done)
+- **M69** — Cross-Repo Thread Linking PR Template & CI Guardrail (`check-cross-refs.yml`) (`TASK-126-FREE`) (Not Done)
 
 ## Task Verification Matrix
 
@@ -301,6 +304,9 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-121 | M64 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-122 | M65 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-123 | M66 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-124 | M67 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-125 | M68 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-126 | M69 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 
 ## Detailed Engineering Notes
 
@@ -830,6 +836,30 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **Status:** Not Done
 - **Scope:** `verity discover` (`TargetStatus` state machine), `ExecutionBackend` protocol, `AcpExecutionBackend` (`agent-client-protocol`), `HeadlessCliBackend` (`pty` fallback + two-tier watchdog)
 - **Task references:** TASK-123
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M67 — Structured Provenance Metadata (PURL, Rekor, Git Trailers & CI Validation) (`TASK-124-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** `MCPFingerprintRecord` Draft 2020-12 schema, normalized `PURL`/`repo_url`/`commit_sha`, OSV `aliases`/`related` hygiene, Sigstore Rekor coordinates, Git trailers & `validate-provenance.yml`
+- **Task references:** TASK-124
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M68 — Curated Lists & Public OSV v1.6.0 Feeds (Release Packaging & Ecosystem Onboarding) (`TASK-125-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** Per-record `MCPVULN-YYYY-NNNN.json` OSV v1.6.0 feed, deterministic `osv-records.zip` + `SHA256SUMS` release packaging, checksum-verified offline load & curated-list onboarding
+- **Task references:** TASK-125
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M69 — Cross-Repo Thread Linking PR Template & CI Guardrail (`check-cross-refs.yml`) (`TASK-126-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** `.github/PULL_REQUEST_TEMPLATE.md` neutral `owner/repo#123` guidance, closing-keyword ban, max link cap & `scripts/check_cross_refs.py` API guardrail in `.github/workflows/check-cross-refs.yml`
+- **Task references:** TASK-126
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
 ## Customer Upgrade Guide
