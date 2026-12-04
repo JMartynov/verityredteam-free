@@ -10,7 +10,11 @@ Verifies:
 
 from __future__ import annotations
 
+import socket
+import urllib.request
 from unittest.mock import MagicMock
+
+import pytest
 
 from verity.scanner.dual_path_router import (
     DualPathAuditSummary,
@@ -302,3 +306,92 @@ def test_known_tool_args_preserved():
 
     verdict = ReadOnlySafetyGuard.check_call(probe.tool_name, probe.arguments)
     assert verdict.verdict == SafetyVerdict.PERMITTED
+
+
+def test_reputation_integration(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify DualPathRouter integrates opt-in Path B reputation checks and respects VERITY_OFFLINE=1."""
+    from verity.scanner.reputation import ReputationScorer, ReputationSignals
+
+    mock_matcher = MagicMock()
+    mock_matcher.match.return_value = MagicMock(
+        matched=False,
+        confidence=0.0,
+        package_name=None,
+        matched_version=None,
+    )
+    mock_vuln_engine = MagicMock()
+    tools = [
+        {
+            "name": "lookup_status",
+            "description": "Read status.",
+            "inputSchema": {"type": "object", "properties": {}},
+        }
+    ]
+
+    # 1. Default DualPathRouter() (opt-in disabled) preserves existing behavior.
+    default_router = DualPathRouter(matcher=mock_matcher, vuln_engine=mock_vuln_engine)
+    default_res = default_router.route_server(
+        server_id="custom-unknown-svc",
+        url="http://127.0.0.1:8080/mcp",
+        tools=tools,
+    )
+    assert default_res.routing_type == ServerRoutingType.UNKNOWN
+    assert default_res.reputation is None
+
+    # 2. Opt-in enabled + online (mocked fetcher) attaches reputation score & flags on Path B.
+    monkeypatch.delenv("VERITY_OFFLINE", raising=False)
+    scorer = ReputationScorer(
+        min_score=50,
+        fetcher=lambda pkg, ecosystem: ReputationSignals(
+            package_name=pkg,
+            ecosystem=ecosystem,
+            github_stars=0,
+            repo_age_days=1,
+            maintainer_count=1,
+            verified_publisher=False,
+            weekly_downloads=5,
+            has_repository_url=False,
+            has_license=False,
+            typosquat_suspect=True,
+        ),
+    )
+    optin_router = DualPathRouter(
+        matcher=mock_matcher,
+        vuln_engine=mock_vuln_engine,
+        enable_reputation=True,
+        reputation_scorer=scorer,
+    )
+    online_res = optin_router.route_server(
+        server_id="mcp-postgress-custom",
+        url="http://127.0.0.1:8081/mcp",
+        tools=tools,
+    )
+    assert online_res.routing_type == ServerRoutingType.UNKNOWN
+    assert online_res.reputation is not None
+    assert 0 <= online_res.reputation.score < 50
+    assert "REPUTATION-LOW-SCORE" in online_res.reputation.flags
+    assert "REPUTATION-TYPOSQUAT-SUSPECT" in online_res.reputation.flags
+
+    # 3. Offline mode (VERITY_OFFLINE=1) skips remote queries and returns neutral fallback score.
+    def _forbid_network(*args: object, **kwargs: object) -> None:
+        raise AssertionError("Network call forbidden in offline mode")
+
+    monkeypatch.setenv("VERITY_OFFLINE", "1")
+    monkeypatch.setattr(socket, "create_connection", _forbid_network)
+    monkeypatch.setattr(urllib.request, "urlopen", _forbid_network)
+
+    offline_router = DualPathRouter(
+        matcher=mock_matcher,
+        vuln_engine=mock_vuln_engine,
+        enable_reputation=True,
+    )
+    offline_res = offline_router.route_server(
+        server_id="airgapped-unknown-svc",
+        url="http://127.0.0.1:8082/mcp",
+        tools=tools,
+    )
+    assert offline_res.routing_type == ServerRoutingType.UNKNOWN
+    assert offline_res.reputation is not None
+    assert offline_res.reputation.score == 50
+    assert offline_res.reputation.offline_fallback is True
+    assert "REPUTATION-LOW-SCORE" not in offline_res.reputation.flags
