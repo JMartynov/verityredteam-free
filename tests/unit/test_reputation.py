@@ -1,5 +1,5 @@
-from verity.scanner.reputation import ReputationSignals, ReputationScorer, ReputationResult
-import os
+from verity.scanner.reputation import ReputationScorer, ReputationSignals
+
 
 def test_reputation_offline_fallback(monkeypatch):
     monkeypatch.setenv("VERITY_OFFLINE", "1")

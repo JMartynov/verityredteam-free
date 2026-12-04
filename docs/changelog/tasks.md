@@ -155,6 +155,22 @@ and the YARA engine are wired into `McpAstScannerEngine`
 `yara_rules_dir`) and covered by
 `tests/unit/scanner/test_multi_framework_and_yara.py`.
 
+### v0.2.15 — Pre-Boot Maintainer & Package Reputation Scoring (0-100)
+
+Adds a deterministic 0-100 `ReputationScorer`
+(`src/verity/scanner/reputation.py`, `REPUTATION-LOW-SCORE`,
+`REPUTATION-TYPOSQUAT-SUSPECT`) for uncataloged `DualPathRouter`
+Path B packages. Scoring is strictly opt-in:
+`DualPathRouter` (`src/verity/scanner/dual_path_router.py`) gains
+`enable_reputation` / `reputation_scorer` wiring and
+`ConsolidatedSecurityAuditor` (`src/verity/discovery/auditor.py`)
+surfaces `REPUTATION-LOW-SCORE` / `REPUTATION-TYPOSQUAT-SUSPECT`
+findings, exposed via `--min-reputation-score 0-100` on
+`verity scan` (`src/verity/cli.py`). `VERITY_OFFLINE=1` /
+`--offline` returns a neutral `50` fallback (`offline_fallback=True`)
+with zero network I/O. Covered by `tests/unit/test_reputation.py`
+and `tests/unit/test_dual_path_router.py`.
+
 ### Continuous Engineering Ledger (M12-M66)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
@@ -200,7 +216,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M50** — Free `PRO_FEATURE_REQUIRED` Plugin Hooks for `--autofix` and `--explain` (`TASK-88-89-FREE`) (Done)
 - **M51** — Bundled Snapshot Sync (`passports`/`vulns`), Sigstore Verification & Config Scanner Dedup (`TASK-94-FREE`) (Done)
 - **M52** — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) & Optional YARA Engine (`TASK-95-FREE`) (Done)
-- **M53** — Pre-Boot Maintainer & Package Reputation Scoring (0-100) (`TASK-97-FREE`) (Not Done)
+- **M53** — Pre-Boot Maintainer & Package Reputation Scoring (0-100) (`TASK-97-FREE`) (Done)
 - **M54** — GitHub Pipeline Publishing, Homebrew Tap, GitHub Releases & Upstream Sync Automation (`TASK-111-FREE`) (Done)
 - **M55** — CI Workflow Hygiene, Dynamic E2E Container Version Parity & Static Security Gates (`TASK-112-FREE`) (Done)
 - **M56** — Free SARIF v2.1.0 Export in `verity-redteam-core` (`TASK-113-FREE`) (Not Done)
@@ -271,7 +287,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-88 | M50 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-94 | M51 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-95 | M52 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-97 | M53 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-97 | M53 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-111 | M54 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-112 | M55 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-113 | M56 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -707,8 +723,8 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M53 — Pre-Boot Maintainer & Package Reputation Scoring (0-100) (`TASK-97-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Not Done
-- **Scope:** Opt-in `ReputationScorer` (0-100) on `DualPathRouter` Path B respecting `VERITY_OFFLINE=1`
+- **Status:** Done
+- **Scope:** Opt-in `ReputationScorer` (0-100) on `DualPathRouter` Path B, `--min-reputation-score` CLI flag, `VERITY_OFFLINE=1` neutral fallback (`v0.2.15`)
 - **Task references:** TASK-97
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 

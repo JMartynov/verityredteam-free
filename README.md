@@ -713,6 +713,18 @@ verity scan --path ./src/my_mcp_server --llm-assist --llm-provider ollama
 verity scan --path ./src/my_mcp_server --llm-assist --llm-provider deepseek --llm-model deepseek-chat --fail-on-advisory
 ```
 
+### Pre-Boot Package Reputation Scoring (`--min-reputation-score`)
+
+`ReputationScorer` (`src/verity/scanner/reputation.py`) computes deterministic 0–100 scores for uncataloged `DualPathRouter` Path B packages, emitting `REPUTATION-LOW-SCORE` and `REPUTATION-TYPOSQUAT-SUSPECT` flags.
+
+- The opt-in `--min-reputation-score 0-100` flag on `verity scan` enables Path B reputation scoring on `ConsolidatedSecurityAuditor` / `DualPathRouter`; it is omitted by default.
+- Scoring respects `--offline` and `VERITY_OFFLINE=1`, performing zero network I/O and returning a neutral `50` fallback score (`offline_fallback=True`).
+
+```bash
+verity scan --min-reputation-score 60 --live-probe
+verity scan --offline --min-reputation-score 60
+```
+
 ## Tier 1 — Must-Have Product Core
 
 The twelve capabilities a team installs Verity for. Everything is available in the Apache-2.0 Free edition unless the row carries the `[Pro]` badge.
@@ -820,7 +832,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.14
+    rev: v0.2.15
     hooks:
       - id: verity-scan
 ```

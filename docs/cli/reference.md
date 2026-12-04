@@ -21,14 +21,14 @@ verity
 - `terminal` is the default for both `scan` and `test`.
 - Color is enabled only when stderr is a TTY and `NO_COLOR` is unset.
 - Reports go to stdout (or `--output`); diagnostics and progress go to stderr.
-- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.14` and exits `0`).
+- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.15` and exits `0`).
 - Repeated scans and tests are deterministic: the same input produces the same fingerprints.
 
 ### Global options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-V`, `--version` | flag | — | Print `verity 0.2.14` and exit 0 |
+| `-V`, `--version` | flag | — | Print `verity 0.2.15` and exit 0 |
 | `--help` | flag | — | Print help for the command and exit 0 |
 
 ### Exit codes
@@ -70,7 +70,7 @@ Precedence, highest first: command-line flag → environment variable → built-
 verity scan [--config-file PATH [PATH ...]] [--schema-file PATH] [--path PATH [PATH ...]]
             [--root DIR] [--config PATH] [--ignore-file PATH]
             [--client NAME [NAME ...]] [--scan-global]
-            [--scanners LIST] [--typosquat-threshold {1,2,3}]
+            [--scanners LIST] [--typosquat-threshold {1,2,3}] [--min-reputation-score 0-100]
             [--call-analysis | --no-call-analysis] [--reachable-only] [--manifest PATH]
             [--compliance STANDARD] [--fail-on-non-compliant]
             [--save-inventory-baseline PATH] [--compare-inventory-baseline PATH] [--fail-on-drift]
@@ -100,6 +100,7 @@ Statically audits discovered MCP/LLM configuration files (across 17 clients with
 | `--scan-global` | flag | off | Also scan globally installed npm / `~/.npm/_npx` MCP packages (opt-in) |
 | `--scanners` | list | offline defaults | Comma-separated scanners (`all`, `config`, `vuln`, `secret`, `ast`, `taint`, `typosquat`, `conflict`). Defaults to `config,vuln,secret,ast,typosquat,conflict` (+ `taint` when `--path` is set), or inventory-only when `--format cyclonedx\|spdx` is used without `--scanners` |
 | `--typosquat-threshold` | int | `2` | Maximum Damerau-Levenshtein distance (`1`–`3`) for offline BK-Tree typosquatting detection |
+| `--min-reputation-score` | int | — | Opt-in package reputation threshold (0–100) for DualPathRouter Path B unknown servers via ReputationScorer; respects VERITY_OFFLINE=1 |
 | `--call-analysis` / `--no-call-analysis` | flag | on | Enable or disable AST call-graph reachability analysis for transitive dependency CVEs |
 | `--reachable-only` | flag | off | Filter transitive vulnerability findings to only those `REACHABLE` from exposed MCP tools |
 | `--manifest` | path | — | Path to a dependency manifest (`package.json`, `requirements.txt`, `uv.lock`, `poetry.lock`, `pyproject.toml`) for transitive reachability |
@@ -186,6 +187,9 @@ verity scan --path . --visualize-ansi-codes
 
 # Opt-in LLM semantic alignment (advisory findings gate CI)
 verity scan --path . --llm-assist --llm-provider ollama --fail-on-advisory
+
+# Opt-in Path B package reputation scoring
+verity scan --min-reputation-score 60 --live-probe
 ~~~
 
 ### Opt-in semantic alignment (`--llm-assist` & `DualPathRouter` UCP Path B)
@@ -196,6 +200,7 @@ verity scan --path . --llm-assist --llm-provider ollama --fail-on-advisory
 - `--llm-provider` accepts `ollama` (default), `deepseek`, `openai`, `anthropic`, or `gemini`; `--llm-model` overrides the provider default.
 - `--fail-on-advisory` returns exit `1` when any `ADVISORY_LLM_ASSIST` finding is present.
 - `ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)` routes non-empty `live_cap.tools` through `DualPathRouter.route_server(...)` for UCP Path B classification.
+- `--min-reputation-score` enables `ReputationScorer` Path B scoring (`REPUTATION-LOW-SCORE`, `REPUTATION-TYPOSQUAT-SUSPECT`); `VERITY_OFFLINE=1` / `--offline` returns a neutral `50` fallback with zero network I/O.
 
 ### Brownfield baselines (`.verity-baseline.json`)
 
@@ -215,7 +220,7 @@ verity scan --path . --llm-assist --llm-provider ollama --fail-on-advisory
 ### Terminal output
 
 ~~~text
-verity 0.2.14 — scan
+verity 0.2.15 — scan
 root: /Users/ivan/app
 mode: offline (no live probes)
 
@@ -266,7 +271,7 @@ Finding object fields:
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.14" },
+  "tool": { "name": "verity", "version": "0.2.15" },
   "scan": {
     "path": "/Users/ivan/app",
     "offline": true,
@@ -307,7 +312,7 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
 {
   "version": "2.1.0",
   "runs": [{
-    "tool": { "driver": { "name": "verity", "version": "0.2.14" } },
+    "tool": { "driver": { "name": "verity", "version": "0.2.15" } },
     "results": [{
       "ruleId": "VERITY-STATIC-SHELL-DROPPER",
       "level": "error",
@@ -423,7 +428,7 @@ verity test --command 'python3 server.py' --baseline .verity-test-baseline.json
 ### Terminal output
 
 ~~~text
-verity 0.2.14 — test
+verity 0.2.15 — test
 mode: demo (4 cases)
 
 CWE-89   SQL injection            vulnerable  payload: ' OR 1=1 --        result: bypass
@@ -453,7 +458,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.14" },
+  "tool": { "name": "verity", "version": "0.2.15" },
   "suite": "demo",
   "cases": [
     {
@@ -771,7 +776,7 @@ Use the official `.pre-commit-hooks.yaml` repository in `.pre-commit-config.yaml
 ~~~yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.14
+    rev: v0.2.15
     hooks:
       - id: verity-scan
       # Optional:
