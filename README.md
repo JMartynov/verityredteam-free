@@ -671,7 +671,7 @@ verity test --command 'python3 server.py' --visualize-ansi-codes
 - `--format sarif` [Pro] — In Verity Free, `--format sarif` returns a deterministic `PRO_FEATURE_REQUIRED` JSON payload (`"ok": false`, `"verdict": "PRO_REQUIRED"`, `"error": "PRO_FEATURE_REQUIRED"`) with exit code 2 and zero partial file writes even when `--output` is supplied; SARIF v2.1.0 export requires `verity-pro`.
 - `--fail-on-severity` / `--fail-on` gates CI at `CRITICAL|HIGH|MEDIUM|LOW|INFO` (`--fail-on-findings` aliases `INFO`); `--path` accepts multiple mixed files (`.py` + `.json`/`.yaml`/`.yml`) and discovers nested monorepo configs.
 - `--save-baseline` / `--baseline` / `--fail-on-new` enable brownfield finding baseline diffing (`.verity-baseline.json` with pre-redaction `verity:v1:` fingerprints), paired with `.verityignore`, `verity.toml` (`[[ignore]]` / `[[allowlists]]`), and inline `# verity-ignore` / `# nosemgrep` suppressions.
-- `--offline` disables remote snapshot fetching and uses local caches only.
+- `--offline` disables remote snapshot fetching and uses local caches only. Verity also ships bundled offline snapshots (`6,643` MCP server passports and `934` OSV v1.6.0 vulnerabilities in `src/verity/data/`), verifies remote snapshot fetches via a Sigstore bundle or SHA-256 manifest (`verify_snapshot_sigstore`, `validate_snapshot_payload` in `verity.data_fetcher`), and shares a single `MultiClientConfigScanner` engine across `StaticConfigScanner`.
 - Exit codes: `0` success, `1` findings, non-compliant scorecard (`--fail-on-non-compliant`), or new findings exceeding the configured gate (or a failing probe), `2` usage/policy/baseline-schema error, inventory drift (`--fail-on-drift`), or gated Pro-only feature such as SARIF export.
 
 The SQL guard (`SqlSecurityGuard`) is also importable as a library from `verity.mcp_library.sql_guard`.
@@ -818,7 +818,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.12
+    rev: v0.2.13
     hooks:
       - id: verity-scan
 ```

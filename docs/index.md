@@ -32,7 +32,7 @@ available in the Apache-2.0 Free edition unless the row carries the `[Pro]` badg
 | Pre-Flight Static Metadata & Tool-Poisoning Screener (13 Rules) | Free | Screens tool names, descriptions, and schema defaults for injection, poisoning, and exfiltration payloads. |
 | NoSQL / MongoDB AST Filter & Tenant Guard (`FilterSecurityGuard`) | [Pro] | Parses Mongo filter documents, rejects operator injection, and binds results to the authenticated tenant. |
 | Multi-Source OSV v1.6.0 Ingestion & DSU Alias Graph | Free | Correlates GHSA, PyPA, RustSec, and ecosystem aliases into one advisory graph per package. |
-| Tri-Layer Structural Fingerprint Matcher & O(1) Index (6k+ Passports) | Free | Identifies which MCP server a schema came from, even when the server name has been spoofed. |
+| Tri-Layer Structural Fingerprint Matcher & O(1) Index (6,643 Passports) | Free | Identifies which MCP server a schema came from, even when the server name has been spoofed. |
 | Pure-Stdlib Agent Security MCP Server (`verity serve`) | Free | Exposes scanning, guarding, oracle, and remediation tooling to assistants with no extra runtime dependency. |
 | SemVer Vulnerability Lookup & SQLite Cache Engine | Free | Resolves the vulnerable range for an exact installed version and caches results for offline CI runs. |
 | Response Volume Policy & Payload Truncation Guard (`VolumePolicyGuard`) | [Pro] | Caps row counts and payload bytes at runtime, then emits a tamper-evident evidence hash. |
@@ -50,7 +50,7 @@ CI. They deepen coverage without changing the install story.
 | OASIS SARIF v2.1.0 Enterprise Compliance Exporter | [Pro] | Emits SARIF 2.1.0 for code-scanning dashboards plus multi-framework compliance bundles. |
 | Snowflake Cloud Warehouse Guard (`SnowflakeSecurityGuard`) | [Pro] | Enforces role, stage, and time-travel boundaries on warehouse queries before execution. |
 | Zero-Docker In-Memory Demo Targets (`verity test --demo`) | Free | Reproduces SQL injection, BOLA, NoSQL injection, and unsafe execution in-process for safe CI demos. |
-| Remote Snapshot Fetcher (ETag) & Air-Gap Fallback | Free | Keeps fingerprint and advisory snapshots current without breaking air-gapped installations. |
+| Remote Snapshot Fetcher (ETag) & Air-Gap Fallback | Free | Keeps fingerprint and advisory snapshots current (6,643 passports + 934 OSV v1.6.0 vulnerabilities) with Sigstore bundle & SHA-256 manifest verification, without breaking air-gapped installations. |
 | Client Config Hardening & Lossless JSONC Exporter (`export-config`) | Free | Rewrites risky client configs while preserving comments and key order. |
 | Bidirectional JSON-RPC Stdio Security Proxy (`McpStdioProxy`) | Free | Enforces policy on tool calls in flight between an IDE client and an untrusted server. |
 | Global npm/npx Unconfigured Server Discovery (`--scan-global`) | Free | Finds MCP packages installed on the workstation but never registered with any client. |
@@ -414,7 +414,7 @@ The CLI and MCP server share one discovery and analysis core, so IDE-driven scan
 
 ~~~bash
 $ uv run python -c "import verity; print(verity.__version__)"
-0.2.12
+0.2.13
 
 $ verity test --target sqlite-basic --demo --format json
 ~~~
@@ -423,7 +423,7 @@ $ verity test --target sqlite-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.12",
+  "version": "0.2.13",
   "target": {
     "name": "sqlite-basic",
     "cwe": "CWE-89",
@@ -460,7 +460,7 @@ $ verity test --target postgres-basic --demo --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.12",
+  "version": "0.2.13",
   "target": {
     "name": "postgres-basic",
     "cwe": "CWE-639",
@@ -498,7 +498,7 @@ $ verity test --target code-exec-basic --format json
 {
   "schema_version": "1.0",
   "tool": "verity",
-  "version": "0.2.12",
+  "version": "0.2.13",
   "scan": {
     "target": "code-exec-basic",
     "cwe": "CWE-94",
@@ -549,4 +549,4 @@ The non-zero exit code fails a CI gate configured with `--fail-on-findings`, whi
 - [Install Verity](getting-started/installation.md) for your environment (or run `brew tap JMartynov/tap && brew install verity` on macOS/Linux for an isolated, zero-Python-setup install).
 - Run `verity test --demo` and `verity scan --path . --format terminal` on an existing MCP configuration.
 - Add `verity serve` to your IDE and ask the assistant to scan the current workspace.
-- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.12`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).
+- Gate commits with [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.13`, `verity-scan` / `verity-scan-configs` / `verity-scan-uvx`) and pull requests with [`JMartynov/verity-scan-action@v1`](ci/github-actions.md).

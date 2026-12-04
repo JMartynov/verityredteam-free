@@ -119,6 +119,20 @@ surfaces them as `verity fix --autofix` and `verity scan --explain`,
 which fail closed with `PRO_FEATURE_REQUIRED` (exit code `2`) when
 `verity-pro` is absent and write no partial output.
 
+### v0.2.13 — Bundled Snapshot Sync (6,643 Passports, 934 Vulns), Sigstore Verification & Config Scanner Dedup
+
+Refreshes `src/verity/data/passports.json.gz` (6,643 MCP server
+passports) and `src/verity/data/vulnerabilities.json.gz` (934 OSV
+v1.6.0 vulnerabilities) so offline scans start from current data.
+`src/verity/data_fetcher.py` gains `validate_snapshot_payload`,
+`verify_snapshot_sigstore`, and `_verify_downloaded_snapshot`, which
+enforce Sigstore bundle (keyless) and SHA-256 manifest verification on
+remote snapshot fetches while keeping offline fallback intact.
+`StaticConfigScanner` (`src/verity/onboarding/config_scanner.py`) is
+consolidated onto `MultiClientConfigScanner`
+(`src/verity/discovery/config_scanner.py`), delegating secret
+detection, parsing, and server extraction.
+
 ### Continuous Engineering Ledger (M12-M66)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
@@ -162,7 +176,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M48** — Interactive Onboarding Wizard (`verity init`) & Safe Config Fix (`verity fix`) (`TASK-84-FREE`) (Done)
 - **M49** — Opt-In `--llm-assist` Semantic Alignment Analyzer on UCP Path B (`TASK-87-FREE`) (Done)
 - **M50** — Free `PRO_FEATURE_REQUIRED` Plugin Hooks for `--autofix` and `--explain` (`TASK-88-89-FREE`) (Done)
-- **M51** — Bundled Snapshot Sync (`passports`/`vulns`), Sigstore Verification & Config Scanner Dedup (`TASK-94-FREE`) (Not Done)
+- **M51** — Bundled Snapshot Sync (`passports`/`vulns`), Sigstore Verification & Config Scanner Dedup (`TASK-94-FREE`) (Done)
 - **M52** — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) & Optional YARA Engine (`TASK-95-FREE`) (Not Done)
 - **M53** — Pre-Boot Maintainer & Package Reputation Scoring (0-100) (`TASK-97-FREE`) (Not Done)
 - **M54** — GitHub Pipeline Publishing, Homebrew Tap, GitHub Releases & Upstream Sync Automation (`TASK-111-FREE`) (Done)
@@ -233,7 +247,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-84 | M48 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-87 | M49 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-88 | M50 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-94 | M51 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-94 | M51 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-95 | M52 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-97 | M53 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-111 | M54 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -655,8 +669,8 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M51 — Bundled Snapshot Sync (`passports`/`vulns`), Sigstore Verification & Config Scanner Dedup (`TASK-94-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Not Done
-- **Scope:** Sync `passports.json.gz`/`vulnerabilities.json.gz`, Sigstore verification in `data_fetcher.py`, dedup `StaticConfigScanner`
+- **Status:** Done
+- **Scope:** 6,643 passports + 934 OSV vulns bundled sync, Sigstore/manifest verification in `data_fetcher.py`, dedup `StaticConfigScanner` (`v0.2.13`)
 - **Task references:** TASK-94
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 

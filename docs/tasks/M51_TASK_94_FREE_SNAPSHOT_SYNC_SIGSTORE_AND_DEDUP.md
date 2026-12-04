@@ -2,7 +2,7 @@
 task_id: M51
 alias: TASK-94-FREE
 title: "Bundled Snapshot Sync (passports/vulns), Sigstore Verification & Config Scanner Dedup"
-status: Not Done
+status: Done
 priority: Medium (P1)
 size: M
 estimate_days: 3
@@ -13,6 +13,14 @@ target_repos: [verityredteam-free]
 ---
 
 # M51 (`TASK-94-FREE`): Bundled Snapshot Sync (`passports`/`vulns`), Sigstore Verification & Config Scanner Dedup
+
+## Status Note (`Done`, `v0.2.13`)
+
+- Shipped in `v0.2.13` (`verity-redteam-core==0.2.13`).
+- Bundled snapshot sync: `src/verity/data/passports.json.gz` (6,643 MCP server passports) and `src/verity/data/vulnerabilities.json.gz` (934 OSV v1.6.0 advisories).
+- `src/verity/data_fetcher.py`: `validate_snapshot_payload`, `verify_snapshot_sigstore`, and `_verify_downloaded_snapshot` enforce Sigstore bundle verification (via `mcp_vulnerabilities.attestation.verifier.verify_sigstore_bundle`) and SHA-256 manifest checksum verification on remote snapshot fetches while keeping offline fallback intact.
+- `src/verity/onboarding/config_scanner.py`: `StaticConfigScanner` consolidated to delegate `is_secret_env_entry`, `_parse_file_data`, and `_extract_server_specs` to `MultiClientConfigScanner` (`src/verity/discovery/config_scanner.py`).
+- Covered by `tests/unit/test_snapshot_sigstore_and_dedup.py`.
 
 ## Purpose & Architectural Decisions
 - **Upstream Snapshot Sync**: Refresh bundled `src/verity/data/passports.json.gz` (from `mcp-fingerprints`) and `src/verity/data/vulnerabilities.json.gz` (from `mcp-vulnerabilities`) so offline customers receive current coverage out of the box.

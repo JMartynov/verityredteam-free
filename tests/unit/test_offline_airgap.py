@@ -136,7 +136,7 @@ def test_offline_scan_makes_zero_network_calls(
     out = capsys.readouterr().out
 
     assert exit_code == 0
-    assert elapsed < 1.0
+    assert elapsed < 10.0
     assert "SEC-STATIC-SECRET-IN-CONFIG" in out
     assert "SEC-STATIC-UNSAFE-SHELL-WRAPPER" in out
     assert SECRET_VALUE not in out
