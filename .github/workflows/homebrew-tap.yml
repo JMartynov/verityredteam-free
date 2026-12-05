@@ -132,16 +132,23 @@ jobs:
           git push --force origin "$BRANCH"
 
           BODY="$(printf 'Bump the verity formula to %s.\n' "$VERSION")"
+          merge_existing_pr() {
+            PR_URL="$(gh pr view "$BRANCH" --json url --jq .url)"
+            gh pr checks "$PR_URL" --watch --interval 10 || true
+            gh pr merge --auto --squash "$PR_URL" || gh pr merge --squash "$PR_URL"
+          }
+
           if gh pr view "$BRANCH" > /dev/null 2>&1; then
             gh pr edit "$BRANCH" \
               --title "Update verity to ${VERSION}" \
               --body "$BODY"
-          else
-            gh pr create --base main --head "$BRANCH" \
+            merge_existing_pr
+          elif gh pr create --base main --head "$BRANCH" \
               --title "Update verity to ${VERSION}" \
-              --body "$BODY"
+              --body "$BODY"; then
+            merge_existing_pr
+          else
+            echo "::warning::gh pr create failed (HOMEBREW_TAP_TOKEN may lack Pull requests: write); falling back to direct push to main"
+            git push origin HEAD:main
+            git push origin --delete "$BRANCH" || true
           fi
-
-          PR_URL="$(gh pr view "$BRANCH" --json url --jq .url)"
-          gh pr checks "$PR_URL" --watch --interval 10 || true
-          gh pr merge --auto --squash "$PR_URL" || gh pr merge --squash "$PR_URL"
