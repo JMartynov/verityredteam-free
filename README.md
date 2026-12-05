@@ -725,6 +725,20 @@ verity scan --min-reputation-score 60 --live-probe
 verity scan --offline --min-reputation-score 60
 ```
 
+### Upstream Attribution, OSV v1.6.0 Feeds & Cross-Ref Guardrails
+
+The M67–M69 upstream attribution wave ships zero-spam provenance metadata, checksum-verified offline advisory feeds, and CI guardrails that keep cross-repo references neutral and factual.
+
+- **Zero-spam structured provenance**: `PassportSchemaValidator` (`src/verity/fingerprint/schema_validator.py`, `normalize_purl`, `validate_fingerprint_provenance_record`) validates normalized `pypi`/`npm`/`github` PURLs, 40-char lowercase `commit_sha`, `upstream.repo_url`, and Sigstore Rekor coordinates; `normalize_osv_aliases_related` (`src/verity/data_fetcher.py`) separates identical `aliases` from adjacent `related` IDs. `scripts/check_git_trailers.py` and `.github/workflows/validate-provenance.yml` enforce `Upstream-Repo`, `Upstream-Commit`, `Package-PURL`, and `Rekor-Log-Index` trailers and reject raw `@username` mentions.
+- **Sigstore & SHA-256 snapshot / archive verification**: `verify_snapshot_sigstore` and `validate_snapshot_payload` verify remote snapshot fetches via Sigstore bundles or SHA-256 manifests, and `verify_sha256sums` / `load_osv_archive_offline` (`src/verity/data_fetcher.py`) plus `VulnerabilityIndex.load_from_osv_archive` (`src/verity/lookup/index.py`) load checksum-verified zipped OSV v1.6.0 feeds offline.
+- **Deterministic OSV v1.6.0 feed packaging & curated onboarding**: `scripts/package_osv_feed.py` exports deterministic per-record `MCPVULN-YYYY-NNNN.json` files and builds `osv-records.zip`, `mcp-vulnerabilities-osv.zip`, and `SHA256SUMS`; `docs/ecosystem/curated_lists.md` provides single-PR curated list onboarding guidance.
+- **Cross-repo thread linking CI guardrails**: `.github/PULL_REQUEST_TEMPLATE.md`, `scripts/check_cross_refs.py`, and `.github/workflows/check-cross-refs.yml` enforce neutral `owner/repo#number` phrasing (max 2 links per PR), ban cross-repo closing keywords (`Fixes`/`Closes`/`Resolves`), and reject unquoted `@username` mentions.
+
+```bash
+uv run python scripts/package_osv_feed.py ./osv_records --output dist
+uv run python scripts/check_git_trailers.py --json-paths 'src/**/*.json'
+```
+
 ## Tier 1 — Must-Have Product Core
 
 The twelve capabilities a team installs Verity for. Everything is available in the Apache-2.0 Free edition unless the row carries the `[Pro]` badge.
@@ -832,7 +846,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.15
+    rev: v0.2.16
     hooks:
       - id: verity-scan
 ```

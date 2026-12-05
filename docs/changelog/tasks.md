@@ -171,6 +171,31 @@ findings, exposed via `--min-reputation-score 0-100` on
 with zero network I/O. Covered by `tests/unit/test_reputation.py`
 and `tests/unit/test_dual_path_router.py`.
 
+### v0.2.16 — Upstream Attribution, Provenance, OSV v1.6.0 Feeds & Cross-Ref Guardrails
+
+Ships the zero-spam Upstream Attribution Wave (`M67`-`M69`):
+
+- **M67 (Structured Provenance Metadata)**: `normalize_purl` and
+  `validate_fingerprint_provenance_record` in
+  `src/verity/fingerprint/schema_validator.py` (`PassportSchemaValidator`),
+  `normalize_osv_aliases_related` plus Sigstore/manifest verification
+  parameters in `src/verity/data_fetcher.py`, stdlib
+  `scripts/check_git_trailers.py`, and
+  `.github/workflows/validate-provenance.yml` (plus provenance trailers in
+  `.github/workflows/upstream-sync.yml`).
+- **M68 (Public OSV v1.6.0 Feeds & Curated Lists)**:
+  `scripts/package_osv_feed.py` producing deterministic
+  `osv-records.zip`, `mcp-vulnerabilities-osv.zip`, and `SHA256SUMS`,
+  checksum-verified offline loading via `verify_sha256sums` /
+  `load_osv_archive_offline` (`src/verity/data_fetcher.py`) and
+  `VulnerabilityIndex.load_from_osv_archive` (`src/verity/lookup/index.py`),
+  plus single-PR onboarding guidance in `docs/ecosystem/curated_lists.md`.
+- **M69 (Cross-Repo Thread Linking Guardrail)**:
+  `.github/PULL_REQUEST_TEMPLATE.md` neutral `owner/repo#123` guidance,
+  stdlib `scripts/check_cross_refs.py`, and
+  `.github/workflows/check-cross-refs.yml` enforcing the per-PR link cap,
+  closing-keyword ban, and `@username` hygiene.
+
 ### Continuous Engineering Ledger (M12-M69)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
@@ -230,9 +255,9 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M64** — Hardened `--live` MCP Sandboxing & `.verity/mcp-lock.json` Supply-Chain Pinning (`TASK-121-FREE`) (Not Done)
 - **M65** — Production `httpx` Client & Multi-Span Grounding for `verity scan --llm-assist` (`TASK-122-FREE`) (Not Done)
 - **M66** — Local CLI Discovery (`verity discover`) & Unified `ExecutionBackend` + ACP (`TASK-123-FREE`) (Not Done)
-- **M67** — Structured Provenance Metadata (PURL, Rekor, Git Trailers & CI Validation) (`TASK-124-FREE`) (Not Done)
-- **M68** — Curated Lists & Public OSV v1.6.0 Feeds (Release Packaging & Ecosystem Onboarding) (`TASK-125-FREE`) (Not Done)
-- **M69** — Cross-Repo Thread Linking PR Template & CI Guardrail (`check-cross-refs.yml`) (`TASK-126-FREE`) (Not Done)
+- **M67** — Structured Provenance Metadata (PURL, Rekor, Git Trailers & CI Validation) (`TASK-124-FREE`) (Done)
+- **M68** — Curated Lists & Public OSV v1.6.0 Feeds (Release Packaging & Ecosystem Onboarding) (`TASK-125-FREE`) (Done)
+- **M69** — Cross-Repo Thread Linking PR Template & CI Guardrail (`check-cross-refs.yml`) (`TASK-126-FREE`) (Done)
 
 ## Task Verification Matrix
 
@@ -304,9 +329,9 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-121 | M64 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-122 | M65 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-123 | M66 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-124 | M67 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-125 | M68 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-126 | M69 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-124 | M67 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-125 | M68 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-126 | M69 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 
 ## Detailed Engineering Notes
 
@@ -841,24 +866,24 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M67 — Structured Provenance Metadata (PURL, Rekor, Git Trailers & CI Validation) (`TASK-124-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Not Done
-- **Scope:** `MCPFingerprintRecord` Draft 2020-12 schema, normalized `PURL`/`repo_url`/`commit_sha`, OSV `aliases`/`related` hygiene, Sigstore Rekor coordinates, Git trailers & `validate-provenance.yml`
+- **Status:** Done
+- **Scope:** `MCPFingerprintRecord` Draft 2020-12 schema, normalized `PURL`/`repo_url`/`commit_sha`, OSV `aliases`/`related` hygiene, Sigstore Rekor coordinates, Git trailers & `validate-provenance.yml` (`v0.2.16`)
 - **Task references:** TASK-124
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
 ### M68 — Curated Lists & Public OSV v1.6.0 Feeds (Release Packaging & Ecosystem Onboarding) (`TASK-125-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Not Done
-- **Scope:** Per-record `MCPVULN-YYYY-NNNN.json` OSV v1.6.0 feed, deterministic `osv-records.zip` + `SHA256SUMS` release packaging, checksum-verified offline load & curated-list onboarding
+- **Status:** Done
+- **Scope:** Per-record `MCPVULN-YYYY-NNNN.json` OSV v1.6.0 feed, deterministic `osv-records.zip` + `SHA256SUMS` release packaging, checksum-verified offline load & curated-list onboarding (`v0.2.16`)
 - **Task references:** TASK-125
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
 ### M69 — Cross-Repo Thread Linking PR Template & CI Guardrail (`check-cross-refs.yml`) (`TASK-126-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Not Done
-- **Scope:** `.github/PULL_REQUEST_TEMPLATE.md` neutral `owner/repo#123` guidance, closing-keyword ban, max link cap & `scripts/check_cross_refs.py` API guardrail in `.github/workflows/check-cross-refs.yml`
+- **Status:** Done
+- **Scope:** `.github/PULL_REQUEST_TEMPLATE.md` neutral `owner/repo#123` guidance, closing-keyword ban, max link cap & `scripts/check_cross_refs.py` API guardrail in `.github/workflows/check-cross-refs.yml` (`v0.2.16`)
 - **Task references:** TASK-126
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 

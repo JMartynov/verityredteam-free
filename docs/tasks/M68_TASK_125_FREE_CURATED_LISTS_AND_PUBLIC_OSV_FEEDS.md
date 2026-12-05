@@ -2,7 +2,7 @@
 task_id: M68
 alias: TASK-125-FREE
 title: "Curated Lists & Public OSV v1.6.0 Feeds (Release Packaging & Ecosystem Onboarding)"
-status: Not Done
+status: Done
 priority: Medium (P1)
 size: M
 estimate_days: 3
@@ -17,6 +17,13 @@ acceptance_tiers: [unit, ruff]
 ---
 
 # M68 (`TASK-125-FREE`): Curated Lists & Public OSV v1.6.0 Feeds (Release Packaging & Ecosystem Onboarding)
+
+## Status Note (`Done`, `v0.2.16`)
+
+- Shipped in `v0.2.16` (`verity-redteam-core==0.2.16`).
+- Added deterministic OSV v1.6.0 per-record exporter and release packager in `scripts/package_osv_feed.py` producing `osv-records.zip`, `mcp-vulnerabilities-osv.zip`, and `SHA256SUMS` (with `validate_curated_list_submission` anti-spam checks).
+- Added `verify_sha256sums` and `load_osv_archive_offline` in `src/verity/data_fetcher.py` plus `VulnerabilityIndex.load_from_osv_archive` in `src/verity/lookup/index.py` for checksum-verified offline OSV archive ingestion.
+- Added single-PR curated list onboarding guide `docs/ecosystem/curated_lists.md`, covered by `tests/unit/test_public_osv_feeds_and_packaging.py`.
 
 ## 1. Purpose & Architectural Decisions
 
@@ -57,8 +64,8 @@ uv run ruff check src tests scripts
 
 ## 5. Execution Checklist
 
-- [ ] `AC-68.1` verified green (OSV v1.6.0 per-record export + schema)
-- [ ] `AC-68.2` verified green (deterministic zip + `SHA256SUMS` verification)
-- [ ] `AC-68.3` verified green (curated-list onboarding template compliance)
-- [ ] `AC-68.4` verified green (`ruff` + full `pytest`)
-- [ ] Board #5 item `PVTI_lAHOD-xmQM4Br351zhOlHFU` synced & status updated
+- [x] `AC-68.1` verified green (OSV v1.6.0 per-record export + schema)
+- [x] `AC-68.2` verified green (deterministic zip + `SHA256SUMS` verification)
+- [x] `AC-68.3` verified green (curated-list onboarding template compliance)
+- [x] `AC-68.4` verified green (`ruff` + full `pytest`)
+- [x] Board #5 item `PVTI_lAHOD-xmQM4Br351zhOlHFU` synced & status updated

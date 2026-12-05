@@ -2,7 +2,7 @@
 task_id: M69
 alias: TASK-126-FREE
 title: "Cross-Repo Thread Linking PR Template & CI Guardrail (check-cross-refs.yml)"
-status: Not Done
+status: Done
 priority: Low (P2)
 size: S
 estimate_days: 2
@@ -17,6 +17,13 @@ acceptance_tiers: [unit, ruff]
 ---
 
 # M69 (`TASK-126-FREE`): Cross-Repo Thread Linking PR Template & CI Guardrail (`check-cross-refs.yml`)
+
+## Status Note (`Done`, `v0.2.16`)
+
+- Shipped in `v0.2.16` (`verity-redteam-core==0.2.16`).
+- Added `## Upstream Thread Cross-References (Optional)` to `.github/PULL_REQUEST_TEMPLATE.md` enforcing neutral `owner/repo#123` phrasing and prohibiting cross-repo closing keywords or bulk linking.
+- Added stdlib `scripts/check_cross_refs.py` (`extract_cross_repo_links`, `validate_pr_body`, `check_github_thread`) enforcing the max-2 link cap, closing-keyword ban, `@username` hygiene, and mockable GitHub API existence/lock checks.
+- Added `.github/workflows/check-cross-refs.yml` (`actions/checkout@v5`, `astral-sh/setup-uv@v6`, env-passed `PR_BODY`), covered by `tests/unit/test_cross_repo_thread_linking.py`.
 
 ## 1. Purpose & Architectural Decisions
 
@@ -55,8 +62,8 @@ uv run ruff check src tests scripts
 
 ## 5. Execution Checklist
 
-- [ ] `AC-69.1` verified green (PR template cross-reference section)
-- [ ] `AC-69.2` verified green (link cap, closing-keyword ban, API existence/lock check)
-- [ ] `AC-69.3` verified green (workflow hygiene, no raw PR-body interpolation)
-- [ ] `AC-69.4` verified green (`ruff` + full `pytest`)
-- [ ] Board #5 item `PVTI_lAHOD-xmQM4Br351zhOlHGo` synced & status updated
+- [x] `AC-69.1` verified green (PR template cross-reference section)
+- [x] `AC-69.2` verified green (link cap, closing-keyword ban, API existence/lock check)
+- [x] `AC-69.3` verified green (workflow hygiene, no raw PR-body interpolation)
+- [x] `AC-69.4` verified green (`ruff` + full `pytest`)
+- [x] Board #5 item `PVTI_lAHOD-xmQM4Br351zhOlHGo` synced & status updated

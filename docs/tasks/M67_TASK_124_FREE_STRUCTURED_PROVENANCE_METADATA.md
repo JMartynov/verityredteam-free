@@ -2,7 +2,7 @@
 task_id: M67
 alias: TASK-124-FREE
 title: "Structured Provenance Metadata (PURL, Rekor, Git Trailers & CI Validation)"
-status: Not Done
+status: Done
 priority: Medium (P1)
 size: M
 estimate_days: 3
@@ -17,6 +17,13 @@ acceptance_tiers: [unit, ruff]
 ---
 
 # M67 (`TASK-124-FREE`): Structured Provenance Metadata (PURL, Rekor, Git Trailers & CI Validation)
+
+## Status Note (`Done`, `v0.2.16`)
+
+- Shipped in `v0.2.16` (`verity-redteam-core==0.2.16`).
+- Added `normalize_purl` and `validate_fingerprint_provenance_record` in `src/verity/fingerprint/schema_validator.py` (`PassportSchemaValidator`) enforcing normalized `pypi`/`npm`/`github` PURLs, 40-char lowercase `commit_sha`, `upstream.repo_url`, and Sigstore Rekor fields.
+- Added `normalize_osv_aliases_related` and Sigstore/manifest verification parameters in `src/verity/data_fetcher.py`, keeping identical `aliases` separate from adjacent `related` references.
+- Added stdlib `scripts/check_git_trailers.py` and `.github/workflows/validate-provenance.yml` (plus provenance trailers in `.github/workflows/upstream-sync.yml`), covered by `tests/unit/test_structured_provenance_metadata.py`.
 
 ## 1. Purpose & Architectural Decisions
 
@@ -59,8 +66,8 @@ uv run ruff check src tests scripts
 
 ## 5. Execution Checklist
 
-- [ ] `AC-67.1` verified green (`MCPFingerprintRecord` schema + PURL/SHA/Rekor validator)
-- [ ] `AC-67.2` verified green (OSV `aliases`/`related` hygiene + Rekor preservation)
-- [ ] `AC-67.3` verified green (Git trailers + `validate-provenance.yml` `@`-mention guard)
-- [ ] `AC-67.4` verified green (`ruff` + full `pytest`)
-- [ ] Board #5 item `PVTI_lAHOD-xmQM4Br351zhOlHDs` synced & status updated
+- [x] `AC-67.1` verified green (`MCPFingerprintRecord` schema + PURL/SHA/Rekor validator)
+- [x] `AC-67.2` verified green (OSV `aliases`/`related` hygiene + Rekor preservation)
+- [x] `AC-67.3` verified green (Git trailers + `validate-provenance.yml` `@`-mention guard)
+- [x] `AC-67.4` verified green (`ruff` + full `pytest`)
+- [x] Board #5 item `PVTI_lAHOD-xmQM4Br351zhOlHDs` synced & status updated
