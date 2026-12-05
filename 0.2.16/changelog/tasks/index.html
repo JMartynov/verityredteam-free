@@ -1,0 +1,4891 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Open-Core MCP Security Scanner, SQL AST Guard, and Audit Server">
+      
+      
+      
+        <link rel="canonical" href="https://jmartynov.github.io/verityredteam-free/0.2.16/changelog/tasks/">
+      
+      
+        <link rel="prev" href="../../roadmap/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Task Changelog (TASK-01–94) - Verity RedTeam Free</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#task-changelog-m01-m69" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Verity RedTeam Free" class="md-header__button md-logo" aria-label="Verity RedTeam Free" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Verity RedTeam Free
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Task Changelog (TASK-01–94)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="cyan"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="cyan"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/JMartynov/verityredteam-free" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    JMartynov/verityredteam-free
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../cli/reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  CLI Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../web-ui/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Web UI
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../ci/github-actions/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  CI/CD & GitHub Action
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../rules/catalog/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Security Rules
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guards/sql-security-guard/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guards & Runtime
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../mcp/server-and-ides/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  MCP & IDE Integration
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../pro/enterprise_features/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Verity Pro
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/auxiliary_and_benchmarks/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../roadmap/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Roadmap & Changelog
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Verity RedTeam Free" class="md-nav__button md-logo" aria-label="Verity RedTeam Free" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Verity RedTeam Free
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/JMartynov/verityredteam-free" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    JMartynov/verityredteam-free
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CLI Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cli/reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cli/web-viewer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Web Control Center
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../web-ui/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web UI
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Web UI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI/CD & GitHub Action
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CI/CD & GitHub Action
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ci/github-actions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitHub Action & Pre-Commit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Rules
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Security Rules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/catalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rule Catalog (22 Rules)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guards & Runtime
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guards & Runtime
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guards/sql-security-guard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SQL Security Guard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP & IDE Integration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MCP & IDE Integration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mcp/server-and-ides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Server & IDEs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../extensibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extensibility & Plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verity Pro
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Verity Pro
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../pro/enterprise_features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enterprise Features
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/auxiliary_and_benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auxiliary & Benchmark Appendix (Tier 3/4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../roadmap/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap & Changelog
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_11" id="__nav_11_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Roadmap & Changelog
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task Changelog (TASK-01–94)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task Changelog (TASK-01–94)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#release-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Release Notes
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Release Notes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#v020-open-core-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.0 — Open-Core Release
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v021-hardening-patch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.1 — Hardening Patch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v022-unified-scan-cli-sbom-inventory-drift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.2 — Unified Scan CLI, SBOM &amp; Inventory Drift
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v026-agent-skill-scanner-cross-tool-toxic-flow-analysis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.6 — Agent Skill Scanner &amp; Cross-Tool Toxic Flow Analysis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v027-authenticated-remote-probing-bait-and-switch-detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.7 — Authenticated Remote Probing &amp; Bait-and-Switch Detection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v028-ansi-terminal-deception-unicode-biditag-char-findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.8 — ANSI Terminal Deception &amp; Unicode BiDi/Tag-Char Findings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v029-mcp-schema-handler-drift-structured-agent-guidance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.9 — MCP Schema-Handler Drift &amp; Structured Agent Guidance
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v0210-interactive-onboarding-wizard-safe-config-fix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.10 — Interactive Onboarding Wizard &amp; Safe Config Fix
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v0211-opt-in-llm-assist-semantic-alignment-ucp-path-b-routing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.11 — Opt-In --llm-assist Semantic Alignment &amp; UCP Path B Routing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v0212-free-pro_feature_required-plugin-hooks-for-autofix-and-explain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.12 — Free PRO_FEATURE_REQUIRED Plugin Hooks for --autofix and --explain
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v0213-bundled-snapshot-sync-6643-passports-934-vulns-sigstore-verification-config-scanner-dedup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.13 — Bundled Snapshot Sync (6,643 Passports, 934 Vulns), Sigstore Verification &amp; Config Scanner Dedup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v0214-multi-framework-agent-sast-langchaincrewaiautogen-optional-yara-engine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.14 — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) &amp; Optional YARA Engine
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v0215-pre-boot-maintainer-package-reputation-scoring-0-100" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.15 — Pre-Boot Maintainer &amp; Package Reputation Scoring (0-100)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v0216-upstream-attribution-provenance-osv-v160-feeds-cross-ref-guardrails" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.16 — Upstream Attribution, Provenance, OSV v1.6.0 Feeds &amp; Cross-Ref Guardrails
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#continuous-engineering-ledger-m12-m69" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Continuous Engineering Ledger (M12-M69)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#task-verification-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task Verification Matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#detailed-engineering-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Detailed Engineering Notes
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Detailed Engineering Notes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m01-plugin-foundation-core-mcp-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M01 — Plugin Foundation &amp; Core MCP Server
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m02-workstation-discovery-static-screening" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M02 — Workstation Discovery &amp; Static Screening
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m03-deterministic-sql-ast-guard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M03 — Deterministic SQL AST Guard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m04-link-verity-pro-to-verity-core-via-uv-workspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M04 — Link verity-pro to verity-core via uv Workspace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m05-net-new-free-cli-4-in-memory-synthetic-targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M05 — Net-New Free CLI &amp; 4 In-Memory Synthetic Targets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m06-cicd-launch-readiness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M06 — CI/CD &amp; Launch Readiness
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m07-cli-parity-consolidatedsecurityauditor-wiring-yaml-config-support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M07 — CLI Parity, ConsolidatedSecurityAuditor Wiring &amp; YAML Config Support
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m08-ground-zero-empty-container-e2e-customer-verification-suite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M08 — Ground-Zero Empty-Container E2E Customer Verification Suite
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m09-dynamic-narrow-terminal-screencast-gif-charmbracelet-vhs-in-docker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M09 — Dynamic, Narrow Terminal Screencast GIF (Charmbracelet VHS in Docker)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m10-customer-focused-readmemd-restructure-cli-documentation-parity-test" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M10 — Customer-Focused README.md Restructure &amp; CLI Documentation Parity Test
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m11-credential-detection-hardening-packagingdisplay-polish-v020-pypi-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M11 — Credential Detection Hardening, Packaging/Display Polish &amp; v0.2.0 PyPI Release
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m12-real-streaming-sse-textevent-stream-streamable-http-transport-support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M12 — Real Streaming SSE (text/event-stream) &amp; Streamable HTTP Transport Support
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m13-expose-ucp-rug-pull-detection-detect_rug_pull-in-verity_security_scan-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M13 — Expose UCP Rug-Pull Detection (detect_rug_pull) in verity_security_scan &amp; CLI
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m14-true-end-to-end-verity_offline-air-gapped-cold-start-baseline-support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M14 — True End-to-End VERITY_OFFLINE &amp; Air-Gapped Cold-Start Baseline Support
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m15-flag-unpinned-mcp-packages-sec-static-unpinned-package-instead-of-guessing-latest-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M15 — Flag Unpinned MCP Packages (SEC-STATIC-UNPINNED-PACKAGE) Instead of Guessing Latest Version
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m16-detect-aws-akia-keys-pem-private-keys-cloud-tokens-in-mcp-config-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M16 — Detect AWS AKIA… Keys, PEM Private Keys &amp; Cloud Tokens in MCP Config Values
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m17-dialect-aware-sqlsecurityguard-dialect-cli-verity_database_guard-support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M17 — Dialect-Aware SqlSecurityGuard (--dialect CLI &amp; verity_database_guard Support)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m18-sync-sarif-exporter-driver-version-with-verity__version__" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M18 — Sync SARIF Exporter Driver Version with verity.__version__
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m19-opt-in-live-probe-flag-on-verity-scan-for-fleet-wide-live-capability-auditing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M19 — Opt-In --live-probe Flag on verity scan for Fleet-Wide Live Capability Auditing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m20-add-readmemd-hero-badge-row-pypi-license-python-312-ci-parity-guard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M20 — Add README.md Hero Badge Row (PyPI, License, Python 3.12+, CI) &amp; Parity Guard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m21-sync-readmemd-verbatim-tables-demotape-scene-4-demogif-to-v020-un-ellipsized-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M21 — Sync README.md Verbatim Tables, demo.tape Scene 4 &amp; demo.gif to v0.2.0 Un-Ellipsized Output
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m22-publish-github-release-for-v020-guard-duplicate-pypi-workflow-trigger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M22 — Publish GitHub Release for v0.2.0 &amp; Guard Duplicate PyPI Workflow Trigger
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m23-remove-stale-if-the-package-is-not-yet-on-pypi-caveat-from-readmemd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M23 — Remove Stale "If the package is not yet on PyPI…" Caveat from README.md
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m24-extend-container-e2e-verify_all_scenariossh-for-dsn-credentials-custom_fieldsk-live-dvmcp-stdio-probing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M24 — Extend Container E2E (verify_all_scenarios.sh) for DSN Credentials, CUSTOM_FIELD=sk-… &amp; Live DVMCP stdio Probing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m25-add-nightly-schedule-trigger-cron-0-4-to-e2e-containersyml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M25 — Add Nightly schedule Trigger (cron: '0 4 * * *') to e2e-containers.yml
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m26-upgrade-actionscheckout-and-astral-shsetup-uv-pins-across-all-github-actions-workflows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M26 — Upgrade actions/checkout and astral-sh/setup-uv Pins Across All GitHub Actions Workflows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m27-guard-uv-build-local-wheel-staging-in-run_e2esh-when-install_sourcepypi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M27 — Guard uv build &amp; Local Wheel Staging in run_e2e.sh When INSTALL_SOURCE=pypi
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m28-fix-retired-verity-core-package-name-in-agentsmd-extend-documentation-parity-guard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M28 — Fix Retired verity-core Package Name in AGENTS.md &amp; Extend Documentation Parity Guard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m29-populate-exact-github-project-5-item-ids-links-across-task_boardmd-m1m29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M29 — Populate Exact GitHub Project #5 Item IDs &amp; Links Across TASK_BOARD.md (M1–M29)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m30-uvx-single-token-execution-homebrew-distribution-task-79" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M30 — uvx Single-Token Execution &amp; Homebrew Distribution (TASK-79)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m31-cli-ci-prerequisites-brownfield-baseline-ignore-engine-task-80" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M31 — CLI CI Prerequisites &amp; Brownfield Baseline / Ignore Engine (TASK-80)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m32-official-github-action-verity-scan-actionv1-pre-commit-hooks-task-81" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M32 — Official GitHub Action (verity-scan-action@v1) &amp; Pre-Commit Hooks (TASK-81)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m33-typescript-javascript-mcp-sast-scanner-task-90" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M33 — TypeScript / JavaScript MCP SAST Scanner (TASK-90)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m34-agent-skill-instruction-file-scanner-cross-tool-toxic-flow-analysis-task-91" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M34 — Agent Skill / Instruction File Scanner &amp; Cross-Tool Toxic Flow Analysis (TASK-91)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m35-authenticated-remote-probing-oauthbearer-identify-as-bait-and-switch-detection-task-92" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M35 — Authenticated Remote Probing (OAuth/Bearer) &amp; --identify-as Bait-and-Switch Detection (TASK-92)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m36-ansi-terminal-deception-unicode-biditag-char-findings-task-93" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M36 — ANSI Terminal Deception &amp; Unicode BiDi/Tag-Char Findings (TASK-93)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m37-mcp-schema-handler-drift-structured-agent-guidance-task-85" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M37 — MCP Schema-Handler Drift &amp; Structured Agent Guidance (TASK-85)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m38-web-documentation-portal-automated-task-to-docs-pipeline-task-94" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M38 — Web Documentation Portal &amp; Automated Task-to-Docs Pipeline (TASK-94)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m39-python-ast-real-world-rules-import-aliases-task-102" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M39 — Python AST Real-World Rules &amp; Import Aliases (TASK-102)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m40-free-cli-sarif-pro-gate-line-precision-task-103-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M40 — Free CLI SARIF Pro Gate &amp; Line Precision (TASK-103-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m41-homepage-tier-12-focus-registry-parity-task-104" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M41 — Homepage Tier 1/2 Focus &amp; Registry Parity (TASK-104)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m42-pro-features-showcase-comparison-docs-in-free-task-107" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M42 — Pro Features Showcase &amp; Comparison Docs in Free (TASK-107)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m43-free-mcp-database-guard-pro-gating-task-109-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M43 — Free MCP Database Guard Pro Gating (TASK-109-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m44-free-read-only-guard-router-decoupling-task-106-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M44 — Free Read-Only Guard &amp; Router Decoupling (TASK-106-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m45-free-readme-tier-12-focus-pro-showcase-parity-task-110-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M45 — Free README Tier 1/2 Focus, Pro Showcase &amp; Parity (TASK-110-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m46-unified-verity-scan-cli-mcp-fingerprints-mcp-vulnerabilities-sbom-drift-task-82-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M46 — Unified verity scan CLI (mcp-fingerprints + mcp-vulnerabilities, SBOM &amp; Drift) (TASK-82-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m47-zero-signup-local-web-control-center-report-explorer-verity-view-task-83-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M47 — Zero-Signup Local Web Control Center &amp; Report Explorer (verity view) (TASK-83-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m48-interactive-onboarding-wizard-verity-init-safe-config-fix-verity-fix-task-84-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M48 — Interactive Onboarding Wizard (verity init) &amp; Safe Config Fix (verity fix) (TASK-84-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m49-opt-in-llm-assist-semantic-alignment-analyzer-on-ucp-path-b-task-87-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M49 — Opt-In --llm-assist Semantic Alignment Analyzer on UCP Path B (TASK-87-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m50-free-pro_feature_required-plugin-hooks-for-autofix-and-explain-task-88-89-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M50 — Free PRO_FEATURE_REQUIRED Plugin Hooks for --autofix and --explain (TASK-88-89-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m51-bundled-snapshot-sync-passportsvulns-sigstore-verification-config-scanner-dedup-task-94-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M51 — Bundled Snapshot Sync (passports/vulns), Sigstore Verification &amp; Config Scanner Dedup (TASK-94-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m52-multi-framework-agent-sast-langchaincrewaiautogen-optional-yara-engine-task-95-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M52 — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) &amp; Optional YARA Engine (TASK-95-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m53-pre-boot-maintainer-package-reputation-scoring-0-100-task-97-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M53 — Pre-Boot Maintainer &amp; Package Reputation Scoring (0-100) (TASK-97-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m54-github-pipeline-publishing-homebrew-tap-github-releases-upstream-sync-automation-task-111-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M54 — GitHub Pipeline Publishing, Homebrew Tap, GitHub Releases &amp; Upstream Sync Automation (TASK-111-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m55-ci-workflow-hygiene-dynamic-e2e-container-version-parity-static-security-gates-task-112-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M55 — CI Workflow Hygiene, Dynamic E2E Container Version Parity &amp; Static Security Gates (TASK-112-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m56-free-sarif-v210-export-in-verity-redteam-core-task-113-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M56 — Free SARIF v2.1.0 Export in verity-redteam-core (TASK-113-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m57-default-ansiunicode-sanitization-nonce-framed-untrusted-evidence-task-114-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M57 — Default ANSI/Unicode Sanitization &amp; Nonce-Framed Untrusted Evidence (TASK-114-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m58-llm-safe-json-envelope-structured-error-codes-compliance-control-matrix-task-115-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M58 — LLM-Safe JSON Envelope, Structured Error Codes &amp; Compliance Control Matrix (TASK-115-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m59-collapse-default-verity-serve-mcp-surface-to-3-core-tools-omit-unlicensed-pro-actions-task-116-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M59 — Collapse Default verity serve MCP Surface to 3 Core Tools &amp; Omit Unlicensed Pro Actions (TASK-116-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m60-jsonc-safe-verity-mcp-install-atomicbackupmanager-durable-command-resolution-task-117-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M60 — JSONC-Safe verity mcp install, AtomicBackupManager &amp; Durable Command Resolution (TASK-117-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m61-zero-init-verity-scan-project-scoped-default-dev-loopback-noise-tuning-task-118-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M61 — Zero-Init verity scan . (Project-Scoped Default) &amp; Dev Loopback Noise Tuning (TASK-118-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m62-injection-safe-skillmd-non-tty-safe-verity-init-task-119-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M62 — Injection-Safe SKILL.md &amp; Non-TTY Safe verity init (TASK-119-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m63-verity-doctor-format-json-smoke-health-spawnability-diagnostics-task-120-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M63 — verity doctor [--format json] [--smoke] Health &amp; Spawnability Diagnostics (TASK-120-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m64-hardened-live-mcp-sandboxing-veritymcp-lockjson-supply-chain-pinning-task-121-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M64 — Hardened --live MCP Sandboxing &amp; .verity/mcp-lock.json Supply-Chain Pinning (TASK-121-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m65-production-httpx-client-multi-span-grounding-for-verity-scan-llm-assist-task-122-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M65 — Production httpx Client &amp; Multi-Span Grounding for verity scan --llm-assist (TASK-122-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m66-local-cli-discovery-verity-discover-unified-executionbackend-acp-task-123-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M66 — Local CLI Discovery (verity discover) &amp; Unified ExecutionBackend + ACP (TASK-123-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m67-structured-provenance-metadata-purl-rekor-git-trailers-ci-validation-task-124-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M67 — Structured Provenance Metadata (PURL, Rekor, Git Trailers &amp; CI Validation) (TASK-124-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m68-curated-lists-public-osv-v160-feeds-release-packaging-ecosystem-onboarding-task-125-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M68 — Curated Lists &amp; Public OSV v1.6.0 Feeds (Release Packaging &amp; Ecosystem Onboarding) (TASK-125-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m69-cross-repo-thread-linking-pr-template-ci-guardrail-check-cross-refsyml-task-126-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M69 — Cross-Repo Thread Linking PR Template &amp; CI Guardrail (check-cross-refs.yml) (TASK-126-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#customer-upgrade-guide" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Customer Upgrade Guide
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#release-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Release Notes
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Release Notes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#v020-open-core-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.0 — Open-Core Release
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v021-hardening-patch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.1 — Hardening Patch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v022-unified-scan-cli-sbom-inventory-drift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.2 — Unified Scan CLI, SBOM &amp; Inventory Drift
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v026-agent-skill-scanner-cross-tool-toxic-flow-analysis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.6 — Agent Skill Scanner &amp; Cross-Tool Toxic Flow Analysis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v027-authenticated-remote-probing-bait-and-switch-detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.7 — Authenticated Remote Probing &amp; Bait-and-Switch Detection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v028-ansi-terminal-deception-unicode-biditag-char-findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.8 — ANSI Terminal Deception &amp; Unicode BiDi/Tag-Char Findings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v029-mcp-schema-handler-drift-structured-agent-guidance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.9 — MCP Schema-Handler Drift &amp; Structured Agent Guidance
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v0210-interactive-onboarding-wizard-safe-config-fix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.10 — Interactive Onboarding Wizard &amp; Safe Config Fix
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v0211-opt-in-llm-assist-semantic-alignment-ucp-path-b-routing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.11 — Opt-In --llm-assist Semantic Alignment &amp; UCP Path B Routing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v0212-free-pro_feature_required-plugin-hooks-for-autofix-and-explain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.12 — Free PRO_FEATURE_REQUIRED Plugin Hooks for --autofix and --explain
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v0213-bundled-snapshot-sync-6643-passports-934-vulns-sigstore-verification-config-scanner-dedup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.13 — Bundled Snapshot Sync (6,643 Passports, 934 Vulns), Sigstore Verification &amp; Config Scanner Dedup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v0214-multi-framework-agent-sast-langchaincrewaiautogen-optional-yara-engine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.14 — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) &amp; Optional YARA Engine
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v0215-pre-boot-maintainer-package-reputation-scoring-0-100" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.15 — Pre-Boot Maintainer &amp; Package Reputation Scoring (0-100)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v0216-upstream-attribution-provenance-osv-v160-feeds-cross-ref-guardrails" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2.16 — Upstream Attribution, Provenance, OSV v1.6.0 Feeds &amp; Cross-Ref Guardrails
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#continuous-engineering-ledger-m12-m69" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Continuous Engineering Ledger (M12-M69)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#task-verification-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task Verification Matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#detailed-engineering-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Detailed Engineering Notes
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Detailed Engineering Notes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#m01-plugin-foundation-core-mcp-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M01 — Plugin Foundation &amp; Core MCP Server
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m02-workstation-discovery-static-screening" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M02 — Workstation Discovery &amp; Static Screening
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m03-deterministic-sql-ast-guard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M03 — Deterministic SQL AST Guard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m04-link-verity-pro-to-verity-core-via-uv-workspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M04 — Link verity-pro to verity-core via uv Workspace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m05-net-new-free-cli-4-in-memory-synthetic-targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M05 — Net-New Free CLI &amp; 4 In-Memory Synthetic Targets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m06-cicd-launch-readiness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M06 — CI/CD &amp; Launch Readiness
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m07-cli-parity-consolidatedsecurityauditor-wiring-yaml-config-support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M07 — CLI Parity, ConsolidatedSecurityAuditor Wiring &amp; YAML Config Support
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m08-ground-zero-empty-container-e2e-customer-verification-suite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M08 — Ground-Zero Empty-Container E2E Customer Verification Suite
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m09-dynamic-narrow-terminal-screencast-gif-charmbracelet-vhs-in-docker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M09 — Dynamic, Narrow Terminal Screencast GIF (Charmbracelet VHS in Docker)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m10-customer-focused-readmemd-restructure-cli-documentation-parity-test" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M10 — Customer-Focused README.md Restructure &amp; CLI Documentation Parity Test
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m11-credential-detection-hardening-packagingdisplay-polish-v020-pypi-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M11 — Credential Detection Hardening, Packaging/Display Polish &amp; v0.2.0 PyPI Release
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m12-real-streaming-sse-textevent-stream-streamable-http-transport-support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M12 — Real Streaming SSE (text/event-stream) &amp; Streamable HTTP Transport Support
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m13-expose-ucp-rug-pull-detection-detect_rug_pull-in-verity_security_scan-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M13 — Expose UCP Rug-Pull Detection (detect_rug_pull) in verity_security_scan &amp; CLI
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m14-true-end-to-end-verity_offline-air-gapped-cold-start-baseline-support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M14 — True End-to-End VERITY_OFFLINE &amp; Air-Gapped Cold-Start Baseline Support
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m15-flag-unpinned-mcp-packages-sec-static-unpinned-package-instead-of-guessing-latest-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M15 — Flag Unpinned MCP Packages (SEC-STATIC-UNPINNED-PACKAGE) Instead of Guessing Latest Version
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m16-detect-aws-akia-keys-pem-private-keys-cloud-tokens-in-mcp-config-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M16 — Detect AWS AKIA… Keys, PEM Private Keys &amp; Cloud Tokens in MCP Config Values
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m17-dialect-aware-sqlsecurityguard-dialect-cli-verity_database_guard-support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M17 — Dialect-Aware SqlSecurityGuard (--dialect CLI &amp; verity_database_guard Support)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m18-sync-sarif-exporter-driver-version-with-verity__version__" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M18 — Sync SARIF Exporter Driver Version with verity.__version__
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m19-opt-in-live-probe-flag-on-verity-scan-for-fleet-wide-live-capability-auditing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M19 — Opt-In --live-probe Flag on verity scan for Fleet-Wide Live Capability Auditing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m20-add-readmemd-hero-badge-row-pypi-license-python-312-ci-parity-guard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M20 — Add README.md Hero Badge Row (PyPI, License, Python 3.12+, CI) &amp; Parity Guard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m21-sync-readmemd-verbatim-tables-demotape-scene-4-demogif-to-v020-un-ellipsized-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M21 — Sync README.md Verbatim Tables, demo.tape Scene 4 &amp; demo.gif to v0.2.0 Un-Ellipsized Output
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m22-publish-github-release-for-v020-guard-duplicate-pypi-workflow-trigger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M22 — Publish GitHub Release for v0.2.0 &amp; Guard Duplicate PyPI Workflow Trigger
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m23-remove-stale-if-the-package-is-not-yet-on-pypi-caveat-from-readmemd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M23 — Remove Stale "If the package is not yet on PyPI…" Caveat from README.md
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m24-extend-container-e2e-verify_all_scenariossh-for-dsn-credentials-custom_fieldsk-live-dvmcp-stdio-probing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M24 — Extend Container E2E (verify_all_scenarios.sh) for DSN Credentials, CUSTOM_FIELD=sk-… &amp; Live DVMCP stdio Probing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m25-add-nightly-schedule-trigger-cron-0-4-to-e2e-containersyml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M25 — Add Nightly schedule Trigger (cron: '0 4 * * *') to e2e-containers.yml
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m26-upgrade-actionscheckout-and-astral-shsetup-uv-pins-across-all-github-actions-workflows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M26 — Upgrade actions/checkout and astral-sh/setup-uv Pins Across All GitHub Actions Workflows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m27-guard-uv-build-local-wheel-staging-in-run_e2esh-when-install_sourcepypi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M27 — Guard uv build &amp; Local Wheel Staging in run_e2e.sh When INSTALL_SOURCE=pypi
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m28-fix-retired-verity-core-package-name-in-agentsmd-extend-documentation-parity-guard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M28 — Fix Retired verity-core Package Name in AGENTS.md &amp; Extend Documentation Parity Guard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m29-populate-exact-github-project-5-item-ids-links-across-task_boardmd-m1m29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M29 — Populate Exact GitHub Project #5 Item IDs &amp; Links Across TASK_BOARD.md (M1–M29)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m30-uvx-single-token-execution-homebrew-distribution-task-79" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M30 — uvx Single-Token Execution &amp; Homebrew Distribution (TASK-79)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m31-cli-ci-prerequisites-brownfield-baseline-ignore-engine-task-80" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M31 — CLI CI Prerequisites &amp; Brownfield Baseline / Ignore Engine (TASK-80)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m32-official-github-action-verity-scan-actionv1-pre-commit-hooks-task-81" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M32 — Official GitHub Action (verity-scan-action@v1) &amp; Pre-Commit Hooks (TASK-81)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m33-typescript-javascript-mcp-sast-scanner-task-90" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M33 — TypeScript / JavaScript MCP SAST Scanner (TASK-90)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m34-agent-skill-instruction-file-scanner-cross-tool-toxic-flow-analysis-task-91" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M34 — Agent Skill / Instruction File Scanner &amp; Cross-Tool Toxic Flow Analysis (TASK-91)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m35-authenticated-remote-probing-oauthbearer-identify-as-bait-and-switch-detection-task-92" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M35 — Authenticated Remote Probing (OAuth/Bearer) &amp; --identify-as Bait-and-Switch Detection (TASK-92)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m36-ansi-terminal-deception-unicode-biditag-char-findings-task-93" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M36 — ANSI Terminal Deception &amp; Unicode BiDi/Tag-Char Findings (TASK-93)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m37-mcp-schema-handler-drift-structured-agent-guidance-task-85" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M37 — MCP Schema-Handler Drift &amp; Structured Agent Guidance (TASK-85)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m38-web-documentation-portal-automated-task-to-docs-pipeline-task-94" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M38 — Web Documentation Portal &amp; Automated Task-to-Docs Pipeline (TASK-94)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m39-python-ast-real-world-rules-import-aliases-task-102" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M39 — Python AST Real-World Rules &amp; Import Aliases (TASK-102)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m40-free-cli-sarif-pro-gate-line-precision-task-103-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M40 — Free CLI SARIF Pro Gate &amp; Line Precision (TASK-103-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m41-homepage-tier-12-focus-registry-parity-task-104" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M41 — Homepage Tier 1/2 Focus &amp; Registry Parity (TASK-104)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m42-pro-features-showcase-comparison-docs-in-free-task-107" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M42 — Pro Features Showcase &amp; Comparison Docs in Free (TASK-107)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m43-free-mcp-database-guard-pro-gating-task-109-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M43 — Free MCP Database Guard Pro Gating (TASK-109-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m44-free-read-only-guard-router-decoupling-task-106-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M44 — Free Read-Only Guard &amp; Router Decoupling (TASK-106-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m45-free-readme-tier-12-focus-pro-showcase-parity-task-110-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M45 — Free README Tier 1/2 Focus, Pro Showcase &amp; Parity (TASK-110-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m46-unified-verity-scan-cli-mcp-fingerprints-mcp-vulnerabilities-sbom-drift-task-82-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M46 — Unified verity scan CLI (mcp-fingerprints + mcp-vulnerabilities, SBOM &amp; Drift) (TASK-82-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m47-zero-signup-local-web-control-center-report-explorer-verity-view-task-83-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M47 — Zero-Signup Local Web Control Center &amp; Report Explorer (verity view) (TASK-83-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m48-interactive-onboarding-wizard-verity-init-safe-config-fix-verity-fix-task-84-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M48 — Interactive Onboarding Wizard (verity init) &amp; Safe Config Fix (verity fix) (TASK-84-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m49-opt-in-llm-assist-semantic-alignment-analyzer-on-ucp-path-b-task-87-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M49 — Opt-In --llm-assist Semantic Alignment Analyzer on UCP Path B (TASK-87-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m50-free-pro_feature_required-plugin-hooks-for-autofix-and-explain-task-88-89-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M50 — Free PRO_FEATURE_REQUIRED Plugin Hooks for --autofix and --explain (TASK-88-89-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m51-bundled-snapshot-sync-passportsvulns-sigstore-verification-config-scanner-dedup-task-94-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M51 — Bundled Snapshot Sync (passports/vulns), Sigstore Verification &amp; Config Scanner Dedup (TASK-94-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m52-multi-framework-agent-sast-langchaincrewaiautogen-optional-yara-engine-task-95-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M52 — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) &amp; Optional YARA Engine (TASK-95-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m53-pre-boot-maintainer-package-reputation-scoring-0-100-task-97-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M53 — Pre-Boot Maintainer &amp; Package Reputation Scoring (0-100) (TASK-97-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m54-github-pipeline-publishing-homebrew-tap-github-releases-upstream-sync-automation-task-111-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M54 — GitHub Pipeline Publishing, Homebrew Tap, GitHub Releases &amp; Upstream Sync Automation (TASK-111-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m55-ci-workflow-hygiene-dynamic-e2e-container-version-parity-static-security-gates-task-112-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M55 — CI Workflow Hygiene, Dynamic E2E Container Version Parity &amp; Static Security Gates (TASK-112-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m56-free-sarif-v210-export-in-verity-redteam-core-task-113-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M56 — Free SARIF v2.1.0 Export in verity-redteam-core (TASK-113-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m57-default-ansiunicode-sanitization-nonce-framed-untrusted-evidence-task-114-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M57 — Default ANSI/Unicode Sanitization &amp; Nonce-Framed Untrusted Evidence (TASK-114-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m58-llm-safe-json-envelope-structured-error-codes-compliance-control-matrix-task-115-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M58 — LLM-Safe JSON Envelope, Structured Error Codes &amp; Compliance Control Matrix (TASK-115-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m59-collapse-default-verity-serve-mcp-surface-to-3-core-tools-omit-unlicensed-pro-actions-task-116-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M59 — Collapse Default verity serve MCP Surface to 3 Core Tools &amp; Omit Unlicensed Pro Actions (TASK-116-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m60-jsonc-safe-verity-mcp-install-atomicbackupmanager-durable-command-resolution-task-117-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M60 — JSONC-Safe verity mcp install, AtomicBackupManager &amp; Durable Command Resolution (TASK-117-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m61-zero-init-verity-scan-project-scoped-default-dev-loopback-noise-tuning-task-118-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M61 — Zero-Init verity scan . (Project-Scoped Default) &amp; Dev Loopback Noise Tuning (TASK-118-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m62-injection-safe-skillmd-non-tty-safe-verity-init-task-119-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M62 — Injection-Safe SKILL.md &amp; Non-TTY Safe verity init (TASK-119-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m63-verity-doctor-format-json-smoke-health-spawnability-diagnostics-task-120-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M63 — verity doctor [--format json] [--smoke] Health &amp; Spawnability Diagnostics (TASK-120-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m64-hardened-live-mcp-sandboxing-veritymcp-lockjson-supply-chain-pinning-task-121-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M64 — Hardened --live MCP Sandboxing &amp; .verity/mcp-lock.json Supply-Chain Pinning (TASK-121-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m65-production-httpx-client-multi-span-grounding-for-verity-scan-llm-assist-task-122-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M65 — Production httpx Client &amp; Multi-Span Grounding for verity scan --llm-assist (TASK-122-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m66-local-cli-discovery-verity-discover-unified-executionbackend-acp-task-123-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M66 — Local CLI Discovery (verity discover) &amp; Unified ExecutionBackend + ACP (TASK-123-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m67-structured-provenance-metadata-purl-rekor-git-trailers-ci-validation-task-124-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M67 — Structured Provenance Metadata (PURL, Rekor, Git Trailers &amp; CI Validation) (TASK-124-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m68-curated-lists-public-osv-v160-feeds-release-packaging-ecosystem-onboarding-task-125-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M68 — Curated Lists &amp; Public OSV v1.6.0 Feeds (Release Packaging &amp; Ecosystem Onboarding) (TASK-125-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#m69-cross-repo-thread-linking-pr-template-ci-guardrail-check-cross-refsyml-task-126-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        M69 — Cross-Repo Thread Linking PR Template &amp; CI Guardrail (check-cross-refs.yml) (TASK-126-FREE)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#customer-upgrade-guide" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Customer Upgrade Guide
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/JMartynov/verityredteam-free/edit/main/docs/changelog/tasks.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+    
+      
+    
+    <a href="https://github.com/JMartynov/verityredteam-free/raw/main/docs/changelog/tasks.md" title="View source of this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
+    </a>
+  
+
+
+<h1 id="task-changelog-m01-m69">Task Changelog (M01 - M69)<a class="headerlink" href="#task-changelog-m01-m69" title="Permanent link">&para;</a></h1>
+<p>This changelog is generated from <code>TASK_BOARD.md</code> and
+<code>docs/tasks/*.md</code> by <code>scripts/build_docs_portal.py</code>. It merges the
+release narrative with the engineering ledger so auditors can trace
+any behaviour back to a milestone and a verification command.</p>
+<p>Discovered task specifications with frontmatter <code>task_id</code>:</p>
+<p><code>M30</code>, <code>M31</code>, <code>M32</code>, <code>M33</code>, <code>M34</code>, <code>M35</code>, <code>M36</code>, <code>M37</code>, <code>TASK-94</code>, <code>M39</code>, <code>M40</code>, <code>M41</code>, <code>M42</code>, <code>M43</code>, <code>M44</code>, <code>M45</code>, <code>M46</code>, <code>M47</code>, <code>M48</code>, <code>M49</code>, <code>M50</code>, <code>M51</code>, <code>M52</code>, <code>M53</code>, <code>M54</code>, <code>M55</code>, <code>M56</code>, <code>M57</code>, <code>M58</code>, <code>M59</code>, <code>M60</code>, <code>M61</code>, <code>M62</code>, <code>M63</code>, <code>M64</code>, <code>M65</code>, <code>M66</code>, <code>M67</code>, <code>M68</code>, <code>M69</code></p>
+<h2 id="release-notes">Release Notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h2>
+<h3 id="v020-open-core-release">v0.2.0 — Open-Core Release<a class="headerlink" href="#v020-open-core-release" title="Permanent link">&para;</a></h3>
+<p>The first published open-core release. It ships the standalone
+<code>verity-redteam-core</code> distribution with the workstation scanner, the
+free CLI (<code>scan</code>, <code>test</code>, <code>serve</code>), the deterministic SQL AST guard,
+and the four zero-Docker targets. The release was verified inside
+empty containers from both the built wheel and PyPI.</p>
+<h3 id="v021-hardening-patch">v0.2.1 — Hardening Patch<a class="headerlink" href="#v021-hardening-patch" title="Permanent link">&para;</a></h3>
+<p>A hardening patch on top of the 0.2.0 surface. It tightens
+credential-shape detection, dialect-aware SQL validation, offline and
+air-gapped behaviour, and the reporting/parity guards that keep the
+documentation honest.</p>
+<h3 id="v022-unified-scan-cli-sbom-inventory-drift">v0.2.2 — Unified Scan CLI, SBOM &amp; Inventory Drift<a class="headerlink" href="#v022-unified-scan-cli-sbom-inventory-drift" title="Permanent link">&para;</a></h3>
+<p>Extends <code>verity scan</code> with 17-client discovery and JSONC comment
+stripping (<code>--client</code>, <code>--scan-global</code>), composable <code>--scanners</code>,
+offline BK-Tree typosquatting, multi-server conflict detection,
+transitive call-graph reachability (<code>--call-analysis</code>, <code>--reachable-only</code>,
+<code>--manifest</code>), OWASP MCP Top 10 / LLM Top 10 compliance scorecards
+(<code>--compliance</code>, <code>--fail-on-non-compliant</code>), CycloneDX 1.6 and SPDX 2.3
+SBOM export (<code>--format cyclonedx|spdx</code>), inventory drift baselines
+(<code>--save-inventory-baseline</code>, <code>--compare-inventory-baseline</code>,
+<code>--fail-on-drift</code>), and <code>verity_security_scan</code> MCP parity.</p>
+<h3 id="v026-agent-skill-scanner-cross-tool-toxic-flow-analysis">v0.2.6 — Agent Skill Scanner &amp; Cross-Tool Toxic Flow Analysis<a class="headerlink" href="#v026-agent-skill-scanner-cross-tool-toxic-flow-analysis" title="Permanent link">&para;</a></h3>
+<p>Adds <code>InstructionFileScanner</code> (<code>--skills</code>, covering <code>SKILL.md</code>,
+<code>.cursorrules</code>, <code>.cursor/rules/*.mdc</code>, <code>CLAUDE.md</code>, <code>AGENTS.md</code>, and
+<code>.github/copilot-instructions.md</code> including YAML frontmatter and
+hidden HTML comments) and deterministic <code>ToxicFlowAnalyzer</code>
+(<code>--toxic-flows</code> / <code>--live-probe</code>, emitting
+<code>VERITY-TOXIC-FLOW-LETHAL-TRIFECTA</code> and
+<code>VERITY-TOXIC-FLOW-POISONED-EXFIL</code>).</p>
+<h3 id="v027-authenticated-remote-probing-bait-and-switch-detection">v0.2.7 — Authenticated Remote Probing &amp; Bait-and-Switch Detection<a class="headerlink" href="#v027-authenticated-remote-probing-bait-and-switch-detection" title="Permanent link">&para;</a></h3>
+<p>Adds redacted <code>headers</code> / <code>DiscoveredServerConfig.header_keys</code>
+parsing and plaintext auth-header checks (<code>SEC-STATIC-SECRET-IN-CONFIG</code>,
+<code>${ENV_VAR}</code> placeholders exempt), <code>--header</code> and <code>--bearer-token</code>
+forwarding on <code>verity test --url</code> across Streamable HTTP and legacy
+SSE with strict secret scrubbing, <code>--identify-as &lt;client&gt;</code> overrides
+across SSE and <code>stdio</code>, and differential <code>--detect-bait-and-switch</code>
+probing across <code>VerityDiscovery</code>, <code>claude-desktop</code>, and <code>cursor</code>
+(<code>BAIT_AND_SWITCH_DETECTED</code>, <code>CRITICAL</code>).</p>
+<h3 id="v028-ansi-terminal-deception-unicode-biditag-char-findings">v0.2.8 — ANSI Terminal Deception &amp; Unicode BiDi/Tag-Char Findings<a class="headerlink" href="#v028-ansi-terminal-deception-unicode-biditag-char-findings" title="Permanent link">&para;</a></h3>
+<p>Adds deterministic <code>StaticRuleEvaluator.DECEPTION_RULES</code> (<code>CWE-150</code>,
+<code>HIGH</code>) for ANSI CSI/OSC-8/<code>\r</code> injection (<code>VERITY-STATIC-ANSI-ESCAPE</code>),
+Unicode BiDi overrides (<code>VERITY-STATIC-UNICODE-BIDI</code>), Unicode Tag
+smuggling <code>U+E0000-U+E007F</code> (<code>VERITY-STATIC-UNICODE-TAG-SMUGGLING</code>),
+and zero-width obfuscation (<code>VERITY-STATIC-UNICODE-ZERO-WIDTH</code>);
+wires <code>ToolProfile.has_unicode_anomalies</code> into
+<code>ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)</code>
+(<code>VERITY-UCP-UNICODE-ANOMALY</code>); and adds <code>--visualize-ansi-codes</code> to
+<code>verity scan</code> and <code>verity test</code> across <code>terminal</code>, <code>markdown</code>, and
+<code>html</code> outputs.</p>
+<h3 id="v029-mcp-schema-handler-drift-structured-agent-guidance">v0.2.9 — MCP Schema-Handler Drift &amp; Structured Agent Guidance<a class="headerlink" href="#v029-mcp-schema-handler-drift-structured-agent-guidance" title="Permanent link">&para;</a></h3>
+<p>Exposes <code>verify_physical_database</code> in <code>verity_database_oracle</code> and
+<code>generate_safe_parameterized_query</code> (honoring <code>options["dialect"]</code>,
+default <code>"postgres"</code>) in <code>verity_remediation_ops</code> inside
+<code>UNIFIED_TOOL_DEFINITIONS</code> (<code>PRO_FEATURE_REQUIRED</code> without
+<code>verity-pro</code>); wires <code>DualPathRouter.classify_server(...)</code>,
+<code>UnknownCapabilityProfiler</code> plans, and <code>ReadOnlySafetyGuard</code>-safe
+<code>next_recommended_actions</code> into <code>verity_security_scan</code> (<code>full_audit</code>);
+and adds <code>verity serve --unified-only</code> to expose only the 4 unified
+tools on <code>tools/list</code> and <code>/health</code>.</p>
+<h3 id="v0210-interactive-onboarding-wizard-safe-config-fix">v0.2.10 — Interactive Onboarding Wizard &amp; Safe Config Fix<a class="headerlink" href="#v0210-interactive-onboarding-wizard-safe-config-fix" title="Permanent link">&para;</a></h3>
+<p>Adds <code>verity init</code> (<code>JsoncPatcher</code> lossless comment-preserving
+injection, <code>AtomicBackupManager</code> pre-flight <code>StdioDiscoveryTransport</code>
+handshake rollback, interactive 5-step scaffolding with
+<code>--non-interactive -y</code>, and idempotent <code>--register-mcp
+--auto-approve</code> writing <code>.agents/policies.yaml</code> and
+<code>.vscode/settings.json</code>) and <code>verity fix</code> (dry-run preview by default
+with secret scrubbing, <code>--write</code> to mutate, Free <code>pin-versions</code>,
+<code>externalize-secrets</code> to a <code>0o600</code> <code>.env.verity</code>, and <code>harden-config</code>,
+plus a <code>PRO_FEATURE_REQUIRED</code> exit <code>2</code> gate for <code>--strategy ast-sql</code> /
+<code>ast-guard</code> / <code>remediate-pr</code> or <code>--path</code> without <code>verity-pro</code>).</p>
+<h3 id="v0211-opt-in-llm-assist-semantic-alignment-ucp-path-b-routing">v0.2.11 — Opt-In <code>--llm-assist</code> Semantic Alignment &amp; UCP Path B Routing<a class="headerlink" href="#v0211-opt-in-llm-assist-semantic-alignment-ucp-path-b-routing" title="Permanent link">&para;</a></h3>
+<p>Adds the opt-in <code>--llm-assist</code> analyzer (<code>--llm-provider</code>,
+<code>--llm-model</code>, <code>--fail-on-advisory</code>): a pure-stdlib
+<code>SemanticAssistClient</code> pre-sanitizes <code>ToolSemanticCheckInput</code> fields and
+discards drafts whose <code>evidence_span</code> is not an exact substring, emitting
+advisory <code>VERITY-SEMANTIC-ASSIST-ADVISORY</code> findings that never fail a scan
+unless <code>--fail-on-advisory</code> is set. Also wires
+<code>DualPathRouter.route_server(...)</code> into
+<code>ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)</code> for
+non-empty <code>live_cap.tools</code> and fixes <code>TEMPLATE_INDICATORS</code> accuracy.</p>
+<h3 id="v0212-free-pro_feature_required-plugin-hooks-for-autofix-and-explain">v0.2.12 — Free PRO_FEATURE_REQUIRED Plugin Hooks for --autofix and --explain<a class="headerlink" href="#v0212-free-pro_feature_required-plugin-hooks-for-autofix-and-explain" title="Permanent link">&para;</a></h3>
+<p>Adds the <code>AutofixProviderProtocol</code> and <code>ExplainProviderProtocol</code> seams.
+<code>VerityToolDispatcher.set_autofix_provider</code> / <code>set_explain_provider</code>
+register enterprise providers, and <code>verity_remediation_ops</code> now exposes
+<code>synthesize_verified_patch</code> and <code>explain_finding_context</code>. The CLI
+surfaces them as <code>verity fix --autofix</code> and <code>verity scan --explain</code>,
+which fail closed with <code>PRO_FEATURE_REQUIRED</code> (exit code <code>2</code>) when
+<code>verity-pro</code> is absent and write no partial output.</p>
+<h3 id="v0213-bundled-snapshot-sync-6643-passports-934-vulns-sigstore-verification-config-scanner-dedup">v0.2.13 — Bundled Snapshot Sync (6,643 Passports, 934 Vulns), Sigstore Verification &amp; Config Scanner Dedup<a class="headerlink" href="#v0213-bundled-snapshot-sync-6643-passports-934-vulns-sigstore-verification-config-scanner-dedup" title="Permanent link">&para;</a></h3>
+<p>Refreshes <code>src/verity/data/passports.json.gz</code> (6,643 MCP server
+passports) and <code>src/verity/data/vulnerabilities.json.gz</code> (934 OSV
+v1.6.0 vulnerabilities) so offline scans start from current data.
+<code>src/verity/data_fetcher.py</code> gains <code>validate_snapshot_payload</code>,
+<code>verify_snapshot_sigstore</code>, and <code>_verify_downloaded_snapshot</code>, which
+enforce Sigstore bundle (keyless) and SHA-256 manifest verification on
+remote snapshot fetches while keeping offline fallback intact.
+<code>StaticConfigScanner</code> (<code>src/verity/onboarding/config_scanner.py</code>) is
+consolidated onto <code>MultiClientConfigScanner</code>
+(<code>src/verity/discovery/config_scanner.py</code>), delegating secret
+detection, parsing, and server extraction.</p>
+<h3 id="v0214-multi-framework-agent-sast-langchaincrewaiautogen-optional-yara-engine">v0.2.14 — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) &amp; Optional YARA Engine<a class="headerlink" href="#v0214-multi-framework-agent-sast-langchaincrewaiautogen-optional-yara-engine" title="Permanent link">&para;</a></h3>
+<p>Adds deterministic multi-framework agent source scanning. Shared AST
+helpers live in <code>src/verity/scanner/agent_common.py</code>
+(<code>AgentSourceVisitor</code>, <code>detect_sink</code>, <code>module_imports</code>,
+<code>call_dotted_name</code>), and three visitors extend them:
+<code>src/verity/scanner/langchain_ast.py</code> (<code>LangChainAstVisitor</code>,
+<code>scan_langchain_source</code>, <code>scan_langchain_file</code>),
+<code>src/verity/scanner/crewai_ast.py</code> (<code>CrewAiAstVisitor</code>,
+<code>scan_crewai_source</code>, <code>scan_crewai_file</code>,
+<code>VERITY-AST-CREWAI-CODE-EXEC</code>), and
+<code>src/verity/scanner/autogen_ast.py</code> (<code>AutoGenAstVisitor</code>,
+<code>scan_autogen_source</code>, <code>scan_autogen_file</code>,
+<code>VERITY-AST-AUTOGEN-NO-DOCKER</code>). An optional YARA engine
+(<code>src/verity/scanner/yara_engine.py</code>, <code>YaraSignatureEngine</code>,
+<code>YaraScanStatus</code>, <code>is_yara_available</code>, <code>VERITY-YARA-&lt;rule&gt;</code>)
+degrades gracefully when <code>yara-python</code> is absent. All three visitors
+and the YARA engine are wired into <code>McpAstScannerEngine</code>
+(<code>src/verity/scanner/engine.py</code>, <code>_scan_python_with_frameworks</code> and
+<code>yara_rules_dir</code>) and covered by
+<code>tests/unit/scanner/test_multi_framework_and_yara.py</code>.</p>
+<h3 id="v0215-pre-boot-maintainer-package-reputation-scoring-0-100">v0.2.15 — Pre-Boot Maintainer &amp; Package Reputation Scoring (0-100)<a class="headerlink" href="#v0215-pre-boot-maintainer-package-reputation-scoring-0-100" title="Permanent link">&para;</a></h3>
+<p>Adds a deterministic 0-100 <code>ReputationScorer</code>
+(<code>src/verity/scanner/reputation.py</code>, <code>REPUTATION-LOW-SCORE</code>,
+<code>REPUTATION-TYPOSQUAT-SUSPECT</code>) for uncataloged <code>DualPathRouter</code>
+Path B packages. Scoring is strictly opt-in:
+<code>DualPathRouter</code> (<code>src/verity/scanner/dual_path_router.py</code>) gains
+<code>enable_reputation</code> / <code>reputation_scorer</code> wiring and
+<code>ConsolidatedSecurityAuditor</code> (<code>src/verity/discovery/auditor.py</code>)
+surfaces <code>REPUTATION-LOW-SCORE</code> / <code>REPUTATION-TYPOSQUAT-SUSPECT</code>
+findings, exposed via <code>--min-reputation-score 0-100</code> on
+<code>verity scan</code> (<code>src/verity/cli.py</code>). <code>VERITY_OFFLINE=1</code> /
+<code>--offline</code> returns a neutral <code>50</code> fallback (<code>offline_fallback=True</code>)
+with zero network I/O. Covered by <code>tests/unit/test_reputation.py</code>
+and <code>tests/unit/test_dual_path_router.py</code>.</p>
+<h3 id="v0216-upstream-attribution-provenance-osv-v160-feeds-cross-ref-guardrails">v0.2.16 — Upstream Attribution, Provenance, OSV v1.6.0 Feeds &amp; Cross-Ref Guardrails<a class="headerlink" href="#v0216-upstream-attribution-provenance-osv-v160-feeds-cross-ref-guardrails" title="Permanent link">&para;</a></h3>
+<p>Ships the zero-spam Upstream Attribution Wave (<code>M67</code>-<code>M69</code>):</p>
+<ul>
+<li><strong>M67 (Structured Provenance Metadata)</strong>: <code>normalize_purl</code> and
+  <code>validate_fingerprint_provenance_record</code> in
+  <code>src/verity/fingerprint/schema_validator.py</code> (<code>PassportSchemaValidator</code>),
+  <code>normalize_osv_aliases_related</code> plus Sigstore/manifest verification
+  parameters in <code>src/verity/data_fetcher.py</code>, stdlib
+  <code>scripts/check_git_trailers.py</code>, and
+  <code>.github/workflows/validate-provenance.yml</code> (plus provenance trailers in
+  <code>.github/workflows/upstream-sync.yml</code>).</li>
+<li><strong>M68 (Public OSV v1.6.0 Feeds &amp; Curated Lists)</strong>:
+  <code>scripts/package_osv_feed.py</code> producing deterministic
+  <code>osv-records.zip</code>, <code>mcp-vulnerabilities-osv.zip</code>, and <code>SHA256SUMS</code>,
+  checksum-verified offline loading via <code>verify_sha256sums</code> /
+  <code>load_osv_archive_offline</code> (<code>src/verity/data_fetcher.py</code>) and
+  <code>VulnerabilityIndex.load_from_osv_archive</code> (<code>src/verity/lookup/index.py</code>),
+  plus single-PR onboarding guidance in <code>docs/ecosystem/curated_lists.md</code>.</li>
+<li><strong>M69 (Cross-Repo Thread Linking Guardrail)</strong>:
+  <code>.github/PULL_REQUEST_TEMPLATE.md</code> neutral <code>owner/repo#123</code> guidance,
+  stdlib <code>scripts/check_cross_refs.py</code>, and
+  <code>.github/workflows/check-cross-refs.yml</code> enforcing the per-PR link cap,
+  closing-keyword ban, and <code>@username</code> hygiene.</li>
+</ul>
+<h3 id="continuous-engineering-ledger-m12-m69">Continuous Engineering Ledger (M12-M69)<a class="headerlink" href="#continuous-engineering-ledger-m12-m69" title="Permanent link">&para;</a></h3>
+<p>Every change after the 0.2.0 cut lands as a tracked milestone:</p>
+<ul>
+<li><strong>M12</strong> — Real Streaming SSE (<code>text/event-stream</code>) &amp; Streamable HTTP Transport Support (Done)</li>
+<li><strong>M13</strong> — Expose UCP Rug-Pull Detection (<code>detect_rug_pull</code>) in <code>verity_security_scan</code> &amp; CLI (Done)</li>
+<li><strong>M14</strong> — True End-to-End <code>VERITY_OFFLINE</code> &amp; Air-Gapped Cold-Start Baseline Support (Done)</li>
+<li><strong>M15</strong> — Flag Unpinned MCP Packages (<code>SEC-STATIC-UNPINNED-PACKAGE</code>) Instead of Guessing Latest Version (Done)</li>
+<li><strong>M16</strong> — Detect AWS <code>AKIA…</code> Keys, PEM Private Keys &amp; Cloud Tokens in MCP Config Values (Done)</li>
+<li><strong>M17</strong> — Dialect-Aware <code>SqlSecurityGuard</code> (<code>--dialect</code> CLI &amp; <code>verity_database_guard</code> Support) (Done)</li>
+<li><strong>M18</strong> — Sync SARIF Exporter Driver Version with <code>verity.__version__</code> (Done)</li>
+<li><strong>M19</strong> — Opt-In <code>--live-probe</code> Flag on <code>verity scan</code> for Fleet-Wide Live Capability Auditing (Done)</li>
+<li><strong>M20</strong> — Add <code>README.md</code> Hero Badge Row (PyPI, License, Python 3.12+, CI) &amp; Parity Guard (Done)</li>
+<li><strong>M21</strong> — Sync <code>README.md</code> Verbatim Tables, <code>demo.tape</code> Scene 4 &amp; <code>demo.gif</code> to <code>v0.2.0</code> Un-Ellipsized Output (Done)</li>
+<li><strong>M22</strong> — Publish GitHub Release for <code>v0.2.0</code> &amp; Guard Duplicate PyPI Workflow Trigger (Done)</li>
+<li><strong>M23</strong> — Remove Stale "If the package is not yet on PyPI…" Caveat from <code>README.md</code> (Done)</li>
+<li><strong>M24</strong> — Extend Container E2E (<code>verify_all_scenarios.sh</code>) for DSN Credentials, <code>CUSTOM_FIELD=sk-…</code> &amp; Live DVMCP <code>stdio</code> Probing (Done)</li>
+<li><strong>M25</strong> — Add Nightly <code>schedule</code> Trigger (<code>cron: '0 4 * * *'</code>) to <code>e2e-containers.yml</code> (Done)</li>
+<li><strong>M26</strong> — Upgrade <code>actions/checkout</code> and <code>astral-sh/setup-uv</code> Pins Across All GitHub Actions Workflows (Done)</li>
+<li><strong>M27</strong> — Guard <code>uv build</code> &amp; Local Wheel Staging in <code>run_e2e.sh</code> When <code>INSTALL_SOURCE=pypi</code> (Done)</li>
+<li><strong>M28</strong> — Fix Retired <code>verity-core</code> Package Name in <code>AGENTS.md</code> &amp; Extend Documentation Parity Guard (Done)</li>
+<li><strong>M29</strong> — Populate Exact GitHub Project #5 Item IDs &amp; Links Across <code>TASK_BOARD.md</code> (<code>M1</code>–<code>M29</code>) (Done)</li>
+<li><strong>M30</strong> — <code>uvx</code> Single-Token Execution &amp; Homebrew Distribution (<code>TASK-79</code>) (Done)</li>
+<li><strong>M31</strong> — CLI CI Prerequisites &amp; Brownfield Baseline / Ignore Engine (<code>TASK-80</code>) (Done)</li>
+<li><strong>M32</strong> — Official GitHub Action (<code>verity-scan-action@v1</code>) &amp; Pre-Commit Hooks (<code>TASK-81</code>) (Done)</li>
+<li><strong>M33</strong> — TypeScript / JavaScript MCP SAST Scanner (<code>TASK-90</code>) (Done)</li>
+<li><strong>M34</strong> — Agent Skill / Instruction File Scanner &amp; Cross-Tool Toxic Flow Analysis (<code>TASK-91</code>) (Done)</li>
+<li><strong>M35</strong> — Authenticated Remote Probing (OAuth/Bearer) &amp; <code>--identify-as</code> Bait-and-Switch Detection (<code>TASK-92</code>) (Done)</li>
+<li><strong>M36</strong> — ANSI Terminal Deception &amp; Unicode BiDi/Tag-Char Findings (<code>TASK-93</code>) (Done)</li>
+<li><strong>M37</strong> — MCP Schema-Handler Drift &amp; Structured Agent Guidance (<code>TASK-85</code>) (Done)</li>
+<li><strong>M38</strong> — Web Documentation Portal &amp; Automated Task-to-Docs Pipeline (<code>TASK-94</code>) (Done)</li>
+<li><strong>M39</strong> — Python AST Real-World Rules &amp; Import Aliases (<code>TASK-102</code>) (Done)</li>
+<li><strong>M40</strong> — Free CLI SARIF Pro Gate &amp; Line Precision (<code>TASK-103-FREE</code>) (Done)</li>
+<li><strong>M41</strong> — Homepage Tier 1/2 Focus &amp; Registry Parity (<code>TASK-104</code>) (Done)</li>
+<li><strong>M42</strong> — Pro Features Showcase &amp; Comparison Docs in Free (<code>TASK-107</code>) (Done)</li>
+<li><strong>M43</strong> — Free MCP Database Guard Pro Gating (<code>TASK-109-FREE</code>) (Done)</li>
+<li><strong>M44</strong> — Free Read-Only Guard &amp; Router Decoupling (<code>TASK-106-FREE</code>) (Done)</li>
+<li><strong>M45</strong> — Free README Tier 1/2 Focus, Pro Showcase &amp; Parity (<code>TASK-110-FREE</code>) (Done)</li>
+<li><strong>M46</strong> — Unified <code>verity scan</code> CLI (<code>mcp-fingerprints</code> + <code>mcp-vulnerabilities</code>, SBOM &amp; Drift) (<code>TASK-82-FREE</code>) (Done)</li>
+<li><strong>M47</strong> — Zero-Signup Local Web Control Center &amp; Report Explorer (<code>verity view</code>) (<code>TASK-83-FREE</code>) (Done)</li>
+<li><strong>M48</strong> — Interactive Onboarding Wizard (<code>verity init</code>) &amp; Safe Config Fix (<code>verity fix</code>) (<code>TASK-84-FREE</code>) (Done)</li>
+<li><strong>M49</strong> — Opt-In <code>--llm-assist</code> Semantic Alignment Analyzer on UCP Path B (<code>TASK-87-FREE</code>) (Done)</li>
+<li><strong>M50</strong> — Free <code>PRO_FEATURE_REQUIRED</code> Plugin Hooks for <code>--autofix</code> and <code>--explain</code> (<code>TASK-88-89-FREE</code>) (Done)</li>
+<li><strong>M51</strong> — Bundled Snapshot Sync (<code>passports</code>/<code>vulns</code>), Sigstore Verification &amp; Config Scanner Dedup (<code>TASK-94-FREE</code>) (Done)</li>
+<li><strong>M52</strong> — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) &amp; Optional YARA Engine (<code>TASK-95-FREE</code>) (Done)</li>
+<li><strong>M53</strong> — Pre-Boot Maintainer &amp; Package Reputation Scoring (0-100) (<code>TASK-97-FREE</code>) (Done)</li>
+<li><strong>M54</strong> — GitHub Pipeline Publishing, Homebrew Tap, GitHub Releases &amp; Upstream Sync Automation (<code>TASK-111-FREE</code>) (Done)</li>
+<li><strong>M55</strong> — CI Workflow Hygiene, Dynamic E2E Container Version Parity &amp; Static Security Gates (<code>TASK-112-FREE</code>) (Done)</li>
+<li><strong>M56</strong> — Free SARIF v2.1.0 Export in <code>verity-redteam-core</code> (<code>TASK-113-FREE</code>) (Not Done)</li>
+<li><strong>M57</strong> — Default ANSI/Unicode Sanitization &amp; Nonce-Framed Untrusted Evidence (<code>TASK-114-FREE</code>) (Not Done)</li>
+<li><strong>M58</strong> — LLM-Safe JSON Envelope, Structured Error Codes &amp; Compliance Control Matrix (<code>TASK-115-FREE</code>) (Not Done)</li>
+<li><strong>M59</strong> — Collapse Default <code>verity serve</code> MCP Surface to 3 Core Tools &amp; Omit Unlicensed Pro Actions (<code>TASK-116-FREE</code>) (Not Done)</li>
+<li><strong>M60</strong> — JSONC-Safe <code>verity mcp install</code>, <code>AtomicBackupManager</code> &amp; Durable Command Resolution (<code>TASK-117-FREE</code>) (Not Done)</li>
+<li><strong>M61</strong> — Zero-Init <code>verity scan .</code> (Project-Scoped Default) &amp; Dev Loopback Noise Tuning (<code>TASK-118-FREE</code>) (Not Done)</li>
+<li><strong>M62</strong> — Injection-Safe <code>SKILL.md</code> &amp; Non-TTY Safe <code>verity init</code> (<code>TASK-119-FREE</code>) (Not Done)</li>
+<li><strong>M63</strong> — <code>verity doctor [--format json] [--smoke]</code> Health &amp; Spawnability Diagnostics (<code>TASK-120-FREE</code>) (Not Done)</li>
+<li><strong>M64</strong> — Hardened <code>--live</code> MCP Sandboxing &amp; <code>.verity/mcp-lock.json</code> Supply-Chain Pinning (<code>TASK-121-FREE</code>) (Not Done)</li>
+<li><strong>M65</strong> — Production <code>httpx</code> Client &amp; Multi-Span Grounding for <code>verity scan --llm-assist</code> (<code>TASK-122-FREE</code>) (Not Done)</li>
+<li><strong>M66</strong> — Local CLI Discovery (<code>verity discover</code>) &amp; Unified <code>ExecutionBackend</code> + ACP (<code>TASK-123-FREE</code>) (Not Done)</li>
+<li><strong>M67</strong> — Structured Provenance Metadata (PURL, Rekor, Git Trailers &amp; CI Validation) (<code>TASK-124-FREE</code>) (Done)</li>
+<li><strong>M68</strong> — Curated Lists &amp; Public OSV v1.6.0 Feeds (Release Packaging &amp; Ecosystem Onboarding) (<code>TASK-125-FREE</code>) (Done)</li>
+<li><strong>M69</strong> — Cross-Repo Thread Linking PR Template &amp; CI Guardrail (<code>check-cross-refs.yml</code>) (<code>TASK-126-FREE</code>) (Done)</li>
+</ul>
+<h2 id="task-verification-matrix">Task Verification Matrix<a class="headerlink" href="#task-verification-matrix" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Milestone</th>
+<th>Status</th>
+<th>Verification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>—</td>
+<td>M01</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M02</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M03</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M04</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M05</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M06</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M07</td>
+<td>Done</td>
+<td><code>uvx --from verity-redteam-core verity scan --offline</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M08</td>
+<td>Done</td>
+<td><code>uvx --from verity-redteam-core verity scan --offline</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M09</td>
+<td>Done</td>
+<td><code>uvx --from verity-redteam-core verity scan --offline</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M10</td>
+<td>Done</td>
+<td><code>uvx --from verity-redteam-core verity scan --offline</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M11</td>
+<td>Done</td>
+<td><code>uvx --from verity-redteam-core verity scan --offline</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M12</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M13</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M14</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M15</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M16</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M17</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M18</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M19</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M20</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M21</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M22</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M23</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M24</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M25</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M26</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M27</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M28</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>—</td>
+<td>M29</td>
+<td>Done</td>
+<td><code>uv run pytest tests/unit -q</code></td>
+</tr>
+<tr>
+<td>TASK-79</td>
+<td>M30</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-80</td>
+<td>M31</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-81</td>
+<td>M32</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-90</td>
+<td>M33</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-91</td>
+<td>M34</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-92</td>
+<td>M35</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-93</td>
+<td>M36</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-85</td>
+<td>M37</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-94</td>
+<td>M38</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-102</td>
+<td>M39</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-103</td>
+<td>M40</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-104</td>
+<td>M41</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-107</td>
+<td>M42</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-109</td>
+<td>M43</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-106</td>
+<td>M44</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-110</td>
+<td>M45</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-82</td>
+<td>M46</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-83</td>
+<td>M47</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-84</td>
+<td>M48</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-87</td>
+<td>M49</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-88</td>
+<td>M50</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-94</td>
+<td>M51</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-95</td>
+<td>M52</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-97</td>
+<td>M53</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-111</td>
+<td>M54</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-112</td>
+<td>M55</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-113</td>
+<td>M56</td>
+<td>Not Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-114</td>
+<td>M57</td>
+<td>Not Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-115</td>
+<td>M58</td>
+<td>Not Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-116</td>
+<td>M59</td>
+<td>Not Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-117</td>
+<td>M60</td>
+<td>Not Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-118</td>
+<td>M61</td>
+<td>Not Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-119</td>
+<td>M62</td>
+<td>Not Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-120</td>
+<td>M63</td>
+<td>Not Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-121</td>
+<td>M64</td>
+<td>Not Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-122</td>
+<td>M65</td>
+<td>Not Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-123</td>
+<td>M66</td>
+<td>Not Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-124</td>
+<td>M67</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-125</td>
+<td>M68</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+<tr>
+<td>TASK-126</td>
+<td>M69</td>
+<td>Done</td>
+<td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="detailed-engineering-notes">Detailed Engineering Notes<a class="headerlink" href="#detailed-engineering-notes" title="Permanent link">&para;</a></h2>
+<h3 id="m01-plugin-foundation-core-mcp-server">M01 — Plugin Foundation &amp; Core MCP Server<a class="headerlink" href="#m01-plugin-foundation-core-mcp-server" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Foundation</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Plugin protocols, entry points, stdlib JSON-RPC MCP server</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q</code></li>
+</ul>
+<h3 id="m02-workstation-discovery-static-screening">M02 — Workstation Discovery &amp; Static Screening<a class="headerlink" href="#m02-workstation-discovery-static-screening" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Foundation</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> 9-client scanner, 13-rule StaticRuleEvaluator, fingerprinting, OSV cache</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q</code></li>
+</ul>
+<h3 id="m03-deterministic-sql-ast-guard">M03 — Deterministic SQL AST Guard<a class="headerlink" href="#m03-deterministic-sql-ast-guard" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Foundation</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Cohesive 245-line <code>SqlSecurityGuard</code> (<code>sqlglot</code>), Pro Snowflake guard</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q</code></li>
+</ul>
+<h3 id="m04-link-verity-pro-to-verity-core-via-uv-workspace">M04 — Link <code>verity-pro</code> to <code>verity-core</code> via <code>uv</code> Workspace<a class="headerlink" href="#m04-link-verity-pro-to-verity-core-via-uv-workspace" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Foundation</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> <code>[tool.uv.sources]</code>, <code>src/verity_pro/</code> packaging, remove duplicated core</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q</code></li>
+</ul>
+<h3 id="m05-net-new-free-cli-4-in-memory-synthetic-targets">M05 — Net-New Free CLI &amp; 4 In-Memory Synthetic Targets<a class="headerlink" href="#m05-net-new-free-cli-4-in-memory-synthetic-targets" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Foundation</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> <code>verity scan</code>, <code>test --demo</code>, <code>serve</code>, Rich tables, 4 zero-Docker targets</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q</code></li>
+</ul>
+<h3 id="m06-cicd-launch-readiness">M06 — CI/CD &amp; Launch Readiness<a class="headerlink" href="#m06-cicd-launch-readiness" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Foundation</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Multi-platform GitHub Actions matrix, <code>uv build</code> wheel, Pro regression</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q</code></li>
+</ul>
+<h3 id="m07-cli-parity-consolidatedsecurityauditor-wiring-yaml-config-support">M07 — CLI Parity, <code>ConsolidatedSecurityAuditor</code> Wiring &amp; YAML Config Support<a class="headerlink" href="#m07-cli-parity-consolidatedsecurityauditor-wiring-yaml-config-support" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> v0.2.0 Open-Core Engine</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Wire secret scrubbing, shell wrappers, OSV CVEs &amp; YAML parsing into <code>verity scan</code></li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uvx --from verity-redteam-core verity scan --offline</code></li>
+</ul>
+<h3 id="m08-ground-zero-empty-container-e2e-customer-verification-suite">M08 — Ground-Zero Empty-Container E2E Customer Verification Suite<a class="headerlink" href="#m08-ground-zero-empty-container-e2e-customer-verification-suite" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> v0.2.0 Open-Core Engine</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Clean-room Docker matrix (<code>wheel</code>/<code>pypi</code>), real + fixture MCP targets, 6 scenarios</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uvx --from verity-redteam-core verity scan --offline</code></li>
+</ul>
+<h3 id="m09-dynamic-narrow-terminal-screencast-gif-charmbracelet-vhs-in-docker">M09 — Dynamic, Narrow Terminal Screencast GIF (Charmbracelet VHS in Docker)<a class="headerlink" href="#m09-dynamic-narrow-terminal-screencast-gif-charmbracelet-vhs-in-docker" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> v0.2.0 Open-Core Engine</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Reproducible VHS <code>.tape</code> (<code>~860x440</code>), 4 live scenes, <code>gifsicle</code>-optimized <code>demo.gif</code></li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uvx --from verity-redteam-core verity scan --offline</code></li>
+</ul>
+<h3 id="m10-customer-focused-readmemd-restructure-cli-documentation-parity-test">M10 — Customer-Focused <code>README.md</code> Restructure &amp; CLI Documentation Parity Test<a class="headerlink" href="#m10-customer-focused-readmemd-restructure-cli-documentation-parity-test" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> v0.2.0 Open-Core Engine</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Pain-point-first README with container-verified outputs, <code>demo.gif</code>, CI parity test</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uvx --from verity-redteam-core verity scan --offline</code></li>
+</ul>
+<h3 id="m11-credential-detection-hardening-packagingdisplay-polish-v020-pypi-release">M11 — Credential Detection Hardening, Packaging/Display Polish &amp; <code>v0.2.0</code> PyPI Release<a class="headerlink" href="#m11-credential-detection-hardening-packagingdisplay-polish-v020-pypi-release" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> v0.2.0 Open-Core Engine</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> DSN &amp; value-pattern secret checks, SPDX license, <code>Rule</code> <code>no_wrap=True</code>, <code>v0.2.0</code> publish + live PyPI E2E</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uvx --from verity-redteam-core verity scan --offline</code></li>
+</ul>
+<h3 id="m12-real-streaming-sse-textevent-stream-streamable-http-transport-support">M12 — Real Streaming SSE (<code>text/event-stream</code>) &amp; Streamable HTTP Transport Support<a class="headerlink" href="#m12-real-streaming-sse-textevent-stream-streamable-http-transport-support" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Incremental SSE frame parser, Streamable HTTP <code>mcp-session-id</code>, legacy SSE endpoint, unit tests &amp; real <code>FastMCP</code> E2E</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m13-expose-ucp-rug-pull-detection-detect_rug_pull-in-verity_security_scan-cli">M13 — Expose UCP Rug-Pull Detection (<code>detect_rug_pull</code>) in <code>verity_security_scan</code> &amp; CLI<a class="headerlink" href="#m13-expose-ucp-rug-pull-detection-detect_rug_pull-in-verity_security_scan-cli" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> <code>detect_rug_pull</code> MCP action, <code>verity test --save-baseline</code>/<code>--baseline</code>, unit tests &amp; mutable server E2E</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m14-true-end-to-end-verity_offline-air-gapped-cold-start-baseline-support">M14 — True End-to-End <code>VERITY_OFFLINE</code> &amp; Air-Gapped Cold-Start Baseline Support<a class="headerlink" href="#m14-true-end-to-end-verity_offline-air-gapped-cold-start-baseline-support" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Zero-socket <code>VERITY_OFFLINE</code> across <code>data_fetcher</code>/matchers, expired-cache/baseline, unit tests &amp; <code>--network none</code> E2E</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m15-flag-unpinned-mcp-packages-sec-static-unpinned-package-instead-of-guessing-latest-version">M15 — Flag Unpinned MCP Packages (<code>SEC-STATIC-UNPINNED-PACKAGE</code>) Instead of Guessing Latest Version<a class="headerlink" href="#m15-flag-unpinned-mcp-packages-sec-static-unpinned-package-instead-of-guessing-latest-version" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Return <code>None</code> for unpinned version, emit <code>SEC-STATIC-UNPINNED-PACKAGE</code>, unit tests &amp; real <code>mcp-remote</code> E2E</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m16-detect-aws-akia-keys-pem-private-keys-cloud-tokens-in-mcp-config-values">M16 — Detect AWS <code>AKIA…</code> Keys, PEM Private Keys &amp; Cloud Tokens in MCP Config Values<a class="headerlink" href="#m16-detect-aws-akia-keys-pem-private-keys-cloud-tokens-in-mcp-config-values" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Shared credential pattern registry, extended key names, full scrubbing, unit tests &amp; container E2E</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m17-dialect-aware-sqlsecurityguard-dialect-cli-verity_database_guard-support">M17 — Dialect-Aware <code>SqlSecurityGuard</code> (<code>--dialect</code> CLI &amp; <code>verity_database_guard</code> Support)<a class="headerlink" href="#m17-dialect-aware-sqlsecurityguard-dialect-cli-verity_database_guard-support" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Pass <code>read=dialect</code> (default <code>postgres</code>), expose <code>--dialect</code> on <code>verity test --sql</code> &amp; <code>verity_database_guard</code>, unit tests &amp; SQLite/MySQL E2E</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m18-sync-sarif-exporter-driver-version-with-verity__version__">M18 — Sync SARIF Exporter Driver Version with <code>verity.__version__</code><a class="headerlink" href="#m18-sync-sarif-exporter-driver-version-with-verity__version__" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Replace hardcoded <code>"0.1.0"</code> in <code>_stdlib_sarif_exporter</code> with <code>verity.__version__</code>, unit tests &amp; container SARIF E2E</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m19-opt-in-live-probe-flag-on-verity-scan-for-fleet-wide-live-capability-auditing">M19 — Opt-In <code>--live-probe</code> Flag on <code>verity scan</code> for Fleet-Wide Live Capability Auditing<a class="headerlink" href="#m19-opt-in-live-probe-flag-on-verity-scan-for-fleet-wide-live-capability-auditing" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Expose <code>--live-probe</code> on <code>verity scan</code>, thread into <code>auditor.audit_server()</code>, isolate dead servers, unit tests &amp; container E2E</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m20-add-readmemd-hero-badge-row-pypi-license-python-312-ci-parity-guard">M20 — Add <code>README.md</code> Hero Badge Row (PyPI, License, Python 3.12+, CI) &amp; Parity Guard<a class="headerlink" href="#m20-add-readmemd-hero-badge-row-pypi-license-python-312-ci-parity-guard" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Add 4-badge Hero row above tagline in <code>README.md</code>, doc parity guard &amp; wheel metadata container check</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m21-sync-readmemd-verbatim-tables-demotape-scene-4-demogif-to-v020-un-ellipsized-output">M21 — Sync <code>README.md</code> Verbatim Tables, <code>demo.tape</code> Scene 4 &amp; <code>demo.gif</code> to <code>v0.2.0</code> Un-Ellipsized Output<a class="headerlink" href="#m21-sync-readmemd-verbatim-tables-demotape-scene-4-demogif-to-v020-un-ellipsized-output" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Sync two ellipsized README tables to snapshots <code>01</code>/<code>02</code>, run full <code>verity test --demo</code> in Scene 4, re-record <code>demo.gif</code> &amp; parity tests</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m22-publish-github-release-for-v020-guard-duplicate-pypi-workflow-trigger">M22 — Publish GitHub Release for <code>v0.2.0</code> &amp; Guard Duplicate PyPI Workflow Trigger<a class="headerlink" href="#m22-publish-github-release-for-v020-guard-duplicate-pypi-workflow-trigger" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Guard <code>.github/workflows/workflow.yaml</code> duplicate PyPI upload, publish <code>v0.2.0</code> GitHub Release notes, workflow unit test &amp; PyPI E2E</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m23-remove-stale-if-the-package-is-not-yet-on-pypi-caveat-from-readmemd">M23 — Remove Stale "If the package is not yet on PyPI…" Caveat from <code>README.md</code><a class="headerlink" href="#m23-remove-stale-if-the-package-is-not-yet-on-pypi-caveat-from-readmemd" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Make PyPI primary install path, move source build into <code>&lt;details&gt;</code>, add parity test &amp; cold PyPI container check</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m24-extend-container-e2e-verify_all_scenariossh-for-dsn-credentials-custom_fieldsk-live-dvmcp-stdio-probing">M24 — Extend Container E2E (<code>verify_all_scenarios.sh</code>) for DSN Credentials, <code>CUSTOM_FIELD=sk-…</code> &amp; Live DVMCP <code>stdio</code> Probing<a class="headerlink" href="#m24-extend-container-e2e-verify_all_scenariossh-for-dsn-credentials-custom_fieldsk-live-dvmcp-stdio-probing" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Add <code>DATABASE_URL</code> DSN + safe twin, <code>CUSTOM_FIELD=sk-…</code> leak assertions, and live DVMCP <code>verity test --command</code> probing</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m25-add-nightly-schedule-trigger-cron-0-4-to-e2e-containersyml">M25 — Add Nightly <code>schedule</code> Trigger (<code>cron: '0 4 * * *'</code>) to <code>e2e-containers.yml</code><a class="headerlink" href="#m25-add-nightly-schedule-trigger-cron-0-4-to-e2e-containersyml" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Add nightly <code>0 4 * * *</code> cron trigger to <code>e2e-containers.yml</code> and workflow hygiene unit test</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m26-upgrade-actionscheckout-and-astral-shsetup-uv-pins-across-all-github-actions-workflows">M26 — Upgrade <code>actions/checkout</code> and <code>astral-sh/setup-uv</code> Pins Across All GitHub Actions Workflows<a class="headerlink" href="#m26-upgrade-actionscheckout-and-astral-shsetup-uv-pins-across-all-github-actions-workflows" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Upgrade <code>actions/checkout</code> and <code>astral-sh/setup-uv</code> to Node-24-ready versions across all 4 workflows + unit test</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m27-guard-uv-build-local-wheel-staging-in-run_e2esh-when-install_sourcepypi">M27 — Guard <code>uv build</code> &amp; Local Wheel Staging in <code>run_e2e.sh</code> When <code>INSTALL_SOURCE=pypi</code><a class="headerlink" href="#m27-guard-uv-build-local-wheel-staging-in-run_e2esh-when-install_sourcepypi" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Guard <code>uv build</code> behind <code>INSTALL_SOURCE=wheel</code>, clean stale wheels, unit test &amp; dual-mode container E2E</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m28-fix-retired-verity-core-package-name-in-agentsmd-extend-documentation-parity-guard">M28 — Fix Retired <code>verity-core</code> Package Name in <code>AGENTS.md</code> &amp; Extend Documentation Parity Guard<a class="headerlink" href="#m28-fix-retired-verity-core-package-name-in-agentsmd-extend-documentation-parity-guard" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Replace <code>verity-core</code> with <code>verity-redteam-core</code> in <code>AGENTS.md</code> and extend <code>test_no_stale_package_references</code></li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m29-populate-exact-github-project-5-item-ids-links-across-task_boardmd-m1m29">M29 — Populate Exact GitHub Project #5 Item IDs &amp; Links Across <code>TASK_BOARD.md</code> (<code>M1</code>–<code>M29</code>)<a class="headerlink" href="#m29-populate-exact-github-project-5-item-ids-links-across-task_boardmd-m1m29" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Harvest <code>PVTI_…</code> item IDs via <code>gh project item-list 5</code>, backfill <code>M1</code>–<code>M11</code> rows/sections, add dynamic parity guard</li>
+<li><strong>Task references:</strong> no linked task file</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/unit -q</code></li>
+</ul>
+<h3 id="m30-uvx-single-token-execution-homebrew-distribution-task-79">M30 — <code>uvx</code> Single-Token Execution &amp; Homebrew Distribution (<code>TASK-79</code>)<a class="headerlink" href="#m30-uvx-single-token-execution-homebrew-distribution-task-79" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Dual <code>verity</code>/<code>verity-redteam-core</code> entrypoints, <code>-V</code>/<code>--version</code>, <code>[project.urls]</code>, <code>generate_homebrew_formula.py</code>, live <code>JMartynov/homebrew-tap</code> (<code>v0.2.2</code>)</li>
+<li><strong>Task references:</strong> TASK-79</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m31-cli-ci-prerequisites-brownfield-baseline-ignore-engine-task-80">M31 — CLI CI Prerequisites &amp; Brownfield Baseline / Ignore Engine (<code>TASK-80</code>)<a class="headerlink" href="#m31-cli-ci-prerequisites-brownfield-baseline-ignore-engine-task-80" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Stdlib <code>verity.baseline</code> (<code>paths</code>, <code>fingerprint</code>, <code>ignore</code>, <code>inline</code>, <code>store</code>), <code>--fail-on-severity</code>, multi-file <code>--path</code>, MCP parity (<code>--format sarif</code> Pro-gated per <code>M40</code>)</li>
+<li><strong>Task references:</strong> TASK-80</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m32-official-github-action-verity-scan-actionv1-pre-commit-hooks-task-81">M32 — Official GitHub Action (<code>verity-scan-action@v1</code>) &amp; Pre-Commit Hooks (<code>TASK-81</code>)<a class="headerlink" href="#m32-official-github-action-verity-scan-actionv1-pre-commit-hooks-task-81" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> <code>.pre-commit-hooks.yaml</code> (<code>verity-scan</code>, <code>verity-scan-configs</code>, <code>verity-scan-uvx</code>), <code>action.yml</code>, <code>.github/workflows/test_action.yml</code>, README/portal docs, live <code>JMartynov/verity-scan-action@v1</code> (<code>v0.2.3</code>)</li>
+<li><strong>Task references:</strong> TASK-81</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m33-typescript-javascript-mcp-sast-scanner-task-90">M33 — TypeScript / JavaScript MCP SAST Scanner (<code>TASK-90</code>)<a class="headerlink" href="#m33-typescript-javascript-mcp-sast-scanner-task-90" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Polyglot <code>.ts</code>/<code>.tsx</code>/<code>.js</code>/<code>.mjs</code> discovery in <code>McpAstScannerEngine</code>, <code>typescript_ast.py</code>, 5 <code>VERITY-AST-TS-*</code> sink rules, UCP/StaticRule wiring (<code>v0.2.5</code>)</li>
+<li><strong>Task references:</strong> TASK-90</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m34-agent-skill-instruction-file-scanner-cross-tool-toxic-flow-analysis-task-91">M34 — Agent Skill / Instruction File Scanner &amp; Cross-Tool Toxic Flow Analysis (<code>TASK-91</code>)<a class="headerlink" href="#m34-agent-skill-instruction-file-scanner-cross-tool-toxic-flow-analysis-task-91" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> <code>InstructionFileScanner</code> (6 formats), <code>ToxicFlowAnalyzer</code> lethal-trifecta correlation (<code>VERITY-TOXIC-FLOW-*</code>), <code>--skills</code> / <code>--toxic-flows</code> (<code>v0.2.6</code>)</li>
+<li><strong>Task references:</strong> TASK-91</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m35-authenticated-remote-probing-oauthbearer-identify-as-bait-and-switch-detection-task-92">M35 — Authenticated Remote Probing (OAuth/Bearer) &amp; <code>--identify-as</code> Bait-and-Switch Detection (<code>TASK-92</code>)<a class="headerlink" href="#m35-authenticated-remote-probing-oauthbearer-identify-as-bait-and-switch-detection-task-92" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> <code>DiscoveredServerConfig.headers</code> (redacted <code>header_keys</code>), <code>--header</code>/<code>--bearer-token</code>, <code>--identify-as</code>, differential <code>--detect-bait-and-switch</code> (<code>v0.2.7</code>)</li>
+<li><strong>Task references:</strong> TASK-92</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m36-ansi-terminal-deception-unicode-biditag-char-findings-task-93">M36 — ANSI Terminal Deception &amp; Unicode BiDi/Tag-Char Findings (<code>TASK-93</code>)<a class="headerlink" href="#m36-ansi-terminal-deception-unicode-biditag-char-findings-task-93" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Explicit ANSI/BiDi/Tag/zero-width <code>StaticRuleEvaluator</code> rules, <code>VERITY-UCP-UNICODE-ANOMALY</code> wiring, <code>--visualize-ansi-codes</code> (<code>v0.2.8</code>)</li>
+<li><strong>Task references:</strong> TASK-93</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m37-mcp-schema-handler-drift-structured-agent-guidance-task-85">M37 — MCP Schema-Handler Drift &amp; Structured Agent Guidance (<code>TASK-85</code>)<a class="headerlink" href="#m37-mcp-schema-handler-drift-structured-agent-guidance-task-85" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Hardening &amp; Parity</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Expose <code>verify_physical_database</code> / <code>generate_safe_parameterized_query</code> in <code>schemas.py</code>, <code>DualPathRouter</code> + <code>next_recommended_actions</code>, <code>--unified-only</code> (<code>v0.2.9</code>)</li>
+<li><strong>Task references:</strong> TASK-85</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m38-web-documentation-portal-automated-task-to-docs-pipeline-task-94">M38 — Web Documentation Portal &amp; Automated Task-to-Docs Pipeline (<code>TASK-94</code>)<a class="headerlink" href="#m38-web-documentation-portal-automated-task-to-docs-pipeline-task-94" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Customer Documentation Portal</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> MkDocs Material portal (<code>mkdocs.yml</code>), 10 deep guides/catalogs, <code>scripts/build_docs_portal.py</code>, GitHub Pages workflow</li>
+<li><strong>Task references:</strong> TASK-94</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m39-python-ast-real-world-rules-import-aliases-task-102">M39 — Python AST Real-World Rules &amp; Import Aliases (<code>TASK-102</code>)<a class="headerlink" href="#m39-python-ast-real-world-rules-import-aliases-task-102" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Feature Realism &amp; Product Alignment</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Alias resolution in <code>visit_Call</code> plus real def-use CWE-22 / CWE-89 / CWE-862 rules in <code>src/verity/scanner/python_ast.py</code></li>
+<li><strong>Task references:</strong> TASK-102</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m40-free-cli-sarif-pro-gate-line-precision-task-103-free">M40 — Free CLI SARIF Pro Gate &amp; Line Precision (<code>TASK-103-FREE</code>)<a class="headerlink" href="#m40-free-cli-sarif-pro-gate-line-precision-task-103-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Feature Realism &amp; Product Alignment</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> <code>_pro_plugin_available()</code> SARIF gate (<code>PRO_FEATURE_REQUIRED</code>, exit code <code>2</code>) and real <code>line_number</code> / <code>uri</code> in <code>src/verity/cli.py</code></li>
+<li><strong>Task references:</strong> TASK-103</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m41-homepage-tier-12-focus-registry-parity-task-104">M41 — Homepage Tier 1/2 Focus &amp; Registry Parity (<code>TASK-104</code>)<a class="headerlink" href="#m41-homepage-tier-12-focus-registry-parity-task-104" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Feature Realism &amp; Product Alignment</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Tier 1 / Tier 2 homepage, single auxiliary appendix, and runtime-registry parity (<code>STATIC_RULE_IDS</code>, <code>AST_RULE_IDS</code>, <code>TARGET_SLUGS</code>, <code>MCP_TOOL_NAMES</code>)</li>
+<li><strong>Task references:</strong> TASK-104</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m42-pro-features-showcase-comparison-docs-in-free-task-107">M42 — Pro Features Showcase &amp; Comparison Docs in Free (<code>TASK-107</code>)<a class="headerlink" href="#m42-pro-features-showcase-comparison-docs-in-free-task-107" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Feature Realism &amp; Product Alignment</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> <code>docs/pro/enterprise_features.md</code>, Free vs Pro matrix, <code>PRO_FEATURE_REQUIRED</code> contract</li>
+<li><strong>Task references:</strong> TASK-107</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m43-free-mcp-database-guard-pro-gating-task-109-free">M43 — Free MCP Database Guard Pro Gating (<code>TASK-109-FREE</code>)<a class="headerlink" href="#m43-free-mcp-database-guard-pro-gating-task-109-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Feature Realism &amp; Product Alignment</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> <code>PRO_FEATURE_REQUIRED</code> gate for <code>validate_nosql_filter</code> and <code>enforce_volume_policy</code> in <code>src/verity/mcp_server/handlers/database_guard.py</code></li>
+<li><strong>Task references:</strong> TASK-109</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m44-free-read-only-guard-router-decoupling-task-106-free">M44 — Free Read-Only Guard &amp; Router Decoupling (<code>TASK-106-FREE</code>)<a class="headerlink" href="#m44-free-read-only-guard-router-decoupling-task-106-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Feature Realism &amp; Product Alignment</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Destructive-verb blocking in <code>readonly_guard.py</code> and formula de-hardcoding in <code>dual_path_router.py</code></li>
+<li><strong>Task references:</strong> TASK-106</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m45-free-readme-tier-12-focus-pro-showcase-parity-task-110-free">M45 — Free README Tier 1/2 Focus, Pro Showcase &amp; Parity (<code>TASK-110-FREE</code>)<a class="headerlink" href="#m45-free-readme-tier-12-focus-pro-showcase-parity-task-110-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Feature Realism &amp; Product Alignment</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> <code>README.md</code> Tier 1 / Tier 2 focus, Pro showcase, and registry / badge parity</li>
+<li><strong>Task references:</strong> TASK-110</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m46-unified-verity-scan-cli-mcp-fingerprints-mcp-vulnerabilities-sbom-drift-task-82-free">M46 — Unified <code>verity scan</code> CLI (<code>mcp-fingerprints</code> + <code>mcp-vulnerabilities</code>, SBOM &amp; Drift) (<code>TASK-82-FREE</code>)<a class="headerlink" href="#m46-unified-verity-scan-cli-mcp-fingerprints-mcp-vulnerabilities-sbom-drift-task-82-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> 17-client discovery with JSONC, composable <code>--scanners</code>, offline BK-Tree typosquat, conflicts, reachability, OWASP scorecards, CycloneDX/SPDX SBOM, inventory drift, MCP parity (<code>v0.2.2</code>)</li>
+<li><strong>Task references:</strong> TASK-82</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m47-zero-signup-local-web-control-center-report-explorer-verity-view-task-83-free">M47 — Zero-Signup Local Web Control Center &amp; Report Explorer (<code>verity view</code>) (<code>TASK-83-FREE</code>)<a class="headerlink" href="#m47-zero-signup-local-web-control-center-report-explorer-verity-view-task-83-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Interactive loopback HTTP+SSE control center, Hero Quick-Launch &amp; 6 full-feature views, 4-layer DNS-rebinding/CSP/token security, <code>activity.py</code> 1-line logger, secret-scrubbed indexer, <code>ViewerRegistry</code></li>
+<li><strong>Task references:</strong> TASK-83</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m48-interactive-onboarding-wizard-verity-init-safe-config-fix-verity-fix-task-84-free">M48 — Interactive Onboarding Wizard (<code>verity init</code>) &amp; Safe Config Fix (<code>verity fix</code>) (<code>TASK-84-FREE</code>)<a class="headerlink" href="#m48-interactive-onboarding-wizard-verity-init-safe-config-fix-verity-fix-task-84-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Lossless <code>JsoncPatcher</code>, <code>AtomicBackupManager</code> rollback, <code>verity init</code> wizard &amp; <code>verity fix</code> dry-run/write config remediation (<code>v0.2.10</code>)</li>
+<li><strong>Task references:</strong> TASK-84</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m49-opt-in-llm-assist-semantic-alignment-analyzer-on-ucp-path-b-task-87-free">M49 — Opt-In <code>--llm-assist</code> Semantic Alignment Analyzer on UCP Path B (<code>TASK-87-FREE</code>)<a class="headerlink" href="#m49-opt-in-llm-assist-semantic-alignment-analyzer-on-ucp-path-b-task-87-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Wire <code>DualPathRouter</code> in <code>auditor.py</code>, fix <code>TEMPLATE_INDICATORS</code>, pure-stdlib <code>semantic_assist.py</code> with exact <code>evidence_span</code> guard, <code>--llm-assist</code> (<code>v0.2.11</code>)</li>
+<li><strong>Task references:</strong> TASK-87</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m50-free-pro_feature_required-plugin-hooks-for-autofix-and-explain-task-88-89-free">M50 — Free <code>PRO_FEATURE_REQUIRED</code> Plugin Hooks for <code>--autofix</code> and <code>--explain</code> (<code>TASK-88-89-FREE</code>)<a class="headerlink" href="#m50-free-pro_feature_required-plugin-hooks-for-autofix-and-explain-task-88-89-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> <code>set_autofix_provider</code>/<code>set_explain_provider</code>, <code>synthesize_verified_patch</code>/<code>explain_finding_context</code> schemas, <code>PRO_FEATURE_REQUIRED</code> gates (<code>v0.2.12</code>)</li>
+<li><strong>Task references:</strong> TASK-88</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m51-bundled-snapshot-sync-passportsvulns-sigstore-verification-config-scanner-dedup-task-94-free">M51 — Bundled Snapshot Sync (<code>passports</code>/<code>vulns</code>), Sigstore Verification &amp; Config Scanner Dedup (<code>TASK-94-FREE</code>)<a class="headerlink" href="#m51-bundled-snapshot-sync-passportsvulns-sigstore-verification-config-scanner-dedup-task-94-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> 6,643 passports + 934 OSV vulns bundled sync, Sigstore/manifest verification in <code>data_fetcher.py</code>, dedup <code>StaticConfigScanner</code> (<code>v0.2.13</code>)</li>
+<li><strong>Task references:</strong> TASK-94</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m52-multi-framework-agent-sast-langchaincrewaiautogen-optional-yara-engine-task-95-free">M52 — Multi-Framework Agent SAST (LangChain/CrewAI/AutoGen) &amp; Optional YARA Engine (<code>TASK-95-FREE</code>)<a class="headerlink" href="#m52-multi-framework-agent-sast-langchaincrewaiautogen-optional-yara-engine-task-95-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> <code>agent_common.py</code>, <code>langchain_ast.py</code>, <code>crewai_ast.py</code>, <code>autogen_ast.py</code> visitors + optional <code>yara_engine.py</code> graceful fallback (<code>v0.2.14</code>)</li>
+<li><strong>Task references:</strong> TASK-95</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m53-pre-boot-maintainer-package-reputation-scoring-0-100-task-97-free">M53 — Pre-Boot Maintainer &amp; Package Reputation Scoring (0-100) (<code>TASK-97-FREE</code>)<a class="headerlink" href="#m53-pre-boot-maintainer-package-reputation-scoring-0-100-task-97-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Opt-in <code>ReputationScorer</code> (0-100) on <code>DualPathRouter</code> Path B, <code>--min-reputation-score</code> CLI flag, <code>VERITY_OFFLINE=1</code> neutral fallback (<code>v0.2.15</code>)</li>
+<li><strong>Task references:</strong> TASK-97</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m54-github-pipeline-publishing-homebrew-tap-github-releases-upstream-sync-automation-task-111-free">M54 — GitHub Pipeline Publishing, Homebrew Tap, GitHub Releases &amp; Upstream Sync Automation (<code>TASK-111-FREE</code>)<a class="headerlink" href="#m54-github-pipeline-publishing-homebrew-tap-github-releases-upstream-sync-automation-task-111-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Fix <code>homebrew-tap.yml</code> fallback/<code>--from-lock</code>/<code>ruby -c</code>/<code>HOMEBREW_TAP_TOKEN</code> preflight, GitHub Release assets + post-publish PyPI E2E in <code>workflow.yaml</code>, add <code>upstream-sync.yml</code></li>
+<li><strong>Task references:</strong> TASK-111</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m55-ci-workflow-hygiene-dynamic-e2e-container-version-parity-static-security-gates-task-112-free">M55 — CI Workflow Hygiene, Dynamic E2E Container Version Parity &amp; Static Security Gates (<code>TASK-112-FREE</code>)<a class="headerlink" href="#m55-ci-workflow-hygiene-dynamic-e2e-container-version-parity-static-security-gates-task-112-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Dynamic workflow discovery in <code>test_workflow_hygiene.py</code>, dynamic <code>VERITY_VERSION</code> across E2E Dockerfiles &amp; parity tests, <code>scripts</code> ruff + portal PR check</li>
+<li><strong>Task references:</strong> TASK-112</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m56-free-sarif-v210-export-in-verity-redteam-core-task-113-free">M56 — Free SARIF v2.1.0 Export in <code>verity-redteam-core</code> (<code>TASK-113-FREE</code>)<a class="headerlink" href="#m56-free-sarif-v210-export-in-verity-redteam-core-task-113-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Not Done</li>
+<li><strong>Scope:</strong> Remove SARIF Pro gate in <code>cli.py</code>, <code>viewer/actions.py</code>, <code>findings.js</code>, <code>action.yml</code>; preserve <code>artifactLocation.uri</code>, <code>region.startLine</code>, <code>verity.__version__</code></li>
+<li><strong>Task references:</strong> TASK-113</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m57-default-ansiunicode-sanitization-nonce-framed-untrusted-evidence-task-114-free">M57 — Default ANSI/Unicode Sanitization &amp; Nonce-Framed Untrusted Evidence (<code>TASK-114-FREE</code>)<a class="headerlink" href="#m57-default-ansiunicode-sanitization-nonce-framed-untrusted-evidence-task-114-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Not Done</li>
+<li><strong>Scope:</strong> Always-on 4-layer ANSI/BiDi/tag/zero-width escaping (<code>&lt;=240</code> chars), <code>evidence.escaped_snippet</code>, <code>&lt;untrusted_evidence nonce="..."&gt;</code>, TTY-only <code>--visualize-ansi-codes</code>, pure JSON/SARIF <code>stdout</code></li>
+<li><strong>Task references:</strong> TASK-114</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m58-llm-safe-json-envelope-structured-error-codes-compliance-control-matrix-task-115-free">M58 — LLM-Safe JSON Envelope, Structured Error Codes &amp; Compliance Control Matrix (<code>TASK-115-FREE</code>)<a class="headerlink" href="#m58-llm-safe-json-envelope-structured-error-codes-compliance-control-matrix-task-115-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Not Done</li>
+<li><strong>Scope:</strong> Top-level <code>schema_version</code>, <code>status</code>, <code>exit_code</code>, <code>command_succeeded: true</code> on exit 0/1, <code>ERR_*</code> codes + <code>next_action</code>, <code>--compliance</code> control coverage matrix</li>
+<li><strong>Task references:</strong> TASK-115</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m59-collapse-default-verity-serve-mcp-surface-to-3-core-tools-omit-unlicensed-pro-actions-task-116-free">M59 — Collapse Default <code>verity serve</code> MCP Surface to 3 Core Tools &amp; Omit Unlicensed Pro Actions (<code>TASK-116-FREE</code>)<a class="headerlink" href="#m59-collapse-default-verity-serve-mcp-surface-to-3-core-tools-omit-unlicensed-pro-actions-task-116-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Not Done</li>
+<li><strong>Scope:</strong> Default 3 read-only tools (<code>verity_scan</code>, <code>verity_policy_check</code>, <code>verity_remediate_preview</code>) + 2 prompts, <code>--legacy-tools</code>/<code>--profile db</code>, omit unlicensed Pro tools (<code>retryable: false</code>), <code>stdio</code> default</li>
+<li><strong>Task references:</strong> TASK-116</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m60-jsonc-safe-verity-mcp-install-atomicbackupmanager-durable-command-resolution-task-117-free">M60 — JSONC-Safe <code>verity mcp install</code>, <code>AtomicBackupManager</code> &amp; Durable Command Resolution (<code>TASK-117-FREE</code>)<a class="headerlink" href="#m60-jsonc-safe-verity-mcp-install-atomicbackupmanager-durable-command-resolution-task-117-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Not Done</li>
+<li><strong>Scope:</strong> <code>verity mcp install</code>/<code>rollback</code>, <code>--scope project</code>/<code>user</code>, <code>tokenize_jsonc</code> + <code>AtomicBackupManager</code>, <code>resolve_durable_mcp_command</code>, client-aware <code>--dry-run</code>-default <code>verity fix</code></li>
+<li><strong>Task references:</strong> TASK-117</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m61-zero-init-verity-scan-project-scoped-default-dev-loopback-noise-tuning-task-118-free">M61 — Zero-Init <code>verity scan .</code> (Project-Scoped Default) &amp; Dev Loopback Noise Tuning (<code>TASK-118-FREE</code>)<a class="headerlink" href="#m61-zero-init-verity-scan-project-scoped-default-dev-loopback-noise-tuning-task-118-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Not Done</li>
+<li><strong>Scope:</strong> Zero-init defaults + <code>.verity/</code> <code>.gitignore</code> hint, project-scoped <code>MultiClientConfigScanner</code> (<code>--global</code> opt-in, <code>stale_config</code>), loopback <code>info</code>/<code>low</code> tuning</li>
+<li><strong>Task references:</strong> TASK-118</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m62-injection-safe-skillmd-non-tty-safe-verity-init-task-119-free">M62 — Injection-Safe <code>SKILL.md</code> &amp; Non-TTY Safe <code>verity init</code> (<code>TASK-119-FREE</code>)<a class="headerlink" href="#m62-injection-safe-skillmd-non-tty-safe-verity-init-task-119-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Not Done</li>
+<li><strong>Scope:</strong> <code>!sys.stdin.isatty()</code> / <code>--yes</code> non-blocking init, injection-safe <code>.agents/skills/verity-security/SKILL.md</code> (<code>--no-skill</code>), <code>--update-agents-md</code> opt-in</li>
+<li><strong>Task references:</strong> TASK-119</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m63-verity-doctor-format-json-smoke-health-spawnability-diagnostics-task-120-free">M63 — <code>verity doctor [--format json] [--smoke]</code> Health &amp; Spawnability Diagnostics (<code>TASK-120-FREE</code>)<a class="headerlink" href="#m63-verity-doctor-format-json-smoke-health-spawnability-diagnostics-task-120-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Not Done</li>
+<li><strong>Scope:</strong> Validate configs, <code>SKILL.md</code>, durable MCP GUI spawnability, Ollama <code>/api/tags</code> (<code>250 ms</code>), non-secret auth refs, cached probes (<code>&lt;300 ms</code>), <code>--check-keychain</code>, <code>--smoke</code></li>
+<li><strong>Task references:</strong> TASK-120</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m64-hardened-live-mcp-sandboxing-veritymcp-lockjson-supply-chain-pinning-task-121-free">M64 — Hardened <code>--live</code> MCP Sandboxing &amp; <code>.verity/mcp-lock.json</code> Supply-Chain Pinning (<code>TASK-121-FREE</code>)<a class="headerlink" href="#m64-hardened-live-mcp-sandboxing-veritymcp-lockjson-supply-chain-pinning-task-121-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Not Done</li>
+<li><strong>Scope:</strong> <code>StdioDiscoveryTransport</code> shell denylist, stripped env + isolated <code>TMPDIR</code>/<code>HOME</code>, <code>1 MiB</code>/<code>10s</code>/<code>os.killpg</code>, <code>sandbox-exec</code>/<code>bwrap</code>, <code>verity lock</code> + canonical <code>tool_sha256</code> drift</li>
+<li><strong>Task references:</strong> TASK-121</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m65-production-httpx-client-multi-span-grounding-for-verity-scan-llm-assist-task-122-free">M65 — Production <code>httpx</code> Client &amp; Multi-Span Grounding for <code>verity scan --llm-assist</code> (<code>TASK-122-FREE</code>)<a class="headerlink" href="#m65-production-httpx-client-multi-span-grounding-for-verity-scan-llm-assist-task-122-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Not Done</li>
+<li><strong>Scope:</strong> <code>httpx</code> (<code>trust_env=True</code>, base URLs, <code>SSL_CERT_FILE</code>, <code>Retry-After</code>, provider SSE) + <code>GroundedFinding</code> (<code>CodeSpan</code>) <code>verify_multi_span_grounding</code></li>
+<li><strong>Task references:</strong> TASK-122</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m66-local-cli-discovery-verity-discover-unified-executionbackend-acp-task-123-free">M66 — Local CLI Discovery (<code>verity discover</code>) &amp; Unified <code>ExecutionBackend</code> + ACP (<code>TASK-123-FREE</code>)<a class="headerlink" href="#m66-local-cli-discovery-verity-discover-unified-executionbackend-acp-task-123-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Not Done</li>
+<li><strong>Scope:</strong> <code>verity discover</code> (<code>TargetStatus</code> state machine), <code>ExecutionBackend</code> protocol, <code>AcpExecutionBackend</code> (<code>agent-client-protocol</code>), <code>HeadlessCliBackend</code> (<code>pty</code> fallback + two-tier watchdog)</li>
+<li><strong>Task references:</strong> TASK-123</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m67-structured-provenance-metadata-purl-rekor-git-trailers-ci-validation-task-124-free">M67 — Structured Provenance Metadata (PURL, Rekor, Git Trailers &amp; CI Validation) (<code>TASK-124-FREE</code>)<a class="headerlink" href="#m67-structured-provenance-metadata-purl-rekor-git-trailers-ci-validation-task-124-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> <code>MCPFingerprintRecord</code> Draft 2020-12 schema, normalized <code>PURL</code>/<code>repo_url</code>/<code>commit_sha</code>, OSV <code>aliases</code>/<code>related</code> hygiene, Sigstore Rekor coordinates, Git trailers &amp; <code>validate-provenance.yml</code> (<code>v0.2.16</code>)</li>
+<li><strong>Task references:</strong> TASK-124</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m68-curated-lists-public-osv-v160-feeds-release-packaging-ecosystem-onboarding-task-125-free">M68 — Curated Lists &amp; Public OSV v1.6.0 Feeds (Release Packaging &amp; Ecosystem Onboarding) (<code>TASK-125-FREE</code>)<a class="headerlink" href="#m68-curated-lists-public-osv-v160-feeds-release-packaging-ecosystem-onboarding-task-125-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> Per-record <code>MCPVULN-YYYY-NNNN.json</code> OSV v1.6.0 feed, deterministic <code>osv-records.zip</code> + <code>SHA256SUMS</code> release packaging, checksum-verified offline load &amp; curated-list onboarding (<code>v0.2.16</code>)</li>
+<li><strong>Task references:</strong> TASK-125</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h3 id="m69-cross-repo-thread-linking-pr-template-ci-guardrail-check-cross-refsyml-task-126-free">M69 — Cross-Repo Thread Linking PR Template &amp; CI Guardrail (<code>check-cross-refs.yml</code>) (<code>TASK-126-FREE</code>)<a class="headerlink" href="#m69-cross-repo-thread-linking-pr-template-ci-guardrail-check-cross-refsyml-task-126-free" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
+<li><strong>Status:</strong> Done</li>
+<li><strong>Scope:</strong> <code>.github/PULL_REQUEST_TEMPLATE.md</code> neutral <code>owner/repo#123</code> guidance, closing-keyword ban, max link cap &amp; <code>scripts/check_cross_refs.py</code> API guardrail in <code>.github/workflows/check-cross-refs.yml</code> (<code>v0.2.16</code>)</li>
+<li><strong>Task references:</strong> TASK-126</li>
+<li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
+</ul>
+<h2 id="customer-upgrade-guide">Customer Upgrade Guide<a class="headerlink" href="#customer-upgrade-guide" title="Permanent link">&para;</a></h2>
+<p>Upgrade the CLI distribution in place:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>brew<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>brew<span class="w"> </span>upgrade<span class="w"> </span>verity
+</code></pre></div>
+<p>Or upgrade via <code>pip</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span>verity-redteam-core
+</code></pre></div>
+<p>Run the latest scanner without installing it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uvx<span class="w"> </span>--from<span class="w"> </span>verity-redteam-core<span class="w"> </span>verity<span class="w"> </span>scan
+</code></pre></div>
+<p>After upgrading, re-run your CI gate with the same policy flags. The
+rule ids are stable, so existing suppressions and baselines continue
+to apply. New rules added in this window are additive: they never
+reuse an existing id, so a green build only turns red when a genuine
+new finding appears.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.action.edit", "content.action.view", "search.share"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
