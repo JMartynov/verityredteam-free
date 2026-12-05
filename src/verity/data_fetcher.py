@@ -13,6 +13,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +28,8 @@ PUBLIC_VULNERABILITIES_URL = (
 )
 
 DEFAULT_TTL_SECONDS = 86400.0
+
+_SHA256_HEX_LENGTH = 64
 
 _OFFLINE_VALUES = ("1", "true", "yes")
 
@@ -207,6 +210,75 @@ def verify_snapshot_sigstore(
         return True
 
     raise ValueError("Either bundle_path or manifest_path must be provided")
+
+
+def verify_sha256sums(
+    archive_path: Path | str,
+    sha256sums_path: Path | str,
+) -> bool:
+    """Verify a release archive against its ``SHA256SUMS`` entry.
+
+    Raises:
+        ValueError: if the archive, sums file, entry, or digest is missing or
+            the computed SHA-256 does not match the recorded value.
+    """
+    archive = Path(archive_path)
+    sums_file = Path(sha256sums_path)
+    if not archive.is_file():
+        raise ValueError(f"Archive not found: {archive}")
+    if not sums_file.is_file():
+        raise ValueError(f"SHA256SUMS file not found: {sums_file}")
+
+    entries: dict[str, str] = {}
+    for line in sums_file.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        parts = stripped.split()
+        if len(parts) < 2:
+            raise ValueError(f"Malformed SHA256SUMS line: {stripped!r}")
+        digest = parts[0].strip().lower()
+        if len(digest) != _SHA256_HEX_LENGTH or any(
+            ch not in "0123456789abcdef" for ch in digest
+        ):
+            raise ValueError(f"Malformed SHA-256 digest: {parts[0]!r}")
+        entries[parts[-1].lstrip("*")] = digest
+
+    expected = entries.get(archive.name)
+    if expected is None:
+        raise ValueError(f"SHA256SUMS has no entry for {archive.name}")
+    actual = hashlib.sha256(archive.read_bytes()).hexdigest()
+    if actual != expected:
+        raise ValueError(
+            f"SHA-256 mismatch for {archive.name}: expected {expected}, got {actual}"
+        )
+    return True
+
+
+def load_osv_archive_offline(
+    archive_path: Path | str,
+    sha256sums_path: Path | str | None = None,
+) -> dict[str, Any]:
+    """Verify and load a zipped OSV v1.6.0 feed without network access."""
+    archive = Path(archive_path)
+    sums_file = (
+        Path(sha256sums_path)
+        if sha256sums_path is not None
+        else archive.parent / "SHA256SUMS"
+    )
+    verify_sha256sums(archive, sums_file)
+
+    records: dict[str, Any] = {}
+    with zipfile.ZipFile(archive, "r") as bundle:
+        for name in sorted(bundle.namelist()):
+            if not name.endswith(".json"):
+                continue
+            data = json.loads(bundle.read(name).decode("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError(f"OSV archive entry {name} is not a JSON object")
+            vuln_id = data.get("id") or Path(name).stem
+            records[str(vuln_id)] = data
+    return {"vulnerabilities": records}
 
 
 def _fetch_bytes(url: str) -> bytes:

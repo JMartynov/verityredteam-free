@@ -308,6 +308,17 @@ class VulnerabilityIndex:
             return self.load_from_snapshot(snapshot)
         return 0
 
+    def load_from_osv_archive(
+        self,
+        archive_path: str | Path,
+        sha256sums_path: str | Path | None = None,
+    ) -> int:
+        """Verify and index a checksum-verified zipped OSV v1.6.0 feed."""
+        from verity.data_fetcher import load_osv_archive_offline
+
+        snapshot = load_osv_archive_offline(archive_path, sha256sums_path)
+        return self.load_from_snapshot(snapshot)
+
     def index_vulnerability(self, vuln: OsvVulnerability) -> None:
         """Add a single OsvVulnerability record to all in-memory indexes."""
         vuln_id_norm = vuln.id.strip().upper()
