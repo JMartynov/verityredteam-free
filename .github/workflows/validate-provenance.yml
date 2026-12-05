@@ -1,0 +1,38 @@
+name: Validate Provenance
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-provenance:
+    name: Validate provenance metadata
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Sync dev dependencies
+        run: uv sync --extra dev
+
+      - name: Validate git trailers and @mention hygiene
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          uv run python scripts/check_git_trailers.py \
+            --commit-msg-env PR_BODY \
+            --json-paths 'src/**/*.json' 'schemas/**/*.json'
+
+      - name: Run provenance unit tests
+        run: uv run pytest tests/unit/test_structured_provenance_metadata.py

@@ -27,6 +27,31 @@ jobs:
       - name: Set up Python 3.12
         run: uv python install 3.12
 
+      - name: Verify upstream version is resolved in uv.lock
+        if: ${{ github.event.client_payload.upstream_version != '' }}
+        env:
+          UPSTREAM_VERSION: ${{ github.event.client_payload.upstream_version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${UPSTREAM_VERSION}"
+          if [ -z "$VERSION" ]; then
+            exit 0
+          fi
+          for attempt in $(seq 1 5); do
+            if grep -q "version = \"${VERSION}\"" uv.lock; then
+              echo "Resolved ${VERSION} in uv.lock"
+              exit 0
+            fi
+            echo "uv.lock missing ${VERSION} (attempt ${attempt}/5); retrying uv lock"
+            uv lock \
+              --upgrade-package mcp-fingerprints \
+              --upgrade-package mcp-vulnerabilities || true
+            sleep 5
+          done
+          echo "Failed to resolve upstream_version ${VERSION} in uv.lock" >&2
+          exit 1
+
       - name: Upgrade mcp-fingerprints and mcp-vulnerabilities
         run: |
           uv lock \
@@ -74,7 +99,7 @@ jobs:
 
       - name: Commit and open pull request
         env:
-          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
+          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || secrets.ACTION_SYNC_TOKEN || github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -87,16 +112,48 @@ jobs:
           BRANCH="automation/upstream-sync"
           git checkout -B "$BRANCH"
           git add -A
-          git commit -m "chore: sync upstream fingerprints and vulnerabilities"
+          VULN_VERSION="$(python3 - <<'PY'
+          import tomllib
+
+          with open("uv.lock", "rb") as handle:
+              lock = tomllib.load(handle)
+          for pkg in lock.get("package", []):
+              if pkg.get("name") == "mcp-vulnerabilities":
+                  print(pkg.get("version", ""))
+                  break
+          PY
+          )"
+          FP_VERSION="$(python3 - <<'PY'
+          import tomllib
+
+          with open("uv.lock", "rb") as handle:
+              lock = tomllib.load(handle)
+          for pkg in lock.get("package", []):
+              if pkg.get("name") == "mcp-fingerprints":
+                  print(pkg.get("version", ""))
+                  break
+          PY
+          )"
+          VULN_SHA="$(sha256sum src/verity/data/vulnerabilities.json.gz 2>/dev/null | awk '{print $1}' || true)"
+          FP_SHA="$(sha256sum src/verity/data/passports.json.gz 2>/dev/null | awk '{print $1}' || true)"
+          COMMIT_SHA="$(git rev-parse HEAD)"
+          git commit -m "chore: sync upstream data packages" \
+            -m "Upstream-Repo: https://github.com/JMartynov/mcp-vulnerabilities" \
+            -m "Upstream-Commit: ${COMMIT_SHA}" \
+            -m "Package-PURL: pkg:pypi/mcp-vulnerabilities@${VULN_VERSION}" \
+            -m "Package-PURL: pkg:pypi/mcp-fingerprints@${FP_VERSION}"
           git push --force origin "$BRANCH"
+
+          BODY="$(printf 'Automated sync of mcp-fingerprints and mcp-vulnerabilities.\n\n- mcp-vulnerabilities: %s (sha256: %s)\n- mcp-fingerprints: %s (sha256: %s)\n' "$VULN_VERSION" "$VULN_SHA" "$FP_VERSION" "$FP_SHA")"
+
           if gh pr view "$BRANCH" > /dev/null 2>&1; then
             gh pr edit "$BRANCH" \
               --title "chore: sync upstream data packages" \
-              --body "Automated sync of mcp-fingerprints and mcp-vulnerabilities."
+              --body "$BODY"
           else
             if ! pr_err="$(gh pr create --base main --head "$BRANCH" \
               --title "chore: sync upstream data packages" \
-              --body "Automated sync of mcp-fingerprints and mcp-vulnerabilities." 2>&1)"; then
+              --body "$BODY" 2>&1)"; then
               if echo "$pr_err" | grep -qi "not permitted to create"; then
                 echo "::warning::GitHub Actions is not permitted to create pull requests (enable 'Allow GitHub Actions to create and approve pull requests' in Settings > Actions > General, or configure UPSTREAM_SYNC_TOKEN); branch ${BRANCH} pushed."
               else
@@ -105,3 +162,7 @@ jobs:
               fi
             fi
           fi
+
+          PR_URL="$(gh pr view "$BRANCH" --json url --jq .url)"
+          gh pr checks "$PR_URL" --watch --interval 10 || true
+          gh pr merge --auto --squash "$PR_URL" || gh pr merge --squash "$PR_URL"

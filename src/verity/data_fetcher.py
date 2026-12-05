@@ -75,6 +75,43 @@ def validate_snapshot_payload(
     return payload
 
 
+def normalize_osv_aliases_related(record: dict[str, Any]) -> dict[str, Any]:
+    """Keep identical IDs in ``aliases`` and adjacent refs in ``related``.
+
+    The record's own ``id`` never appears in either list, and no identifier may
+    appear in both: anything shared is treated as an identical alias. Sigstore
+    Rekor metadata (and every other field) is preserved untouched.
+    """
+    if not isinstance(record, dict):
+        raise ValueError("OSV record must be a JSON object")
+
+    def _dedupe(items: Any) -> list[str]:
+        result: list[str] = []
+        if not isinstance(items, list):
+            return result
+        for item in items:
+            if isinstance(item, str) and item not in result:
+                result.append(item)
+        return result
+
+    normalized = dict(record)
+    aliases_present = "aliases" in normalized
+    aliases = _dedupe(normalized.get("aliases"))
+    related_raw = _dedupe(normalized.get("related"))
+
+    record_id = normalized.get("id")
+    alias_set = set(aliases)
+    related = [
+        item for item in related_raw if item != record_id and item not in alias_set
+    ]
+
+    if aliases_present or aliases:
+        normalized["aliases"] = aliases
+    if "related" in normalized or related:
+        normalized["related"] = related
+    return normalized
+
+
 def _verification_outcome(result: Any) -> tuple[bool, str]:
     getter = getattr(result, "get", None)
     if callable(getter):
@@ -440,12 +477,23 @@ def fetch_passports_snapshot(
     url: str = PUBLIC_PASSPORTS_URL,
     force_refresh: bool = False,
     local_override_dir: str | Path | None = "data/fingerprints",
+    *,
+    bundle_url: str | None = None,
+    manifest_url: str | None = None,
+    expected_identity: str | None = None,
+    expected_issuer: str | None = None,
+    offline: bool = False,
 ) -> dict[str, Any] | None:
     """Fetch passports snapshot from public repo or local directory override."""
     return fetch_remote_snapshot(
         url=url,
         cached_filename="passports.json.gz",
         force_refresh=force_refresh,
+        bundle_url=bundle_url,
+        manifest_url=manifest_url,
+        expected_identity=expected_identity,
+        expected_issuer=expected_issuer,
+        offline=offline,
     )
 
 
@@ -453,10 +501,21 @@ def fetch_vulnerabilities_snapshot(
     url: str = PUBLIC_VULNERABILITIES_URL,
     force_refresh: bool = False,
     local_override_dir: str | Path | None = "data/vulnerabilities",
+    *,
+    bundle_url: str | None = None,
+    manifest_url: str | None = None,
+    expected_identity: str | None = None,
+    expected_issuer: str | None = None,
+    offline: bool = False,
 ) -> dict[str, Any] | None:
     """Fetch vulnerabilities snapshot from public repo or local directory override."""
     return fetch_remote_snapshot(
         url=url,
         cached_filename="vulnerabilities.json.gz",
         force_refresh=force_refresh,
+        bundle_url=bundle_url,
+        manifest_url=manifest_url,
+        expected_identity=expected_identity,
+        expected_issuer=expected_issuer,
+        offline=offline,
     )
