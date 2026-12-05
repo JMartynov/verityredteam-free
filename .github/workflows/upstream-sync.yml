@@ -136,15 +136,39 @@ jobs:
           )"
           VULN_SHA="$(sha256sum src/verity/data/vulnerabilities.json.gz 2>/dev/null | awk '{print $1}' || true)"
           FP_SHA="$(sha256sum src/verity/data/passports.json.gz 2>/dev/null | awk '{print $1}' || true)"
-          COMMIT_SHA="$(git rev-parse HEAD)"
+          VULN_COUNT="$(python3 - <<'PY'
+          import gzip
+          import json
+          from pathlib import Path
+
+          p = Path("src/verity/data/vulnerabilities.json.gz")
+          if p.is_file():
+              data = json.loads(gzip.decompress(p.read_bytes()).decode("utf-8"))
+              print(len(data.get("vulnerabilities", {})))
+          else:
+              print(0)
+          PY
+          )"
+          FP_COUNT="$(python3 - <<'PY'
+          import gzip
+          import json
+          from pathlib import Path
+
+          p = Path("src/verity/data/passports.json.gz")
+          if p.is_file():
+              data = json.loads(gzip.decompress(p.read_bytes()).decode("utf-8"))
+              print(len(data.get("passports", {})))
+          else:
+              print(0)
+          PY
+          )"
           git commit -m "chore: sync upstream data packages" \
             -m "Upstream-Repo: https://github.com/JMartynov/mcp-vulnerabilities" \
-            -m "Upstream-Commit: ${COMMIT_SHA}" \
             -m "Package-PURL: pkg:pypi/mcp-vulnerabilities@${VULN_VERSION}" \
             -m "Package-PURL: pkg:pypi/mcp-fingerprints@${FP_VERSION}"
           git push --force origin "$BRANCH"
 
-          BODY="$(printf 'Automated sync of mcp-fingerprints and mcp-vulnerabilities.\n\n- mcp-vulnerabilities: %s (sha256: %s)\n- mcp-fingerprints: %s (sha256: %s)\n' "$VULN_VERSION" "$VULN_SHA" "$FP_VERSION" "$FP_SHA")"
+          BODY="$(printf 'Automated sync of mcp-fingerprints and mcp-vulnerabilities.\n\n| Package | Version | Records | Snapshot SHA-256 | Release |\n| :--- | :--- | ---: | :--- | :--- |\n| mcp-vulnerabilities | `%s` | %s | `%s` | https://github.com/JMartynov/mcp-vulnerabilities/releases/tag/v%s |\n| mcp-fingerprints | `%s` | %s | `%s` | https://github.com/JMartynov/mcp-fingerprints/releases/tag/v%s |\n' "$VULN_VERSION" "$VULN_COUNT" "$VULN_SHA" "$VULN_VERSION" "$FP_VERSION" "$FP_COUNT" "$FP_SHA" "$FP_VERSION")"
 
           if gh pr view "$BRANCH" > /dev/null 2>&1; then
             gh pr edit "$BRANCH" \
@@ -163,6 +187,8 @@ jobs:
             fi
           fi
 
-          PR_URL="$(gh pr view "$BRANCH" --json url --jq .url)"
-          gh pr checks "$PR_URL" --watch --interval 10 || true
-          gh pr merge --auto --squash "$PR_URL" || gh pr merge --squash "$PR_URL"
+          PR_URL="$(gh pr view "$BRANCH" --json url --jq .url 2>/dev/null || true)"
+          if [ -n "$PR_URL" ]; then
+            gh pr checks "$PR_URL" --watch --interval 10 || true
+            gh pr merge --auto --squash "$PR_URL" || gh pr merge --squash "$PR_URL"
+          fi

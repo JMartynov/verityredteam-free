@@ -21,4 +21,4 @@ jobs:
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: uv run python scripts/check_cross_refs.py --pr-body-env PR_BODY
+        run: uv run --no-project python scripts/check_cross_refs.py --pr-body-env PR_BODY
