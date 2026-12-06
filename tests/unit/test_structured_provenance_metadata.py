@@ -311,7 +311,7 @@ def test_git_trailers_and_provenance_workflow_guard(tmp_path: Path) -> None:
     assert "uv.lock" in sync_raw
     assert "Upstream-Repo: https://github.com/JMartynov/mcp-vulnerabilities" in sync_raw
     assert "Package-PURL: pkg:pypi/mcp-vulnerabilities@" in sync_raw
-    assert "secrets.ACTION_SYNC_TOKEN" in sync_raw
+    assert "secrets.REPO_DISPATCH_PAT" in sync_raw
     assert "gh pr checks" in sync_raw
     assert "gh pr merge --auto --squash" in sync_raw
 
