@@ -99,7 +99,7 @@ jobs:
 
       - name: Commit and open pull request
         env:
-          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || secrets.ACTION_SYNC_TOKEN || github.token }}
+          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || secrets.REPO_DISPATCH_PAT || github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -170,8 +170,9 @@ jobs:
 
           BODY="$(printf 'Automated sync of mcp-fingerprints and mcp-vulnerabilities.\n\n| Package | Version | Records | Snapshot SHA-256 | Release |\n| :--- | :--- | ---: | :--- | :--- |\n| mcp-vulnerabilities | `%s` | %s | `%s` | https://github.com/JMartynov/mcp-vulnerabilities/releases/tag/v%s |\n| mcp-fingerprints | `%s` | %s | `%s` | https://github.com/JMartynov/mcp-fingerprints/releases/tag/v%s |\n' "$VULN_VERSION" "$VULN_COUNT" "$VULN_SHA" "$VULN_VERSION" "$FP_VERSION" "$FP_COUNT" "$FP_SHA" "$FP_VERSION")"
 
-          if gh pr view "$BRANCH" > /dev/null 2>&1; then
-            gh pr edit "$BRANCH" \
+          OPEN_PR_URL="$(gh pr list --head "$BRANCH" --base main --state open --json url --jq '.[0].url // empty')"
+          if [ -n "$OPEN_PR_URL" ]; then
+            gh pr edit "$OPEN_PR_URL" \
               --title "chore: sync upstream data packages" \
               --body "$BODY"
           else
@@ -187,7 +188,7 @@ jobs:
             fi
           fi
 
-          PR_URL="$(gh pr view "$BRANCH" --json url --jq .url 2>/dev/null || true)"
+          PR_URL="$(gh pr list --head "$BRANCH" --base main --state open --json url --jq '.[0].url // empty' 2>/dev/null || true)"
           if [ -n "$PR_URL" ]; then
             gh pr checks "$PR_URL" --watch --interval 10 || true
             gh pr merge --auto --squash "$PR_URL" || gh pr merge --squash "$PR_URL"
