@@ -1,4 +1,4 @@
-# Milestone Roadmap (M01-M69)
+# Milestone Roadmap (M01-M70)
 
 This roadmap is generated from `TASK_BOARD.md` by
 `scripts/build_docs_portal.py`. It reflects the shipped milestones,
@@ -212,8 +212,9 @@ Unified verity scan CLI (SBOM & drift), local web viewer, interactive init/fix, 
 | M67 | Structured Provenance Metadata (PURL, Rekor, Git Trailers & CI Validation) (`TASK-124-FREE`) | Done | `MCPFingerprintRecord` Draft 2020-12 schema, normalized `PURL`/`repo_url`/`commit_sha`, OSV `aliases`/`related` hygiene, Sigstore Rekor coordinates, Git trailers & `validate-provenance.yml` (`v0.2.16`) |
 | M68 | Curated Lists & Public OSV v1.6.0 Feeds (Release Packaging & Ecosystem Onboarding) (`TASK-125-FREE`) | Done | Per-record `MCPVULN-YYYY-NNNN.json` OSV v1.6.0 feed, deterministic `osv-records.zip` + `SHA256SUMS` release packaging, checksum-verified offline load & curated-list onboarding (`v0.2.16`) |
 | M69 | Cross-Repo Thread Linking PR Template & CI Guardrail (`check-cross-refs.yml`) (`TASK-126-FREE`) | Done | `.github/PULL_REQUEST_TEMPLATE.md` neutral `owner/repo#123` guidance, closing-keyword ban, max link cap & `scripts/check_cross_refs.py` API guardrail in `.github/workflows/check-cross-refs.yml` (`v0.2.16`) |
+| M70 | Upstream Sync Delta Chaining & Cross-Repo Concurrency Hardening (`TASK-127-FREE`) | Done | Verified `SHA256SUMS.txt` snapshot downloads & verbatim `RELEASE_DELTA.md` chaining (`scripts/format_upstream_delta.py`), `mcp-vulnerabilities` (`5b52b87`) & `mcp-fingerprints` sync concurrency/self-trigger isolation (`v0.2.18`) |
 
-## Milestone Table (M01-M69)
+## Milestone Table (M01-M70)
 
 | # | Title | Phase | Status | Project Item | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -286,6 +287,7 @@ Unified verity scan CLI (SBOM & drift), local web viewer, interactive init/fix, 
 | M67 | Structured Provenance Metadata (PURL, Rekor, Git Trailers & CI Validation) (`TASK-124-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Done | `PVTI_lAHOD-xmQM4Br351zhOlHDs` | [M67_TASK_124_FREE_STRUCTURED_PROVENANCE_METADATA.md](../tasks/M67_TASK_124_FREE_STRUCTURED_PROVENANCE_METADATA.md) |
 | M68 | Curated Lists & Public OSV v1.6.0 Feeds (Release Packaging & Ecosystem Onboarding) (`TASK-125-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Done | `PVTI_lAHOD-xmQM4Br351zhOlHFU` | [M68_TASK_125_FREE_CURATED_LISTS_AND_PUBLIC_OSV_FEEDS.md](../tasks/M68_TASK_125_FREE_CURATED_LISTS_AND_PUBLIC_OSV_FEEDS.md) |
 | M69 | Cross-Repo Thread Linking PR Template & CI Guardrail (`check-cross-refs.yml`) (`TASK-126-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Done | `PVTI_lAHOD-xmQM4Br351zhOlHGo` | [M69_TASK_126_FREE_CROSS_REPO_THREAD_LINKING_GUARDRAIL.md](../tasks/M69_TASK_126_FREE_CROSS_REPO_THREAD_LINKING_GUARDRAIL.md) |
+| M70 | Upstream Sync Delta Chaining & Cross-Repo Concurrency Hardening (`TASK-127-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Done | `PVTI_lAHOD-xmQM4Br351zhPOKnY` | [M70_TASK_127_FREE_UPSTREAM_SYNC_CONCURRENCY_HARDENING.md](../tasks/M70_TASK_127_FREE_UPSTREAM_SYNC_CONCURRENCY_HARDENING.md) |
 
 ## Documentation Guide
 

@@ -1,4 +1,4 @@
-# Task Changelog (M01 - M69)
+# Task Changelog (M01 - M70)
 
 This changelog is generated from `TASK_BOARD.md` and
 `docs/tasks/*.md` by `scripts/build_docs_portal.py`. It merges the
@@ -7,7 +7,7 @@ any behaviour back to a milestone and a verification command.
 
 Discovered task specifications with frontmatter `task_id`:
 
-`M30`, `M31`, `M32`, `M33`, `M34`, `M35`, `M36`, `M37`, `TASK-94`, `M39`, `M40`, `M41`, `M42`, `M43`, `M44`, `M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`, `M55`, `M56`, `M57`, `M58`, `M59`, `M60`, `M61`, `M62`, `M63`, `M64`, `M65`, `M66`, `M67`, `M68`, `M69`
+`M30`, `M31`, `M32`, `M33`, `M34`, `M35`, `M36`, `M37`, `TASK-94`, `M39`, `M40`, `M41`, `M42`, `M43`, `M44`, `M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`, `M55`, `M56`, `M57`, `M58`, `M59`, `M60`, `M61`, `M62`, `M63`, `M64`, `M65`, `M66`, `M67`, `M68`, `M69`, `M70`
 
 ## Release Notes
 
@@ -212,7 +212,28 @@ operability fix:
   manual run degrades to a no-op validation instead of erroring, and
   the body is still passed via `env` (never interpolated into `run:`).
 
-### Continuous Engineering Ledger (M12-M69)
+### v0.2.18 — Upstream Sync Delta Chaining & Cross-Repo Concurrency Hardening
+
+Ships the upstream sync hardening wave (`M70` / `TASK-127-FREE`):
+
+- **M70 (Upstream Sync Delta Chaining & Checksum Verification)**:
+  `.github/workflows/upstream-sync.yml` now downloads
+  `passports.json.gz`, `vulnerabilities.json.gz`, `SHA256SUMS.txt`,
+  and `RELEASE_DELTA.md` directly from GitHub Releases for the locked
+  `uv.lock` versions; `scripts/format_upstream_delta.py verify` gates
+  snapshot copy, and `format` embeds verbatim `RELEASE_DELTA.md`
+  sections with mention hygiene and trailer preservation.
+- **Cross-Repo Concurrency & Self-Trigger Hardening**:
+  `mcp-vulnerabilities` (`5b52b87`) isolates distinct concurrency groups
+  in `daily_sync.yml` (`mcp-vuln-data-sync`) and `cross_repo_sync.yml`
+  (`mcp-vuln-cross-repo-sync`) and excludes
+  `src/mcp_vulnerabilities/__init__.py` from `daily_sync.yml` push
+  triggers, alongside `mcp-fingerprints` daily-sync cleanup and
+  `scripts/format_sync_delta.py`.
+- **Upstream Data Package Sync**: `mcp-vulnerabilities` bumped to
+  `1.7.74` and `mcp-fingerprints` bumped to `1.4.32`.
+
+### Continuous Engineering Ledger (M12-M70)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
 
@@ -274,6 +295,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M67** — Structured Provenance Metadata (PURL, Rekor, Git Trailers & CI Validation) (`TASK-124-FREE`) (Done)
 - **M68** — Curated Lists & Public OSV v1.6.0 Feeds (Release Packaging & Ecosystem Onboarding) (`TASK-125-FREE`) (Done)
 - **M69** — Cross-Repo Thread Linking PR Template & CI Guardrail (`check-cross-refs.yml`) (`TASK-126-FREE`) (Done)
+- **M70** — Upstream Sync Delta Chaining & Cross-Repo Concurrency Hardening (`TASK-127-FREE`) (Done)
 
 ## Task Verification Matrix
 
@@ -348,6 +370,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-124 | M67 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-125 | M68 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-126 | M69 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-127 | M70 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 
 ## Detailed Engineering Notes
 
@@ -901,6 +924,14 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **Status:** Done
 - **Scope:** `.github/PULL_REQUEST_TEMPLATE.md` neutral `owner/repo#123` guidance, closing-keyword ban, max link cap & `scripts/check_cross_refs.py` API guardrail in `.github/workflows/check-cross-refs.yml` (`v0.2.16`)
 - **Task references:** TASK-126
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M70 — Upstream Sync Delta Chaining & Cross-Repo Concurrency Hardening (`TASK-127-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Done
+- **Scope:** Verified `SHA256SUMS.txt` snapshot downloads & verbatim `RELEASE_DELTA.md` chaining (`scripts/format_upstream_delta.py`), `mcp-vulnerabilities` (`5b52b87`) & `mcp-fingerprints` sync concurrency/self-trigger isolation (`v0.2.18`)
+- **Task references:** TASK-127
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
 ## Customer Upgrade Guide
