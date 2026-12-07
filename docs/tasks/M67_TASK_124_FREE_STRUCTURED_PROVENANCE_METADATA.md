@@ -71,3 +71,13 @@ uv run ruff check src tests scripts
 - [x] `AC-67.3` verified green (Git trailers + `validate-provenance.yml` `@`-mention guard)
 - [x] `AC-67.4` verified green (`ruff` + full `pytest`)
 - [x] Board #5 item `PVTI_lAHOD-xmQM4Br351zhOlHDs` synced & status updated
+
+## Extension Note (Human-Readable Per-Package Delta & `RELEASE_DELTA.md`)
+
+- Extended across the three-repo provenance chain (`mcp-fingerprints` `c417881f`, `mcp-vulnerabilities` `6466b74`, and `verityredteam-free` `cec1155`) so every sync PR and GitHub release carries human-readable per-package deltas alongside structured provenance trailers.
+- **Human-readable per-package lists**:
+  - `mcp-fingerprints` (`scripts/format_sync_delta.py` in `c417881f`): renders **Added Servers** and **Updated Servers** lists (with PURL, commit/version, and changed fields) into sync PR bodies and attaches `RELEASE_DELTA.md` on releases.
+  - `mcp-vulnerabilities` (`src/mcp_vulnerabilities/provenance.py` + `scripts/format_sync_delta.py` in `6466b74`): renders **New Vulnerabilities** and **Fixed Vulnerabilities** lists (with CVE/GHSA/OSV IDs, affected packages, and fixed versions), attaches `RELEASE_DELTA.md` on releases, and propagates upstream `mcp-fingerprints` deltas during cross-repo syncs.
+- **Verbatim `RELEASE_DELTA.md` chaining & 50,000-char caps**: `verityredteam-free` (`scripts/format_upstream_delta.py` in `cec1155`) embeds upstream `RELEASE_DELTA.md` sections verbatim while enforcing `@`-mention sanitization and deterministic `50,000`-character PR/release body caps (`MAX_CHARS = 50_000` / `MAX_SYNC_DELTA_CHARS = 50_000` / `DEFAULT_MAX_CHARS = 50_000`) with a pointer to full attached `RELEASE_DELTA.md` assets when truncated.
+- **`upstream-sync.yml` release `.json.gz` download fix**: updated `.github/workflows/upstream-sync.yml` (`cec1155`) to resolve pinned `mcp-vulnerabilities` and `mcp-fingerprints` versions from `uv.lock`, download `passports.json.gz`, `vulnerabilities.json.gz`, `SHA256SUMS.txt`, and `RELEASE_DELTA.md` directly from GitHub Releases, and verify SHA-256 checksums via `scripts/format_upstream_delta.py verify` before committing snapshot updates.
+
