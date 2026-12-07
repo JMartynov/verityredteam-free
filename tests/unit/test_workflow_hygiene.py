@@ -670,6 +670,30 @@ def test_upstream_sync_workflow_contract() -> None:
     assert perms.get("pull-requests") == "write"
 
 
+def test_upstream_sync_downloads_and_verifies_snapshots() -> None:
+    """AC-124-FREE: upstream-sync downloads, verifies, and formats release deltas."""
+    raw = (WORKFLOWS_DIR / "upstream-sync.yml").read_text(encoding="utf-8")
+    assert "importlib.resources" not in raw
+    assert "gh release download" in raw
+    assert "JMartynov/mcp-fingerprints" in raw
+    assert "JMartynov/mcp-vulnerabilities" in raw
+    for artifact in (
+        "passports.json.gz",
+        "vulnerabilities.json.gz",
+        "SHA256SUMS.txt",
+        "RELEASE_DELTA.md",
+    ):
+        assert artifact in raw, artifact
+    assert "scripts/format_upstream_delta.py verify" in raw
+    assert "scripts/format_upstream_delta.py format" in raw
+    verify_index = raw.index("scripts/format_upstream_delta.py verify")
+    copy_index = raw.index('cp "$WORK/vuln/vulnerabilities.json.gz"')
+    assert verify_index < copy_index, "checksums must be verified before copying"
+    assert "scripts/check_git_trailers.py" in raw
+    assert 'git commit -F "$COMMIT_MSG_FILE"' in raw
+    assert '--body-file "$PR_BODY_FILE"' in raw
+
+
 _EXPECTED_ACTION_INPUTS = {
     "path",
     "config-file",

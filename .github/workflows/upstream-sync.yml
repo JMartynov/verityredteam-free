@@ -62,34 +62,66 @@ jobs:
         run: uv sync --extra dev
 
       - name: Refresh upstream snapshots
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || secrets.REPO_DISPATCH_PAT || github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import importlib.resources as resources
-          import shutil
-          from pathlib import Path
+          WORK="$RUNNER_TEMP/upstream-sync"
+          mkdir -p "$WORK/old" "$WORK/fp" "$WORK/vuln" src/verity/data
 
-          target = Path("src/verity/data")
-          target.mkdir(parents=True, exist_ok=True)
+          VULN_VERSION="$(python3 - <<'PY'
+          import tomllib
 
-          candidates = (
-              ("mcp_fingerprints", "passports.json.gz"),
-              ("mcp_vulnerabilities", "vulnerabilities.json.gz"),
-          )
-          for package, filename in candidates:
-              try:
-                  src = resources.files(package).joinpath(filename)
-              except (ModuleNotFoundError, ImportError):
-                  continue
-              try:
-                  with resources.as_file(src) as path:
-                      if path.is_file():
-                          shutil.copy(path, target / filename)
-                          print(f"copied {package}/{filename}")
-              except (FileNotFoundError, ModuleNotFoundError):
-                  continue
+          with open("uv.lock", "rb") as handle:
+              lock = tomllib.load(handle)
+          for pkg in lock.get("package", []):
+              if pkg.get("name") == "mcp-vulnerabilities":
+                  print(pkg.get("version", ""))
+                  break
           PY
+          )"
+          FP_VERSION="$(python3 - <<'PY'
+          import tomllib
+
+          with open("uv.lock", "rb") as handle:
+              lock = tomllib.load(handle)
+          for pkg in lock.get("package", []):
+              if pkg.get("name") == "mcp-fingerprints":
+                  print(pkg.get("version", ""))
+                  break
+          PY
+          )"
+          if [ -z "$VULN_VERSION" ] || [ -z "$FP_VERSION" ]; then
+            echo "::error::Unable to resolve upstream versions from uv.lock" >&2
+            exit 1
+          fi
+
+          for name in vulnerabilities.json.gz passports.json.gz; do
+            if [ -f "src/verity/data/$name" ]; then
+              cp "src/verity/data/$name" "$WORK/old/$name"
+            fi
+          done
+
+          gh release download "v${FP_VERSION}" --repo JMartynov/mcp-fingerprints \
+            --dir "$WORK/fp" --pattern passports.json.gz --pattern SHA256SUMS.txt --clobber
+          gh release download "v${FP_VERSION}" --repo JMartynov/mcp-fingerprints \
+            --dir "$WORK/fp" --pattern RELEASE_DELTA.md --clobber || true
+          gh release download "v${VULN_VERSION}" --repo JMartynov/mcp-vulnerabilities \
+            --dir "$WORK/vuln" --pattern vulnerabilities.json.gz \
+            --pattern SHA256SUMS.txt --clobber
+          gh release download "v${VULN_VERSION}" --repo JMartynov/mcp-vulnerabilities \
+            --dir "$WORK/vuln" --pattern RELEASE_DELTA.md --clobber || true
+
+          uv run python scripts/format_upstream_delta.py verify \
+            --checksum-file "$WORK/vuln/SHA256SUMS.txt" \
+            --artifact "$WORK/vuln/vulnerabilities.json.gz"
+          uv run python scripts/format_upstream_delta.py verify \
+            --checksum-file "$WORK/fp/SHA256SUMS.txt" \
+            --artifact "$WORK/fp/passports.json.gz"
+
+          cp "$WORK/vuln/vulnerabilities.json.gz" src/verity/data/vulnerabilities.json.gz
+          cp "$WORK/fp/passports.json.gz" src/verity/data/passports.json.gz
 
       - name: Lint
         run: uv run ruff check src tests scripts
@@ -134,51 +166,45 @@ jobs:
                   break
           PY
           )"
-          VULN_SHA="$(sha256sum src/verity/data/vulnerabilities.json.gz 2>/dev/null | awk '{print $1}' || true)"
-          FP_SHA="$(sha256sum src/verity/data/passports.json.gz 2>/dev/null | awk '{print $1}' || true)"
-          VULN_COUNT="$(python3 - <<'PY'
-          import gzip
-          import json
-          from pathlib import Path
-
-          p = Path("src/verity/data/vulnerabilities.json.gz")
-          if p.is_file():
-              data = json.loads(gzip.decompress(p.read_bytes()).decode("utf-8"))
-              print(len(data.get("vulnerabilities", {})))
-          else:
-              print(0)
-          PY
-          )"
-          FP_COUNT="$(python3 - <<'PY'
-          import gzip
-          import json
-          from pathlib import Path
-
-          p = Path("src/verity/data/passports.json.gz")
-          if p.is_file():
-              data = json.loads(gzip.decompress(p.read_bytes()).decode("utf-8"))
-              print(len(data.get("passports", {})))
-          else:
-              print(0)
-          PY
-          )"
-          git commit -m "chore: sync upstream data packages" \
-            -m "Upstream-Repo: https://github.com/JMartynov/mcp-vulnerabilities" \
-            -m "Package-PURL: pkg:pypi/mcp-vulnerabilities@${VULN_VERSION}" \
-            -m "Package-PURL: pkg:pypi/mcp-fingerprints@${FP_VERSION}"
+          WORK="$RUNNER_TEMP/upstream-sync"
+          COMMIT_MSG_FILE="$WORK/commit-message.txt"
+          PR_BODY_FILE="$WORK/pr-body.txt"
+          uv run python scripts/format_upstream_delta.py format \
+            --uv-lock uv.lock \
+            --vuln-version "$VULN_VERSION" \
+            --fp-version "$FP_VERSION" \
+            --vuln-snapshot src/verity/data/vulnerabilities.json.gz \
+            --fp-snapshot src/verity/data/passports.json.gz \
+            --old-vuln-snapshot "$WORK/old/vulnerabilities.json.gz" \
+            --old-fp-snapshot "$WORK/old/passports.json.gz" \
+            --vuln-delta-file "$WORK/vuln/RELEASE_DELTA.md" \
+            --fp-delta-file "$WORK/fp/RELEASE_DELTA.md" \
+            --commit-msg-file "$COMMIT_MSG_FILE" \
+            --pr-body-file "$PR_BODY_FILE"
+          if ! grep -q '^Upstream-Repo: https://github.com/JMartynov/mcp-vulnerabilities$' "$COMMIT_MSG_FILE"; then
+            echo "::error::Missing Upstream-Repo trailer in $COMMIT_MSG_FILE" >&2
+            exit 1
+          fi
+          if ! grep -q '^Package-PURL: pkg:pypi/mcp-vulnerabilities@' "$COMMIT_MSG_FILE"; then
+            echo "::error::Missing Package-PURL trailer in $COMMIT_MSG_FILE" >&2
+            exit 1
+          fi
+          uv run python scripts/check_git_trailers.py --commit-msg-file "$COMMIT_MSG_FILE"
+          PR_BODY_TEXT="$(cat "$PR_BODY_FILE")"
+          export PR_BODY_TEXT
+          uv run python scripts/check_git_trailers.py --pr-body-env PR_BODY_TEXT
+          git commit -F "$COMMIT_MSG_FILE"
           git push --force origin "$BRANCH"
-
-          BODY="$(printf 'Automated sync of mcp-fingerprints and mcp-vulnerabilities.\n\n| Package | Version | Records | Snapshot SHA-256 | Release |\n| :--- | :--- | ---: | :--- | :--- |\n| mcp-vulnerabilities | `%s` | %s | `%s` | https://github.com/JMartynov/mcp-vulnerabilities/releases/tag/v%s |\n| mcp-fingerprints | `%s` | %s | `%s` | https://github.com/JMartynov/mcp-fingerprints/releases/tag/v%s |\n' "$VULN_VERSION" "$VULN_COUNT" "$VULN_SHA" "$VULN_VERSION" "$FP_VERSION" "$FP_COUNT" "$FP_SHA" "$FP_VERSION")"
 
           OPEN_PR_URL="$(gh pr list --head "$BRANCH" --base main --state open --json url --jq '.[0].url // empty')"
           if [ -n "$OPEN_PR_URL" ]; then
             gh pr edit "$OPEN_PR_URL" \
               --title "chore: sync upstream data packages" \
-              --body "$BODY"
+              --body-file "$PR_BODY_FILE"
           else
             if ! pr_err="$(gh pr create --base main --head "$BRANCH" \
               --title "chore: sync upstream data packages" \
-              --body "$BODY" 2>&1)"; then
+              --body-file "$PR_BODY_FILE" 2>&1)"; then
               if echo "$pr_err" | grep -qi "not permitted to create"; then
                 echo "::warning::GitHub Actions is not permitted to create pull requests (enable 'Allow GitHub Actions to create and approve pull requests' in Settings > Actions > General, or configure UPSTREAM_SYNC_TOKEN); branch ${BRANCH} pushed."
               else
