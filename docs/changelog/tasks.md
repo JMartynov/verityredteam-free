@@ -196,6 +196,22 @@ Ships the zero-spam Upstream Attribution Wave (`M67`-`M69`):
   `.github/workflows/check-cross-refs.yml` enforcing the per-PR link cap,
   closing-keyword ban, and `@username` hygiene.
 
+### v0.2.17 — Upstream Data Package Sync & Workflow Dispatch Guardrail
+
+Ships the upstream data package refresh and a cross-ref workflow
+operability fix:
+
+- **Upstream data package sync**: `mcp-vulnerabilities` bumped to
+  `v1.7.65` and `mcp-fingerprints` bumped to `v1.4.29`, keeping the
+  offline vulnerability index and MCP server passports current.
+- **`workflow_dispatch` on `check-cross-refs.yml`**: the cross-repo
+  reference guardrail now supports manual `workflow_dispatch` runs
+  (e.g. dry-runs from the Actions tab) in addition to the existing
+  `pull_request_target` trigger. `PR_BODY` falls back to an empty
+  string when `github.event.pull_request.body` is absent, so a
+  manual run degrades to a no-op validation instead of erroring, and
+  the body is still passed via `env` (never interpolated into `run:`).
+
 ### Continuous Engineering Ledger (M12-M69)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:

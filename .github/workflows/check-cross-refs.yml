@@ -1,6 +1,7 @@
 name: Check Cross-Repo References
 
 on:
+  workflow_dispatch:
   pull_request_target:
     types: [opened, edited, synchronize, reopened]
 
@@ -19,6 +20,6 @@ jobs:
         uses: astral-sh/setup-uv@v6
       - name: Validate cross-repo references
         env:
-          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BODY: ${{ github.event.pull_request.body || '' }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: uv run --no-project python scripts/check_cross_refs.py --pr-body-env PR_BODY
