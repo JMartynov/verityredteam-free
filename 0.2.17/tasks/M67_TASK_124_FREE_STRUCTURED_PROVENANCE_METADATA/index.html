@@ -1620,6 +1620,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#extension-note-human-readable-per-package-delta-release_deltamd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Extension Note (Human-Readable Per-Package Delta &amp; RELEASE_DELTA.md)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1764,6 +1775,15 @@
 <li>[x] <code>AC-67.3</code> verified green (Git trailers + <code>validate-provenance.yml</code> <code>@</code>-mention guard)</li>
 <li>[x] <code>AC-67.4</code> verified green (<code>ruff</code> + full <code>pytest</code>)</li>
 <li>[x] Board #5 item <code>PVTI_lAHOD-xmQM4Br351zhOlHDs</code> synced &amp; status updated</li>
+</ul>
+<h2 id="extension-note-human-readable-per-package-delta-release_deltamd">Extension Note (Human-Readable Per-Package Delta &amp; <code>RELEASE_DELTA.md</code>)<a class="headerlink" href="#extension-note-human-readable-per-package-delta-release_deltamd" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Extended across the three-repo provenance chain (<code>mcp-fingerprints</code> <code>c417881f</code>, <code>mcp-vulnerabilities</code> <code>6466b74</code>, and <code>verityredteam-free</code> <code>cec1155</code>) so every sync PR and GitHub release carries human-readable per-package deltas alongside structured provenance trailers.</li>
+<li><strong>Human-readable per-package lists</strong>:</li>
+<li><code>mcp-fingerprints</code> (<code>scripts/format_sync_delta.py</code> in <code>c417881f</code>): renders <strong>Added Servers</strong> and <strong>Updated Servers</strong> lists (with PURL, commit/version, and changed fields) into sync PR bodies and attaches <code>RELEASE_DELTA.md</code> on releases.</li>
+<li><code>mcp-vulnerabilities</code> (<code>src/mcp_vulnerabilities/provenance.py</code> + <code>scripts/format_sync_delta.py</code> in <code>6466b74</code>): renders <strong>New Vulnerabilities</strong> and <strong>Fixed Vulnerabilities</strong> lists (with CVE/GHSA/OSV IDs, affected packages, and fixed versions), attaches <code>RELEASE_DELTA.md</code> on releases, and propagates upstream <code>mcp-fingerprints</code> deltas during cross-repo syncs.</li>
+<li><strong>Verbatim <code>RELEASE_DELTA.md</code> chaining &amp; 50,000-char caps</strong>: <code>verityredteam-free</code> (<code>scripts/format_upstream_delta.py</code> in <code>cec1155</code>) embeds upstream <code>RELEASE_DELTA.md</code> sections verbatim while enforcing <code>@</code>-mention sanitization and deterministic <code>50,000</code>-character PR/release body caps (<code>MAX_CHARS = 50_000</code> / <code>MAX_SYNC_DELTA_CHARS = 50_000</code> / <code>DEFAULT_MAX_CHARS = 50_000</code>) with a pointer to full attached <code>RELEASE_DELTA.md</code> assets when truncated.</li>
+<li><strong><code>upstream-sync.yml</code> release <code>.json.gz</code> download fix</strong>: updated <code>.github/workflows/upstream-sync.yml</code> (<code>cec1155</code>) to resolve pinned <code>mcp-vulnerabilities</code> and <code>mcp-fingerprints</code> versions from <code>uv.lock</code>, download <code>passports.json.gz</code>, <code>vulnerabilities.json.gz</code>, <code>SHA256SUMS.txt</code>, and <code>RELEASE_DELTA.md</code> directly from GitHub Releases, and verify SHA-256 checksums via <code>scripts/format_upstream_delta.py verify</code> before committing snapshot updates.</li>
 </ul>
 
 
