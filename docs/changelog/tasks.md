@@ -1,4 +1,4 @@
-# Task Changelog (M01 - M70)
+# Task Changelog (M01 - M75)
 
 This changelog is generated from `TASK_BOARD.md` and
 `docs/tasks/*.md` by `scripts/build_docs_portal.py`. It merges the
@@ -7,7 +7,7 @@ any behaviour back to a milestone and a verification command.
 
 Discovered task specifications with frontmatter `task_id`:
 
-`M30`, `M31`, `M32`, `M33`, `M34`, `M35`, `M36`, `M37`, `TASK-94`, `M39`, `M40`, `M41`, `M42`, `M43`, `M44`, `M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`, `M55`, `M56`, `M57`, `M58`, `M59`, `M60`, `M61`, `M62`, `M63`, `M64`, `M65`, `M66`, `M67`, `M68`, `M69`, `M70`
+`M30`, `M31`, `M32`, `M33`, `M34`, `M35`, `M36`, `M37`, `TASK-94`, `M39`, `M40`, `M41`, `M42`, `M43`, `M44`, `M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`, `M55`, `M56`, `M57`, `M58`, `M59`, `M60`, `M61`, `M62`, `M63`, `M64`, `M65`, `M66`, `M67`, `M68`, `M69`, `M70`, `M71`, `M72`, `M73`, `M74`, `M75`
 
 ## Release Notes
 
@@ -233,7 +233,7 @@ Ships the upstream sync hardening wave (`M70` / `TASK-127-FREE`):
 - **Upstream Data Package Sync**: `mcp-vulnerabilities` bumped to
   `1.7.74` and `mcp-fingerprints` bumped to `1.4.32`.
 
-### Continuous Engineering Ledger (M12-M70)
+### Continuous Engineering Ledger (M12-M75)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
 
@@ -296,6 +296,11 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M68** — Curated Lists & Public OSV v1.6.0 Feeds (Release Packaging & Ecosystem Onboarding) (`TASK-125-FREE`) (Done)
 - **M69** — Cross-Repo Thread Linking PR Template & CI Guardrail (`check-cross-refs.yml`) (`TASK-126-FREE`) (Done)
 - **M70** — Upstream Sync Delta Chaining & Cross-Repo Concurrency Hardening (`TASK-127-FREE`) (Done)
+- **M71** — Targeted Upstream Disclosure & Embargo Guard (`TASK-128-FREE`) (Not Done)
+- **M72** — Dedicated Mention Linter, Comment Scanning & Maintainer Bypass (`TASK-129-FREE`) (Not Done)
+- **M73** — External Curated List & OSV.dev Feed Submissions (`TASK-130-FREE`) (Not Done)
+- **M74** — Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs (`TASK-131-FREE`) (Not Done)
+- **M75** — OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`) (Not Done)
 
 ## Task Verification Matrix
 
@@ -371,6 +376,11 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-125 | M68 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-126 | M69 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-127 | M70 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-128 | M71 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-129 | M72 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-130 | M73 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-131, TASK-125 | M74 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-132 | M75 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 
 ## Detailed Engineering Notes
 
@@ -932,6 +942,46 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **Status:** Done
 - **Scope:** Verified `SHA256SUMS.txt` snapshot downloads & verbatim `RELEASE_DELTA.md` chaining (`scripts/format_upstream_delta.py`), `mcp-vulnerabilities` (`5b52b87`) & `mcp-fingerprints` sync concurrency/self-trigger isolation (`v0.2.18`)
 - **Task references:** TASK-127
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M71 — Targeted Upstream Disclosure & Embargo Guard (`TASK-128-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** `SECURITY.md`, `scripts/check_embargo.py` disclosure state machine (`not-applicable` -> `pending-triage` -> `embargoed` -> `disclosed`/`metadata-issue-opened`, `human_reviewed_by` & PVR preflight), `.github/workflows/embargo-guard.yml`, `docs/ecosystem/disclosure_templates.md`, `.github/ISSUE_TEMPLATE/`, `tests/unit/test_embargo_guard.py`
+- **Task references:** TASK-128
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M72 — Dedicated Mention Linter, Comment Scanning & Maintainer Bypass (`TASK-129-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** `.github/workflows/lint-mentions.yml` (`issue_comment`, `pull_request_review_comment`, `pull_request`, `approved-upstream-ping` bypass, `fingerprints/**/*.json` & `vulnerabilities/**/*.json` coverage), `scripts/lint_mentions.py`, `tests/unit/test_mention_linter.py`
+- **Task references:** TASK-129
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M73 — External Curated List & OSV.dev Feed Submissions (`TASK-130-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** One-time external PRs/registrations to `awesome-mcp-servers` and public OSV.dev feed aggregators per `docs/ecosystem/curated_lists.md` & `scripts/package_osv_feed.py::validate_curated_list_submission`
+- **Task references:** TASK-130
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M74 — Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs (`TASK-131-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** Fix `.github/workflows/check-cross-refs.yml` (`pull_request_target` -> `pull_request` + `concurrency:`) and `.github/workflows/upstream-sync.yml` (4s merge-before-check-starts race), update `tests/unit/test_cross_repo_thread_linking.py` (cross-ref `verityredteam` `TASK-125-PRO`)
+- **Task references:** TASK-131, TASK-125
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M75 — OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Not Done
+- **Scope:** End-to-end ingestion check of `mcp-vulnerabilities-osv.zip` / `osv-records.zip` via `osv-scanner` offline/feed mode in CI / `.github/workflows/e2e-containers.yml` + `tests/unit/test_osv_consumer_parity.py`
+- **Task references:** TASK-132
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
 ## Customer Upgrade Guide
