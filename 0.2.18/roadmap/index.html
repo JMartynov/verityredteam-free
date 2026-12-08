@@ -78,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#milestone-roadmap-m01-m70" class="md-skip">
+        <a href="#milestone-roadmap-m01-m75" class="md-skip">
           Skip to content
         </a>
       
@@ -1688,10 +1688,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#milestone-table-m01-m70" class="md-nav__link">
+  <a href="#milestone-table-m01-m75" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Milestone Table (M01-M70)
+        Milestone Table (M01-M75)
       
     </span>
   </a>
@@ -1781,7 +1781,7 @@
   
 
 
-<h1 id="milestone-roadmap-m01-m70">Milestone Roadmap (M01-M70)<a class="headerlink" href="#milestone-roadmap-m01-m70" title="Permanent link">&para;</a></h1>
+<h1 id="milestone-roadmap-m01-m75">Milestone Roadmap (M01-M75)<a class="headerlink" href="#milestone-roadmap-m01-m75" title="Permanent link">&para;</a></h1>
 <p>This roadmap is generated from <code>TASK_BOARD.md</code> by
 <code>scripts/build_docs_portal.py</code>. It reflects the shipped milestones,
 the active backlog, and the exact project item backing each task.</p>
@@ -2376,9 +2376,39 @@ the next phase.</p>
 <td>Done</td>
 <td>Verified <code>SHA256SUMS.txt</code> snapshot downloads &amp; verbatim <code>RELEASE_DELTA.md</code> chaining (<code>scripts/format_upstream_delta.py</code>), <code>mcp-vulnerabilities</code> (<code>5b52b87</code>) &amp; <code>mcp-fingerprints</code> sync concurrency/self-trigger isolation (<code>v0.2.18</code>)</td>
 </tr>
+<tr>
+<td>M71</td>
+<td>Targeted Upstream Disclosure &amp; Embargo Guard (<code>TASK-128-FREE</code>)</td>
+<td>Not Done</td>
+<td><code>SECURITY.md</code>, <code>scripts/check_embargo.py</code> disclosure state machine (<code>not-applicable</code> -&gt; <code>pending-triage</code> -&gt; <code>embargoed</code> -&gt; <code>disclosed</code>/<code>metadata-issue-opened</code>, <code>human_reviewed_by</code> &amp; PVR preflight), <code>.github/workflows/embargo-guard.yml</code>, <code>docs/ecosystem/disclosure_templates.md</code>, <code>.github/ISSUE_TEMPLATE/</code>, <code>tests/unit/test_embargo_guard.py</code></td>
+</tr>
+<tr>
+<td>M72</td>
+<td>Dedicated Mention Linter, Comment Scanning &amp; Maintainer Bypass (<code>TASK-129-FREE</code>)</td>
+<td>Not Done</td>
+<td><code>.github/workflows/lint-mentions.yml</code> (<code>issue_comment</code>, <code>pull_request_review_comment</code>, <code>pull_request</code>, <code>approved-upstream-ping</code> bypass, <code>fingerprints/**/*.json</code> &amp; <code>vulnerabilities/**/*.json</code> coverage), <code>scripts/lint_mentions.py</code>, <code>tests/unit/test_mention_linter.py</code></td>
+</tr>
+<tr>
+<td>M73</td>
+<td>External Curated List &amp; OSV.dev Feed Submissions (<code>TASK-130-FREE</code>)</td>
+<td>Not Done</td>
+<td>One-time external PRs/registrations to <code>awesome-mcp-servers</code> and public OSV.dev feed aggregators per <code>docs/ecosystem/curated_lists.md</code> &amp; <code>scripts/package_osv_feed.py::validate_curated_list_submission</code></td>
+</tr>
+<tr>
+<td>M74</td>
+<td>Eliminate 0-Job <code>startup_failure</code> Checks on Automated Sync PRs (<code>TASK-131-FREE</code>)</td>
+<td>Not Done</td>
+<td>Fix <code>.github/workflows/check-cross-refs.yml</code> (<code>pull_request_target</code> -&gt; <code>pull_request</code> + <code>concurrency:</code>) and <code>.github/workflows/upstream-sync.yml</code> (4s merge-before-check-starts race), update <code>tests/unit/test_cross_repo_thread_linking.py</code> (cross-ref <code>verityredteam</code> <code>TASK-125-PRO</code>)</td>
+</tr>
+<tr>
+<td>M75</td>
+<td>OSV.dev &amp; Downstream Consumer Verification (<code>TASK-132-FREE</code>)</td>
+<td>Not Done</td>
+<td>End-to-end ingestion check of <code>mcp-vulnerabilities-osv.zip</code> / <code>osv-records.zip</code> via <code>osv-scanner</code> offline/feed mode in CI / <code>.github/workflows/e2e-containers.yml</code> + <code>tests/unit/test_osv_consumer_parity.py</code></td>
+</tr>
 </tbody>
 </table>
-<h2 id="milestone-table-m01-m70">Milestone Table (M01-M70)<a class="headerlink" href="#milestone-table-m01-m70" title="Permanent link">&para;</a></h2>
+<h2 id="milestone-table-m01-m75">Milestone Table (M01-M75)<a class="headerlink" href="#milestone-table-m01-m75" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -2950,6 +2980,46 @@ the next phase.</p>
 <td>Done</td>
 <td><code>PVTI_lAHOD-xmQM4Br351zhPOKnY</code></td>
 <td><a href="../tasks/M70_TASK_127_FREE_UPSTREAM_SYNC_CONCURRENCY_HARDENING/">M70_TASK_127_FREE_UPSTREAM_SYNC_CONCURRENCY_HARDENING.md</a></td>
+</tr>
+<tr>
+<td>M71</td>
+<td>Targeted Upstream Disclosure &amp; Embargo Guard (<code>TASK-128-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhPiHls</code></td>
+<td><a href="../tasks/M71_TASK_128_FREE_TARGETED_DISCLOSURE_EMBARGO_GUARD/">M71_TASK_128_FREE_TARGETED_DISCLOSURE_EMBARGO_GUARD.md</a></td>
+</tr>
+<tr>
+<td>M72</td>
+<td>Dedicated Mention Linter, Comment Scanning &amp; Maintainer Bypass (<code>TASK-129-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhPiHqs</code></td>
+<td><a href="../tasks/M72_TASK_129_FREE_DEDICATED_MENTION_LINTER_COMMENT_SCANNING/">M72_TASK_129_FREE_DEDICATED_MENTION_LINTER_COMMENT_SCANNING.md</a></td>
+</tr>
+<tr>
+<td>M73</td>
+<td>External Curated List &amp; OSV.dev Feed Submissions (<code>TASK-130-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhPiHwM</code></td>
+<td><a href="../tasks/M73_TASK_130_FREE_EXTERNAL_CURATED_LIST_AND_OSV_SUBMISSIONS/">M73_TASK_130_FREE_EXTERNAL_CURATED_LIST_AND_OSV_SUBMISSIONS.md</a></td>
+</tr>
+<tr>
+<td>M74</td>
+<td>Eliminate 0-Job <code>startup_failure</code> Checks on Automated Sync PRs (<code>TASK-131-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhPiH1s</code></td>
+<td><a href="../tasks/M74_TASK_131_FREE_ELIMINATE_SYNC_PR_STARTUP_FAILURE/">M74_TASK_131_FREE_ELIMINATE_SYNC_PR_STARTUP_FAILURE.md</a></td>
+</tr>
+<tr>
+<td>M75</td>
+<td>OSV.dev &amp; Downstream Consumer Verification (<code>TASK-132-FREE</code>)</td>
+<td>Next-Gen SAST, UX &amp; Supply-Chain Roadmap</td>
+<td>Not Done</td>
+<td><code>PVTI_lAHOD-xmQM4Br351zhPiH6U</code></td>
+<td><a href="../tasks/M75_TASK_132_FREE_OSV_CONSUMER_VERIFICATION/">M75_TASK_132_FREE_OSV_CONSUMER_VERIFICATION.md</a></td>
 </tr>
 </tbody>
 </table>
