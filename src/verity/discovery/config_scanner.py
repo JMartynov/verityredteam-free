@@ -209,11 +209,15 @@ class MultiClientConfigScanner:
             )
         else:
             paths[ClientType.CLAUDE_DESKTOP].append(
+                home / ".config" / "claude-desktop" / "config.json"
+            )
+            paths[ClientType.CLAUDE_DESKTOP].append(
                 home / ".config" / "Claude" / "claude_desktop_config.json"
             )
 
         # 2. Cursor
         paths[ClientType.CURSOR].append(home / ".cursor" / "mcp.json")
+        paths[ClientType.CURSOR].append(cwd / ".cursor" / "mcp.json")
         if system == "Darwin":
             paths[ClientType.CURSOR].append(
                 home
@@ -299,6 +303,12 @@ class MultiClientConfigScanner:
         paths[ClientType.WINDSURF].append(home / ".codeium" / "windsurf" / "mcp_config.json")
 
         # 6. Zed
+        if system == "Windows":
+            localappdata_env = os.environ.get("LOCALAPPDATA")
+            localappdata = (
+                Path(localappdata_env) if localappdata_env else home / "AppData" / "Local"
+            )
+            paths[ClientType.ZED].append(localappdata / "Zed" / "settings.json")
         paths[ClientType.ZED].append(home / ".config" / "zed" / "settings.json")
 
         # 7. LibreChat
@@ -320,6 +330,13 @@ class MultiClientConfigScanner:
         paths[ClientType.CLAUDE_CODE].append(cwd / ".mcp.json")
 
         # 10. Goose (block-style YAML with `extensions`)
+        if system == "Windows":
+            localappdata_env = os.environ.get("LOCALAPPDATA")
+            localappdata = (
+                Path(localappdata_env) if localappdata_env else home / "AppData" / "Local"
+            )
+            paths[ClientType.GOOSE].append(localappdata / "goose" / "config.yaml")
+            paths[ClientType.GOOSE].append(localappdata / "goose" / "config.yml")
         paths[ClientType.GOOSE].append(home / ".config" / "goose" / "config.yaml")
         paths[ClientType.GOOSE].append(home / ".config" / "goose" / "config.yml")
 
@@ -449,10 +466,38 @@ class MultiClientConfigScanner:
         discovered: list[DiscoveredServerConfig] = []
 
         for name, spec in cls._extract_server_specs(data):
-            command = spec.get("command") or spec.get("cmd")
+            raw_command = spec.get("command") or spec.get("cmd")
             raw_args = spec.get("args", [])
-            args = tuple(raw_args) if isinstance(raw_args, (list, tuple)) else ()
             raw_env = spec.get("env") or spec.get("envs") or {}
+
+            # Zed / VS Code store the command as a nested dict. Unwrap it so
+            # DiscoveredServerConfig.command is always a plain string.
+            nested_args: Any = None
+            nested_env: Any = None
+            if isinstance(raw_command, dict):
+                candidate = raw_command.get("path") or raw_command.get("command")
+                command = candidate if isinstance(candidate, str) and candidate else None
+                nested_args = raw_command.get("args")
+                nested_env = raw_command.get("env") or raw_command.get("envs")
+            elif isinstance(raw_command, str):
+                command = raw_command or None
+            else:
+                command = None
+
+            args_list: list[Any] = []
+            for source in (raw_args, nested_args):
+                if isinstance(source, (list, tuple)):
+                    args_list.extend(source)
+                elif isinstance(source, str) and source:
+                    args_list.append(source)
+            args = tuple(args_list)
+
+            merged_env: dict[str, Any] = {}
+            for source in (nested_env, raw_env):
+                if isinstance(source, dict):
+                    merged_env.update(source)
+            raw_env = merged_env
+
             url = spec.get("url") or spec.get("uri")
             disabled = bool(spec.get("disabled", False) or spec.get("is_disabled", False))
 
@@ -488,11 +533,7 @@ class MultiClientConfigScanner:
                 raw_config["command"] = raw_config["cmd"]
             if "url" not in raw_config and "uri" in raw_config:
                 raw_config["url"] = raw_config["uri"]
-            raw_config["env"] = (
-                dict(spec.get("env") or spec.get("envs") or {})
-                if isinstance(spec.get("env") or spec.get("envs"), dict)
-                else {}
-            )
+            raw_config["env"] = dict(raw_env)
             raw_config["headers"] = (
                 dict(raw_headers) if isinstance(raw_headers, dict) else {}
             )
@@ -555,22 +596,36 @@ class MultiClientConfigScanner:
         scanned_files: set[str] = set()
         all_discovered: list[DiscoveredServerConfig] = []
 
+        seen_paths: set[str] = set()
+
         if target_clients is not None or custom_paths is None:
             clients_to_scan = target_clients or list(ClientType)
             for client_type in clients_to_scan:
                 for p in standard_map.get(client_type, []):
-                    if p.is_file():
-                        scanned_files.add(str(p.resolve()))
-                        servers = cls.parse_config_file(p, client_type=client_type)
-                        all_discovered.extend(servers)
+                    if not p.is_file():
+                        continue
+                    resolved = str(p.resolve())
+                    if resolved in seen_paths:
+                        continue
+                    seen_paths.add(resolved)
+                    scanned_files.add(resolved)
+                    all_discovered.extend(
+                        cls.parse_config_file(p, client_type=client_type)
+                    )
 
         if custom_paths:
             for cp in custom_paths:
                 p = Path(cp)
-                if p.is_file():
-                    scanned_files.add(str(p.resolve()))
-                    servers = cls.parse_config_file(p, client_type=ClientType.CUSTOM)
-                    all_discovered.extend(servers)
+                if not p.is_file():
+                    continue
+                resolved = str(p.resolve())
+                if resolved in seen_paths:
+                    continue
+                seen_paths.add(resolved)
+                scanned_files.add(resolved)
+                all_discovered.extend(
+                    cls.parse_config_file(p, client_type=ClientType.CUSTOM)
+                )
 
         return all_discovered, sorted(scanned_files)
 
