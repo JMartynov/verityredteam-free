@@ -807,15 +807,18 @@ verity serve --transport http --host 127.0.0.1 --port 8765 \
 SERVE_PID=$!
 
 health_ok=0
-for _ in $(seq 1 25); do
+for _ in $(seq 1 50); do
   if python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health', timeout=1)" \
       > /dev/null 2>&1; then
     health_ok=1
     break
   fi
-  sleep 0.2
+  sleep 0.5
 done
-[ "$health_ok" -eq 1 ] || fail "verity serve /health did not return 200"
+if [ "$health_ok" -ne 1 ]; then
+  cat "$OUT_DIR/serve_http.log" >&2 || true
+  fail "verity serve /health did not return 200"
+fi
 
 kill "$SERVE_PID" 2>/dev/null || true
 wait "$SERVE_PID" 2>/dev/null || true

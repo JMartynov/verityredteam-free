@@ -2,8 +2,12 @@ name: Check Cross-Repo References
 
 on:
   workflow_dispatch:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
+
+concurrency:
+  group: check-cross-refs-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
