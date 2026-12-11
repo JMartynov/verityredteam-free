@@ -468,6 +468,20 @@ and live `tools/call` probes through `VerityToolDispatcher` and
 `StdioDiscoveryTransport`, deriving the final audit verdict solely from
 `DatabaseVerificationOracle`.
 
+#### Enterprise Prompt Non-Refusal Reframing & Fail-Closed Evaluation Invariants
+
+Pro's automated IDE acceptance harness pairs authorized enterprise audit prompt
+framing (preventing foundation-model safety refusals caused by offensive
+penetration-test wording) with two fail-closed tool-call invariants in
+`LLMEvaluator`:
+
+- **Anti-verdict-echo gate (`VerdictEchoCheatingError`):** Fails closed whenever
+  an agent transcript emits a security verdict with zero executed tool calls
+  (`len(tool_calls) == 0`).
+- **Verity fleet proof gate (`InsufficientAuditProofError`):** Fails closed
+  when a session invokes only generic shell or file tools without executing at
+  least one Verity MCP security or discovery tool.
+
 ```python
 from verity_pro.redteam.socratic import (
     DiscoverySessionRunner,

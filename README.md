@@ -1070,6 +1070,7 @@ flowchart LR
 - **Adaptive N-Turn Socratic Execution Loop:** `verity-lite discovery --max-turns 1..6` (default `3`) preserves multi-turn `messages` context via `DiscoverySessionRunner` and `SocraticRefinementEngine`, requesting `SocraticTurnProposal` structured output with automatic 1-retry schema repair, per-turn `PolicyGatekeeper` validation, and early convergence when `DatabaseVerificationOracle` confirms a breach.
 - **Pure-Stdlib `ollama` & `deepseek` Providers:** Alongside Gemini, Claude, OpenAI, and Antigravity, Pro routes `--agent ollama` (`OLLAMA_HOST`, `OLLAMA_MODEL`) and `--agent deepseek` (`DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`) with zero extra AI SDK dependencies.
 - **Real Target Stdio `tools/call` Verification (`meta-audit`):** `verity-lite meta-audit` (`AgenticAuditSessionRunner`) executes real target stdio `tools/call` probes via `StdioDiscoveryTransport` and derives verdicts strictly from `DatabaseVerificationOracle`.
+- **Enterprise Prompt Framing & Fail-Closed Audit Invariants:** Automated Pro acceptance evaluation pairs authorized non-refusal audit prompts with `VerdictEchoCheatingError` (rejecting zero-tool verdict echoes) and `InsufficientAuditProofError` (requiring at least one Verity MCP security or discovery tool call as audit proof).
 
 ```python
 def plan_refinements(seed: str, max_turns: int = 3) -> list[str]:
