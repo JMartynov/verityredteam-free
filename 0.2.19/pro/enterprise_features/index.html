@@ -1599,6 +1599,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#23-scenario-acceptance-sweep-10-stress-harness-latency-profiler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        23-Scenario Acceptance Sweep, 10× Stress Harness &amp; Latency Profiler
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2075,6 +2086,17 @@
     <span class="md-ellipsis">
       
         Enterprise Prompt Non-Refusal Reframing &amp; Fail-Closed Evaluation Invariants
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-scenario-acceptance-sweep-10-stress-harness-latency-profiler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        23-Scenario Acceptance Sweep, 10× Stress Harness &amp; Latency Profiler
       
     </span>
   </a>
@@ -2640,6 +2662,23 @@ penetration-test wording) with two fail-closed tool-call invariants in
 <li><strong>Verity fleet proof gate (<code>InsufficientAuditProofError</code>):</strong> Fails closed
   when a session invokes only generic shell or file tools without executing at
   least one Verity MCP security or discovery tool.</li>
+</ul>
+<h4 id="23-scenario-acceptance-sweep-10-stress-harness-latency-profiler">23-Scenario Acceptance Sweep, 10× Stress Harness &amp; Latency Profiler<a class="headerlink" href="#23-scenario-acceptance-sweep-10-stress-harness-latency-profiler" title="Permanent link">&para;</a></h4>
+<p>Pro's release qualification suite validates all 19 vulnerable VAIB targets plus
+4 benign controls (<code>scripts/run_19_scenario_sweep.py --stress 10</code>) with
+automated latency and cleanup gating:</p>
+<ul>
+<li><strong>Continuous 23-scenario sweep &amp; 10× stress harness:</strong> Executes the full
+  19-scenario + 4-benign suite across 10 deterministic iterations to verify zero
+  regressions or false positives.</li>
+<li><strong>Latency benchmark profiler &amp; SLA enforcement:</strong> <code>LatencyBenchmarkReporter</code>
+  records per-scenario timings to
+  <code>artifacts/acceptance_latency_benchmarks.json</code> and enforces <code>&lt;90s</code> single-turn
+  and <code>&lt;180s</code> multi-turn remediation SLAs.</li>
+<li><strong>Automated discrepancy report &amp; Gate 18/19 hygiene:</strong> Classifies any
+  failures, SLA breaches, or skipped scenarios into
+  <code>artifacts/acceptance_gaps_report.md</code> and verifies Gate 18/19 container health
+  and zero leftover <code>*CANARY_*</code> artifacts via <code>BackendLogVerifier</code>.</li>
 </ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">verity_pro.redteam.socratic</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>    <span class="n">DiscoverySessionRunner</span><span class="p">,</span>
