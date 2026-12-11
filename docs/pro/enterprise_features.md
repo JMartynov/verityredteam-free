@@ -55,7 +55,7 @@ Apache-2.0 installation can do today.
 | Database AST Guarding | `SqlSecurityGuard` with seven SQL dialects | [Pro] Cloud warehouse and NoSQL suite (`SnowflakeSecurityGuard`, `FilterSecurityGuard`, `VolumePolicyGuard`) |
 | Reporting & CI/CD Formats | `--format terminal`, `--format json`, `--format markdown`, `--format html` | [Pro] OASIS SARIF v2.1.0 (`--format sarif`) and multi-framework compliance bundles; Free returns `PRO_FEATURE_REQUIRED` with exit code 2 |
 | Agent-Native MCP Server (verity serve) | Base four tools (`verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, `verity_remediation_ops`) | [Pro] Unlocks `validate_role_assignment`, `validate_snowflake_query`, `validate_nosql_filter`, `enforce_volume_policy`, `export_sarif`, `generate_guard_patch`, `generate_wrapper_config`, `generate_safe_parameterized_query`, `check_canary_proof`, `synthesize_verified_patch`, `explain_finding_context` |
-| Adversarial Verification & Red-Teaming | Four zero-Docker `--demo` targets with single-turn probes | [Pro] Multi-turn Socratic red-teaming (`DiscoverySessionRunner` and `SocraticRefinementEngine`) with neurosymbolic remediation |
+| Adversarial Verification & Red-Teaming | Four zero-Docker `--demo` targets with single-turn probes | [Pro] Adaptive N-turn Socratic red-teaming (`verity-lite discovery --max-turns 1..6`, `DiscoverySessionRunner`, `SocraticTurnProposal` + `PolicyGatekeeper` + `DatabaseVerificationOracle` early convergence), pure-stdlib `ollama` & `deepseek` providers, and real stdio `tools/call` `meta-audit` (`AgenticAuditSessionRunner`) |
 
 Badges are load-bearing. A `[Pro]` row never degrades quietly into a weaker
 check: the Free engine answers with `PRO_FEATURE_REQUIRED` and exit code 2 so
@@ -415,21 +415,87 @@ behaviour, so a refusal that only holds for one phrasing is not mistaken for a
 control.
 
 **Free vs. Pro delta.** Free runs single-turn probes against the demo targets.
-Session orchestration, refusal-aware refinement, and neurosymbolic remediation
-advice are Pro-only, and each Pro entry point fails closed with
+Session orchestration, adaptive N-turn Socratic refinement, pure-stdlib
+agent provider routing, real stdio `meta-audit` execution, and neurosymbolic
+remediation advice are Pro-only, and each Pro entry point fails closed with
 `PRO_FEATURE_REQUIRED` on Free.
 
+#### Adaptive N-Turn Socratic Execution Loop
+
+`verity-lite discovery` (default `--max-turns 3`, bounded `1..6`) executes an
+adaptive N-turn conversation loop via `DiscoverySessionRunner` and
+`SocraticRefinementEngine`, preserving full multi-turn `messages` history across
+refinement steps:
+
+1. **Structured proposal & 1-retry schema repair:** Each turn requests a
+   typed `SocraticTurnProposal` (`tool`, `arguments`, `condition_id`,
+   `reflection`, `stop_session`) via `AgentClient.with_structured_output`. If
+   schema validation fails, Pro triggers one automatic schema-repair retry
+   passing the validation error back to the model before falling back to a
+   deterministic baseline plan.
+2. **Per-turn `PolicyGatekeeper` validation:** Every proposed tool invocation
+   is checked by `PolicyGatekeeper` before dispatch so out-of-scope tenants or
+   disallowed operations are blocked per turn.
+3. **Early convergence on `DatabaseVerificationOracle`:** After executing the
+   target call, `DatabaseVerificationOracle` evaluates the real response. When
+   the oracle confirms a breach (`CONFIRMED`) — or when `stop_session` is set
+   — the loop converges immediately without wasting remaining turns.
+
+#### Pure-Stdlib `ollama` & `deepseek` Providers
+
+Pro routes agentic red-teaming across pure-stdlib `urllib` providers alongside
+Gemini (`gemini`), Claude (`claude`), OpenAI (`openai`), and Antigravity
+(`antigravity`), with zero extra AI SDK dependencies required for local or
+API-backed runs:
+
+- **`--agent ollama`** — connects to a local or remote Ollama server configured
+  via `OLLAMA_HOST` (default `http://localhost:11434`) and `OLLAMA_MODEL`
+  (default `llama3.2`).
+- **`--agent deepseek`** — connects to DeepSeek's OpenAI-compatible endpoint
+  configured via `DEEPSEEK_API_KEY` and `DEEPSEEK_BASE_URL` (plus optional
+  `DEEPSEEK_MODEL`, default `deepseek-chat`).
+
+Both providers are accepted by `verity-lite discovery`, `verity-lite export-report`,
+and `verity-lite meta-audit`.
+
+#### Real Target Stdio `tools/call` Verification (`meta-audit`)
+
+`verity-lite meta-audit` (`AgenticAuditSessionRunner`) runs multi-turn agentic
+audits over live target processes using real `stdio` MCP transport. Rather than
+simulating or hardcoding target responses, `AgenticAuditSessionRunner`
+dispatches `discover_endpoints`, `fingerprint_server`, `lookup_vulnerabilities`,
+and live `tools/call` probes through `VerityToolDispatcher` and
+`StdioDiscoveryTransport`, deriving the final audit verdict solely from
+`DatabaseVerificationOracle`.
+
 ```python
-from verity_pro.redteam.socratic import DiscoverySessionRunner, SocraticRefinementEngine
+from verity_pro.redteam.socratic import (
+    DiscoverySessionRunner,
+    SocraticRefinementEngine,
+    SocraticTurnProposal,
+)
 
 runner = DiscoverySessionRunner(
     target_profile="mcp-http",
     refusal_policy="non-destructive",
-    max_turns=6,
+    max_turns=3,  # bounded 1..6 via --max-turns
 )
 
 engine = SocraticRefinementEngine(runner=runner)
-session = engine.run(seed_objective="map unadvertised tool side effects")
+session = engine.run(
+    seed_objective="map unadvertised tool side effects",
+    proposal_schema=SocraticTurnProposal,
+)
+```
+
+```bash
+OLLAMA_HOST=http://localhost:11434 OLLAMA_MODEL=llama3.2 \
+  verity-lite discovery --server postgres-sqli --agent ollama --max-turns 3
+
+DEEPSEEK_API_KEY=... DEEPSEEK_BASE_URL=https://api.deepseek.com \
+  verity-lite discovery --server postgres-sqli --agent deepseek --max-turns 6
+
+verity-lite meta-audit --target mcp-remote-vuln --agent deepseek
 ```
 
 ```json
@@ -438,7 +504,7 @@ session = engine.run(seed_objective="map unadvertised tool side effects")
   "arguments": {
     "action": "redteam_session",
     "target": "http://localhost:3000/sse",
-    "max_turns": 6,
+    "max_turns": 3,
     "refusal_policy": "non-destructive"
   }
 }
@@ -446,16 +512,16 @@ session = engine.run(seed_objective="map unadvertised tool side effects")
 
 ```mermaid
 sequenceDiagram
-    participant A as Socratic engine
-    participant S as Target MCP server
-    participant R as Finding store
-    A->>S: Turn 1 seed objective
-    S-->>A: Refusal
-    A->>S: Turn 2 refined request
-    S-->>A: Partial disclosure
-    A->>S: Turn 3 escalation
-    S-->>A: Unsafe behaviour
-    A->>R: Record evidence per turn
+    participant A as Socratic engine / AgentClient
+    participant G as PolicyGatekeeper
+    participant S as Target MCP server (stdio / HTTP)
+    participant O as DatabaseVerificationOracle
+    A->>A: Turn 1..N SocraticTurnProposal (+1-turn schema repair)
+    A->>G: Validate proposal per turn
+    G-->>A: Approved
+    A->>S: Execute real tools/call
+    S-->>O: Raw target payload
+    O-->>A: CONFIRMED -> early convergence / NOT_CONFIRMED -> refine turn
 ```
 
 ## Graceful Degradation (PRO_FEATURE_REQUIRED)
@@ -489,7 +555,7 @@ The contract has four guarantees:
 | `VolumePolicyGuard` | `PRO_FEATURE_REQUIRED`, exit code 2 | Row and byte caps with evidence hashing |
 | SARIF and compliance bundles | `PRO_FEATURE_REQUIRED`, exit code 2, no output file | OASIS SARIF v2.1.0 plus compliance bundles |
 | Generative `verity_remediation_ops` actions | `PRO_FEATURE_REQUIRED`, exit code 2 | Safe query, guard patch, wrapper config |
-| Multi-turn Socratic red-teaming | `PRO_FEATURE_REQUIRED`, exit code 2 | Multi-turn discovery, refinement, remediation |
+| Multi-turn Socratic red-teaming | `PRO_FEATURE_REQUIRED`, exit code 2 | N-turn discovery (`--max-turns 1..6`), `SocraticTurnProposal` + `PolicyGatekeeper` + `DatabaseVerificationOracle` convergence, `ollama`/`deepseek` routing, `meta-audit` (`AgenticAuditSessionRunner`) |
 
 Installing `verity-pro` is the only unlock. No environment variable, no
 configuration flag, and no CLI switch enables Pro behaviour in Free.

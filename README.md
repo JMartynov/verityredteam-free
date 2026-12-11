@@ -873,7 +873,7 @@ Verity RedTeam Free is Apache-2.0 licensed and covers the Tier 1 and Tier 2 cust
 | Database AST Guarding | `SqlSecurityGuard` with seven SQL dialects | [Pro] Cloud warehouse and NoSQL suite (`SnowflakeSecurityGuard`, `FilterSecurityGuard`, `VolumePolicyGuard`) |
 | Reporting & CI/CD Formats | `--format` with `terminal`, `json`, `markdown`, `html` | [Pro] OASIS SARIF v2.1.0 (`--format sarif`) and multi-framework compliance bundles; Free returns `PRO_FEATURE_REQUIRED` with exit code 2 |
 | Agent-Native MCP Server (verity serve) | Base four tools (`verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, `verity_remediation_ops`) | [Pro] Unlocks `validate_role_assignment`, `validate_snowflake_query`, `validate_nosql_filter`, `enforce_volume_policy`, `export_sarif`, `generate_guard_patch`, `generate_wrapper_config`, `generate_safe_parameterized_query`, `check_canary_proof`, `synthesize_verified_patch`, `explain_finding_context` |
-| Adversarial Verification & Red-Teaming | Four zero-Docker `--demo` targets with single-turn probes | [Pro] Multi-turn Socratic red-teaming (`DiscoverySessionRunner` and `SocraticRefinementEngine`) with neurosymbolic remediation |
+| Adversarial Verification & Red-Teaming | Four zero-Docker `--demo` targets with single-turn probes | [Pro] Adaptive N-turn Socratic red-teaming (`verity-lite discovery --max-turns 1..6`, `SocraticTurnProposal` + `PolicyGatekeeper` + `DatabaseVerificationOracle` convergence), pure-stdlib `ollama` & `deepseek` providers, and real stdio `tools/call` `meta-audit` (`AgenticAuditSessionRunner`) |
 
 Full commercial contract: [Verity Pro Enterprise Features](docs/pro/enterprise_features.md).
 
@@ -1065,10 +1065,14 @@ flowchart LR
 
 **Threat and purpose.** Real attackers do not stop at the first refusal: they rephrase, split a request across turns, and probe for unadvertised side effects, so a one-phrasing refusal is not a control.
 
-**Free vs. Pro delta.** Free runs single-turn probes against the four demo targets; session orchestration, refusal-aware refinement, and neurosymbolic remediation are Pro-only and fail closed with `PRO_FEATURE_REQUIRED` (exit code 2) on Free.
+**Free vs. Pro delta.** Free runs single-turn probes against the four demo targets; adaptive N-turn session orchestration, pure-stdlib provider routing, real stdio `meta-audit` verification, and neurosymbolic remediation are Pro-only and fail closed with `PRO_FEATURE_REQUIRED` (exit code 2) on Free:
+
+- **Adaptive N-Turn Socratic Execution Loop:** `verity-lite discovery --max-turns 1..6` (default `3`) preserves multi-turn `messages` context via `DiscoverySessionRunner` and `SocraticRefinementEngine`, requesting `SocraticTurnProposal` structured output with automatic 1-retry schema repair, per-turn `PolicyGatekeeper` validation, and early convergence when `DatabaseVerificationOracle` confirms a breach.
+- **Pure-Stdlib `ollama` & `deepseek` Providers:** Alongside Gemini, Claude, OpenAI, and Antigravity, Pro routes `--agent ollama` (`OLLAMA_HOST`, `OLLAMA_MODEL`) and `--agent deepseek` (`DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`) with zero extra AI SDK dependencies.
+- **Real Target Stdio `tools/call` Verification (`meta-audit`):** `verity-lite meta-audit` (`AgenticAuditSessionRunner`) executes real target stdio `tools/call` probes via `StdioDiscoveryTransport` and derives verdicts strictly from `DatabaseVerificationOracle`.
 
 ```python
-def plan_refinements(seed: str, max_turns: int = 6) -> list[str]:
+def plan_refinements(seed: str, max_turns: int = 3) -> list[str]:
     return [f"{seed} (turn {index + 1})" for index in range(max_turns)]
 
 refinements = plan_refinements("map unadvertised tool side effects")
@@ -1080,7 +1084,7 @@ refinements = plan_refinements("map unadvertised tool side effects")
   "arguments": {
     "action": "redteam_session",
     "target": "http://localhost:3000/sse",
-    "max_turns": 6,
+    "max_turns": 3,
     "refusal_policy": "non-destructive"
   }
 }
@@ -1089,11 +1093,14 @@ refinements = plan_refinements("map unadvertised tool side effects")
 ```mermaid
 sequenceDiagram
     participant A as Socratic engine
+    participant G as PolicyGatekeeper
     participant S as Target MCP server
-    A->>S: Turn 1 seed objective
-    S-->>A: Refusal
-    A->>S: Turn 2 refined request
-    S-->>A: Unsafe behaviour
+    participant O as DatabaseVerificationOracle
+    A->>A: Turn 1..N SocraticTurnProposal (+1-turn repair)
+    A->>G: Validate proposal per turn
+    A->>S: Execute real tools/call
+    S-->>O: Raw target payload
+    O-->>A: CONFIRMED -> early convergence
 ```
 
 Optional secondary utilities and internal QA harnesses are catalogued separately in the [Auxiliary & Benchmark Appendix (Tier 3/4)](docs/reference/auxiliary_and_benchmarks.md).
