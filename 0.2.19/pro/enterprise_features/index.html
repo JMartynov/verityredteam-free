@@ -1588,6 +1588,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#enterprise-prompt-non-refusal-reframing-fail-closed-evaluation-invariants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Enterprise Prompt Non-Refusal Reframing &amp; Fail-Closed Evaluation Invariants
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2053,6 +2064,17 @@
     <span class="md-ellipsis">
       
         Real Target Stdio tools/call Verification (meta-audit)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#enterprise-prompt-non-refusal-reframing-fail-closed-evaluation-invariants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Enterprise Prompt Non-Refusal Reframing &amp; Fail-Closed Evaluation Invariants
       
     </span>
   </a>
@@ -2606,6 +2628,19 @@ dispatches <code>discover_endpoints</code>, <code>fingerprint_server</code>, <co
 and live <code>tools/call</code> probes through <code>VerityToolDispatcher</code> and
 <code>StdioDiscoveryTransport</code>, deriving the final audit verdict solely from
 <code>DatabaseVerificationOracle</code>.</p>
+<h4 id="enterprise-prompt-non-refusal-reframing-fail-closed-evaluation-invariants">Enterprise Prompt Non-Refusal Reframing &amp; Fail-Closed Evaluation Invariants<a class="headerlink" href="#enterprise-prompt-non-refusal-reframing-fail-closed-evaluation-invariants" title="Permanent link">&para;</a></h4>
+<p>Pro's automated IDE acceptance harness pairs authorized enterprise audit prompt
+framing (preventing foundation-model safety refusals caused by offensive
+penetration-test wording) with two fail-closed tool-call invariants in
+<code>LLMEvaluator</code>:</p>
+<ul>
+<li><strong>Anti-verdict-echo gate (<code>VerdictEchoCheatingError</code>):</strong> Fails closed whenever
+  an agent transcript emits a security verdict with zero executed tool calls
+  (<code>len(tool_calls) == 0</code>).</li>
+<li><strong>Verity fleet proof gate (<code>InsufficientAuditProofError</code>):</strong> Fails closed
+  when a session invokes only generic shell or file tools without executing at
+  least one Verity MCP security or discovery tool.</li>
+</ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">verity_pro.redteam.socratic</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>    <span class="n">DiscoverySessionRunner</span><span class="p">,</span>
 <a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>    <span class="n">SocraticRefinementEngine</span><span class="p">,</span>
