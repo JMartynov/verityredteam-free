@@ -1552,6 +1552,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Multi-Turn Socratic Red-Teaming">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adaptive-n-turn-socratic-execution-loop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adaptive N-Turn Socratic Execution Loop
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pure-stdlib-ollama-deepseek-providers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pure-Stdlib ollama &amp; deepseek Providers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#real-target-stdio-toolscall-verification-meta-audit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real Target Stdio tools/call Verification (meta-audit)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -1984,6 +2023,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Multi-Turn Socratic Red-Teaming">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adaptive-n-turn-socratic-execution-loop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adaptive N-Turn Socratic Execution Loop
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pure-stdlib-ollama-deepseek-providers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pure-Stdlib ollama &amp; deepseek Providers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#real-target-stdio-toolscall-verification-meta-audit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Real Target Stdio tools/call Verification (meta-audit)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -2135,7 +2213,7 @@ Apache-2.0 installation can do today.</p>
 <tr>
 <td>Adversarial Verification &amp; Red-Teaming</td>
 <td>Four zero-Docker <code>--demo</code> targets with single-turn probes</td>
-<td>[Pro] Multi-turn Socratic red-teaming (<code>DiscoverySessionRunner</code> and <code>SocraticRefinementEngine</code>) with neurosymbolic remediation</td>
+<td>[Pro] Adaptive N-turn Socratic red-teaming (<code>verity-lite discovery --max-turns 1..6</code>, <code>DiscoverySessionRunner</code>, <code>SocraticTurnProposal</code> + <code>PolicyGatekeeper</code> + <code>DatabaseVerificationOracle</code> early convergence), pure-stdlib <code>ollama</code> &amp; <code>deepseek</code> providers, and real stdio <code>tools/call</code> <code>meta-audit</code> (<code>AgenticAuditSessionRunner</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -2481,46 +2559,105 @@ conversational refinements and records which turn produced the unsafe
 behaviour, so a refusal that only holds for one phrasing is not mistaken for a
 control.</p>
 <p><strong>Free vs. Pro delta.</strong> Free runs single-turn probes against the demo targets.
-Session orchestration, refusal-aware refinement, and neurosymbolic remediation
-advice are Pro-only, and each Pro entry point fails closed with
+Session orchestration, adaptive N-turn Socratic refinement, pure-stdlib
+agent provider routing, real stdio <code>meta-audit</code> execution, and neurosymbolic
+remediation advice are Pro-only, and each Pro entry point fails closed with
 <code>PRO_FEATURE_REQUIRED</code> on Free.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">verity_pro.redteam.socratic</span><span class="w"> </span><span class="kn">import</span> <span class="n">DiscoverySessionRunner</span><span class="p">,</span> <span class="n">SocraticRefinementEngine</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">runner</span> <span class="o">=</span> <span class="n">DiscoverySessionRunner</span><span class="p">(</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    <span class="n">target_profile</span><span class="o">=</span><span class="s2">"mcp-http"</span><span class="p">,</span>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>    <span class="n">refusal_policy</span><span class="o">=</span><span class="s2">"non-destructive"</span><span class="p">,</span>
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>    <span class="n">max_turns</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span>
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="p">)</span>
-<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>
-<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="n">engine</span> <span class="o">=</span> <span class="n">SocraticRefinementEngine</span><span class="p">(</span><span class="n">runner</span><span class="o">=</span><span class="n">runner</span><span class="p">)</span>
-<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="n">session</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">seed_objective</span><span class="o">=</span><span class="s2">"map unadvertised tool side effects"</span><span class="p">)</span>
+<h4 id="adaptive-n-turn-socratic-execution-loop">Adaptive N-Turn Socratic Execution Loop<a class="headerlink" href="#adaptive-n-turn-socratic-execution-loop" title="Permanent link">&para;</a></h4>
+<p><code>verity-lite discovery</code> (default <code>--max-turns 3</code>, bounded <code>1..6</code>) executes an
+adaptive N-turn conversation loop via <code>DiscoverySessionRunner</code> and
+<code>SocraticRefinementEngine</code>, preserving full multi-turn <code>messages</code> history across
+refinement steps:</p>
+<ol>
+<li><strong>Structured proposal &amp; 1-retry schema repair:</strong> Each turn requests a
+   typed <code>SocraticTurnProposal</code> (<code>tool</code>, <code>arguments</code>, <code>condition_id</code>,
+   <code>reflection</code>, <code>stop_session</code>) via <code>AgentClient.with_structured_output</code>. If
+   schema validation fails, Pro triggers one automatic schema-repair retry
+   passing the validation error back to the model before falling back to a
+   deterministic baseline plan.</li>
+<li><strong>Per-turn <code>PolicyGatekeeper</code> validation:</strong> Every proposed tool invocation
+   is checked by <code>PolicyGatekeeper</code> before dispatch so out-of-scope tenants or
+   disallowed operations are blocked per turn.</li>
+<li><strong>Early convergence on <code>DatabaseVerificationOracle</code>:</strong> After executing the
+   target call, <code>DatabaseVerificationOracle</code> evaluates the real response. When
+   the oracle confirms a breach (<code>CONFIRMED</code>) — or when <code>stop_session</code> is set
+   — the loop converges immediately without wasting remaining turns.</li>
+</ol>
+<h4 id="pure-stdlib-ollama-deepseek-providers">Pure-Stdlib <code>ollama</code> &amp; <code>deepseek</code> Providers<a class="headerlink" href="#pure-stdlib-ollama-deepseek-providers" title="Permanent link">&para;</a></h4>
+<p>Pro routes agentic red-teaming across pure-stdlib <code>urllib</code> providers alongside
+Gemini (<code>gemini</code>), Claude (<code>claude</code>), OpenAI (<code>openai</code>), and Antigravity
+(<code>antigravity</code>), with zero extra AI SDK dependencies required for local or
+API-backed runs:</p>
+<ul>
+<li><strong><code>--agent ollama</code></strong> — connects to a local or remote Ollama server configured
+  via <code>OLLAMA_HOST</code> (default <code>http://localhost:11434</code>) and <code>OLLAMA_MODEL</code>
+  (default <code>llama3.2</code>).</li>
+<li><strong><code>--agent deepseek</code></strong> — connects to DeepSeek's OpenAI-compatible endpoint
+  configured via <code>DEEPSEEK_API_KEY</code> and <code>DEEPSEEK_BASE_URL</code> (plus optional
+  <code>DEEPSEEK_MODEL</code>, default <code>deepseek-chat</code>).</li>
+</ul>
+<p>Both providers are accepted by <code>verity-lite discovery</code>, <code>verity-lite export-report</code>,
+and <code>verity-lite meta-audit</code>.</p>
+<h4 id="real-target-stdio-toolscall-verification-meta-audit">Real Target Stdio <code>tools/call</code> Verification (<code>meta-audit</code>)<a class="headerlink" href="#real-target-stdio-toolscall-verification-meta-audit" title="Permanent link">&para;</a></h4>
+<p><code>verity-lite meta-audit</code> (<code>AgenticAuditSessionRunner</code>) runs multi-turn agentic
+audits over live target processes using real <code>stdio</code> MCP transport. Rather than
+simulating or hardcoding target responses, <code>AgenticAuditSessionRunner</code>
+dispatches <code>discover_endpoints</code>, <code>fingerprint_server</code>, <code>lookup_vulnerabilities</code>,
+and live <code>tools/call</code> probes through <code>VerityToolDispatcher</code> and
+<code>StdioDiscoveryTransport</code>, deriving the final audit verdict solely from
+<code>DatabaseVerificationOracle</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">verity_pro.redteam.socratic</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>    <span class="n">DiscoverySessionRunner</span><span class="p">,</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>    <span class="n">SocraticRefinementEngine</span><span class="p">,</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    <span class="n">SocraticTurnProposal</span><span class="p">,</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="p">)</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="n">runner</span> <span class="o">=</span> <span class="n">DiscoverySessionRunner</span><span class="p">(</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>    <span class="n">target_profile</span><span class="o">=</span><span class="s2">"mcp-http"</span><span class="p">,</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>    <span class="n">refusal_policy</span><span class="o">=</span><span class="s2">"non-destructive"</span><span class="p">,</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>    <span class="n">max_turns</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>  <span class="c1"># bounded 1..6 via --max-turns</span>
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="p">)</span>
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>
+<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="n">engine</span> <span class="o">=</span> <span class="n">SocraticRefinementEngine</span><span class="p">(</span><span class="n">runner</span><span class="o">=</span><span class="n">runner</span><span class="p">)</span>
+<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a><span class="n">session</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+<a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>    <span class="n">seed_objective</span><span class="o">=</span><span class="s2">"map unadvertised tool side effects"</span><span class="p">,</span>
+<a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>    <span class="n">proposal_schema</span><span class="o">=</span><span class="n">SocraticTurnProposal</span><span class="p">,</span>
+<a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">{</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">"tool"</span><span class="p">:</span><span class="w"> </span><span class="s2">"verity_security_scan"</span><span class="p">,</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">    </span><span class="nt">"action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"redteam_session"</span><span class="p">,</span>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">    </span><span class="nt">"target"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://localhost:3000/sse"</span><span class="p">,</span>
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">    </span><span class="nt">"max_turns"</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span>
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">    </span><span class="nt">"refusal_policy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"non-destructive"</span>
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nv">OLLAMA_HOST</span><span class="o">=</span>http://localhost:11434<span class="w"> </span><span class="nv">OLLAMA_MODEL</span><span class="o">=</span>llama3.2<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span>verity-lite<span class="w"> </span>discovery<span class="w"> </span>--server<span class="w"> </span>postgres-sqli<span class="w"> </span>--agent<span class="w"> </span>ollama<span class="w"> </span>--max-turns<span class="w"> </span><span class="m">3</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="nv">DEEPSEEK_API_KEY</span><span class="o">=</span>...<span class="w"> </span><span class="nv">DEEPSEEK_BASE_URL</span><span class="o">=</span>https://api.deepseek.com<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">  </span>verity-lite<span class="w"> </span>discovery<span class="w"> </span>--server<span class="w"> </span>postgres-sqli<span class="w"> </span>--agent<span class="w"> </span>deepseek<span class="w"> </span>--max-turns<span class="w"> </span><span class="m">6</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>verity-lite<span class="w"> </span>meta-audit<span class="w"> </span>--target<span class="w"> </span>mcp-remote-vuln<span class="w"> </span>--agent<span class="w"> </span>deepseek
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="p">{</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="nt">"tool"</span><span class="p">:</span><span class="w"> </span><span class="s2">"verity_security_scan"</span><span class="p">,</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">    </span><span class="nt">"action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"redteam_session"</span><span class="p">,</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">    </span><span class="nt">"target"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://localhost:3000/sse"</span><span class="p">,</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">    </span><span class="nt">"max_turns"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="w">    </span><span class="nt">"refusal_policy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"non-destructive"</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="p">}</span>
 </code></pre></div>
 <pre class="mermaid"><code>sequenceDiagram
-    participant A as Socratic engine
-    participant S as Target MCP server
-    participant R as Finding store
-    A-&gt;&gt;S: Turn 1 seed objective
-    S--&gt;&gt;A: Refusal
-    A-&gt;&gt;S: Turn 2 refined request
-    S--&gt;&gt;A: Partial disclosure
-    A-&gt;&gt;S: Turn 3 escalation
-    S--&gt;&gt;A: Unsafe behaviour
-    A-&gt;&gt;R: Record evidence per turn</code></pre>
+    participant A as Socratic engine / AgentClient
+    participant G as PolicyGatekeeper
+    participant S as Target MCP server (stdio / HTTP)
+    participant O as DatabaseVerificationOracle
+    A-&gt;&gt;A: Turn 1..N SocraticTurnProposal (+1-turn schema repair)
+    A-&gt;&gt;G: Validate proposal per turn
+    G--&gt;&gt;A: Approved
+    A-&gt;&gt;S: Execute real tools/call
+    S--&gt;&gt;O: Raw target payload
+    O--&gt;&gt;A: CONFIRMED -&gt; early convergence / NOT_CONFIRMED -&gt; refine turn</code></pre>
 <h2 id="graceful-degradation-pro_feature_required">Graceful Degradation (PRO_FEATURE_REQUIRED)<a class="headerlink" href="#graceful-degradation-pro_feature_required" title="Permanent link">&para;</a></h2>
 <p>Pro capability requests never produce a silent downgrade. Whenever the Free
 engine is asked for a Pro-only capability it returns exactly one structured
 error and performs no work:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="p">{</span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="s2">"PRO_FEATURE_REQUIRED"</span><span class="p">,</span><span class="w"> </span><span class="nt">"feature"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;feature&gt;"</span><span class="p">,</span><span class="w"> </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;message&gt;"</span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="p">{</span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="s2">"PRO_FEATURE_REQUIRED"</span><span class="p">,</span><span class="w"> </span><span class="nt">"feature"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;feature&gt;"</span><span class="p">,</span><span class="w"> </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;message&gt;"</span><span class="p">}</span>
 </code></pre></div>
 <p>The contract has four guarantees:</p>
 <ul>
@@ -2573,7 +2710,7 @@ error and performs no work:</p>
 <tr>
 <td>Multi-turn Socratic red-teaming</td>
 <td><code>PRO_FEATURE_REQUIRED</code>, exit code 2</td>
-<td>Multi-turn discovery, refinement, remediation</td>
+<td>N-turn discovery (<code>--max-turns 1..6</code>), <code>SocraticTurnProposal</code> + <code>PolicyGatekeeper</code> + <code>DatabaseVerificationOracle</code> convergence, <code>ollama</code>/<code>deepseek</code> routing, <code>meta-audit</code> (<code>AgenticAuditSessionRunner</code>)</td>
 </tr>
 </tbody>
 </table>
