@@ -299,7 +299,45 @@ and remediation tools rather than new transport endpoints.
 
 ```bash
 verity serve --transport stdio
+verity serve --transport stdio --unified-only
 ```
+
+Passing `--unified-only` restricts `tools/list` and `/health` to the four unified
+tools (`verity_security_scan`, `verity_database_guard`,
+`verity_database_oracle`, `verity_remediation_ops`) so IDE assistants keep
+context focused on the action-dispatcher surface.
+
+### Pro `mcp-security-audit` Skill (Mode A and Mode B)
+
+Alongside `verity serve --unified-only`, Verity Pro ships the
+`mcp-security-audit` IDE/agent skill, which routes tasks through one of two
+mutually exclusive modes before invoking tools:
+
+- **Mode A — Remote Black-Box URL Audit:** Activated for remote or black-box
+  MCP endpoints (`http://...`, `https://...`, SSE, or `stdio`) where no local
+  source inspection is permitted. Enforces strict transport-boundary isolation
+  (zero host, container, or filesystem probing), routes target tool calls
+  through `verity_security_scan(action="call_target_tool", ...)` and
+  `verity_security_scan(action="full_audit", ...)`, enforces `DualPathRouter`
+  and `ReadOnlySafetyGuard` Phase 1 invariants, verifies canaries via
+  `verity_database_oracle(action="check_canary_proof", ...)`, and supports an
+  HTTP JSON-RPC 2.0 fallback on `http://127.0.0.1:8765/` prior to IDE reload.
+- **Mode B — Local Repo Coding & PR Hardening:** Activated when auditing,
+  reviewing, or fixing source code in a local workspace or pull request. Pairs
+  standard editor read/edit tools with a deterministic 4-step verification
+  loop: (1) `verity_security_scan(action="scan_ast_code", ...)`, (2)
+  `verity_database_guard(action="validate_sql_query" | "validate_snowflake_query", ...)`,
+  (3) `verity_remediation_ops(action="generate_safe_parameterized_query" | "generate_guard_patch", ...)`,
+  and (4) deterministic re-verification until zero findings remain.
+
+When a workflow spans both local hardening and live endpoint auditing, Mode B
+completes on the local repository first and Mode A audits the deployed URL
+afterward. In Free, `verity serve --unified-only` and the base four-tool
+dispatcher are available, while Pro-only actions (`validate_snowflake_query`,
+`generate_safe_parameterized_query`, `generate_guard_patch`,
+`check_canary_proof`) fail closed with `PRO_FEATURE_REQUIRED`. See
+[Verity in Your IDE](../mcp/server-and-ides.md#12-pro-mcp-security-audit-skill-mode-a-and-mode-b)
+for IDE client setup.
 
 ## Remediation
 

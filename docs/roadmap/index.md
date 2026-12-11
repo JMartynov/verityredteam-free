@@ -1,4 +1,4 @@
-# Milestone Roadmap (M01-M75)
+# Milestone Roadmap (M01-M76)
 
 This roadmap is generated from `TASK_BOARD.md` by
 `scripts/build_docs_portal.py`. It reflects the shipped milestones,
@@ -218,8 +218,9 @@ Unified verity scan CLI (SBOM & drift), local web viewer, interactive init/fix, 
 | M73 | External Curated List & OSV.dev Feed Submissions (`TASK-130-FREE`) | Not Done | One-time external PRs/registrations to `awesome-mcp-servers` and public OSV.dev feed aggregators per `docs/ecosystem/curated_lists.md` & `scripts/package_osv_feed.py::validate_curated_list_submission` |
 | M74 | Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs (`TASK-131-FREE`) | Not Done | Fix `.github/workflows/check-cross-refs.yml` (`pull_request_target` -> `pull_request` + `concurrency:`) and `.github/workflows/upstream-sync.yml` (4s merge-before-check-starts race), update `tests/unit/test_cross_repo_thread_linking.py` (cross-ref `verityredteam` `TASK-125-PRO`) |
 | M75 | OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`) | Not Done | End-to-end ingestion check of `mcp-vulnerabilities-osv.zip` / `osv-records.zip` via `osv-scanner` offline/feed mode in CI / `.github/workflows/e2e-containers.yml` + `tests/unit/test_osv_consumer_parity.py` |
+| M76 | 15-Client MCP Config Parity & Zed Command Unwrapping (`TASK-133-FREE`) | Done | Unwrap nested `command` dicts for Zed (`path`/`args`/`env`) & VS Code/Copilot (`command`/`args`/`env`), add Linux Claude Desktop + Windows Zed/Goose paths, include `<cwd>/.cursor/mcp.json` under `ClientType.CURSOR`, add `tests/unit/test_config_scanner_parity.py` |
 
-## Milestone Table (M01-M75)
+## Milestone Table (M01-M76)
 
 | # | Title | Phase | Status | Project Item | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -298,6 +299,7 @@ Unified verity scan CLI (SBOM & drift), local web viewer, interactive init/fix, 
 | M73 | External Curated List & OSV.dev Feed Submissions (`TASK-130-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhPiHwM` | [M73_TASK_130_FREE_EXTERNAL_CURATED_LIST_AND_OSV_SUBMISSIONS.md](../tasks/M73_TASK_130_FREE_EXTERNAL_CURATED_LIST_AND_OSV_SUBMISSIONS.md) |
 | M74 | Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs (`TASK-131-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhPiH1s` | [M74_TASK_131_FREE_ELIMINATE_SYNC_PR_STARTUP_FAILURE.md](../tasks/M74_TASK_131_FREE_ELIMINATE_SYNC_PR_STARTUP_FAILURE.md) |
 | M75 | OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Not Done | `PVTI_lAHOD-xmQM4Br351zhPiH6U` | [M75_TASK_132_FREE_OSV_CONSUMER_VERIFICATION.md](../tasks/M75_TASK_132_FREE_OSV_CONSUMER_VERIFICATION.md) |
+| M76 | 15-Client MCP Config Parity & Zed Command Unwrapping (`TASK-133-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Done | `PVTI_lAHOD-xmQM4Br351zhQpz-s` | [M76_15_client_mcp_config_parity.md](../tasks/M76_15_client_mcp_config_parity.md) |
 
 ## Documentation Guide
 

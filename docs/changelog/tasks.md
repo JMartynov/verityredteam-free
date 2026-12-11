@@ -1,4 +1,4 @@
-# Task Changelog (M01 - M75)
+# Task Changelog (M01 - M76)
 
 This changelog is generated from `TASK_BOARD.md` and
 `docs/tasks/*.md` by `scripts/build_docs_portal.py`. It merges the
@@ -7,7 +7,7 @@ any behaviour back to a milestone and a verification command.
 
 Discovered task specifications with frontmatter `task_id`:
 
-`M30`, `M31`, `M32`, `M33`, `M34`, `M35`, `M36`, `M37`, `TASK-94`, `M39`, `M40`, `M41`, `M42`, `M43`, `M44`, `M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`, `M55`, `M56`, `M57`, `M58`, `M59`, `M60`, `M61`, `M62`, `M63`, `M64`, `M65`, `M66`, `M67`, `M68`, `M69`, `M70`, `M71`, `M72`, `M73`, `M74`, `M75`
+`M30`, `M31`, `M32`, `M33`, `M34`, `M35`, `M36`, `M37`, `TASK-94`, `M39`, `M40`, `M41`, `M42`, `M43`, `M44`, `M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`, `M55`, `M56`, `M57`, `M58`, `M59`, `M60`, `M61`, `M62`, `M63`, `M64`, `M65`, `M66`, `M67`, `M68`, `M69`, `M70`, `M71`, `M72`, `M73`, `M74`, `M75`, `M76`
 
 ## Release Notes
 
@@ -233,7 +233,30 @@ Ships the upstream sync hardening wave (`M70` / `TASK-127-FREE`):
 - **Upstream Data Package Sync**: `mcp-vulnerabilities` bumped to
   `1.7.74` and `mcp-fingerprints` bumped to `1.4.32`.
 
-### Continuous Engineering Ledger (M12-M75)
+### v0.2.19 — 15-Client MCP Config Parity, Unified Serve Docs & Pro Skill Routing
+
+Ships 15-client MCP configuration parity (`M76` / `TASK-133-FREE`) and
+documentation updates for unified MCP server mode and Pro skill workflows:
+
+- **M76 (15-Client MCP Config Parity & Zed Command Unwrapping)**:
+  `MultiClientConfigScanner` (`src/verity/discovery/config_scanner.py`)
+  now unwraps nested `command` dicts for Zed (`path`/`args`/`env`) and
+  VS Code/Copilot (`command`/`args`/`env`) so
+  `DiscoveredServerConfig.command` is always a `str`, adds Linux
+  Claude Desktop (`~/.config/claude-desktop/config.json`) and Windows
+  Zed/Goose config paths, and scopes `<cwd>/.cursor/mcp.json` under
+  `ClientType.CURSOR` (deduplicated with `WORKSPACE`), backed by
+  `tests/unit/test_config_scanner_parity.py`.
+- **`verity serve --unified-only` Docs**: documents restricting
+  `tools/list` and `/health` to the four unified action-dispatcher
+  tools (`verity_security_scan`, `verity_database_guard`,
+  `verity_database_oracle`, `verity_remediation_ops`).
+- **Pro `mcp-security-audit` Skill (Mode A / Mode B)**: documents
+  mutually exclusive Mode A (Remote Black-Box URL Audit) and Mode B
+  (Local Repo Coding & PR Hardening) workflows across `README.md`,
+  `docs/mcp/server-and-ides.md`, and `docs/pro/enterprise_features.md`.
+
+### Continuous Engineering Ledger (M12-M76)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
 
@@ -301,6 +324,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M73** — External Curated List & OSV.dev Feed Submissions (`TASK-130-FREE`) (Not Done)
 - **M74** — Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs (`TASK-131-FREE`) (Not Done)
 - **M75** — OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`) (Not Done)
+- **M76** — 15-Client MCP Config Parity & Zed Command Unwrapping (`TASK-133-FREE`) (Done)
 
 ## Task Verification Matrix
 
@@ -381,6 +405,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-130 | M73 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-131, TASK-125 | M74 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-132 | M75 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-133 | M76 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 
 ## Detailed Engineering Notes
 
@@ -982,6 +1007,14 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **Status:** Not Done
 - **Scope:** End-to-end ingestion check of `mcp-vulnerabilities-osv.zip` / `osv-records.zip` via `osv-scanner` offline/feed mode in CI / `.github/workflows/e2e-containers.yml` + `tests/unit/test_osv_consumer_parity.py`
 - **Task references:** TASK-132
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M76 — 15-Client MCP Config Parity & Zed Command Unwrapping (`TASK-133-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Done
+- **Scope:** Unwrap nested `command` dicts for Zed (`path`/`args`/`env`) & VS Code/Copilot (`command`/`args`/`env`), add Linux Claude Desktop + Windows Zed/Goose paths, include `<cwd>/.cursor/mcp.json` under `ClientType.CURSOR`, add `tests/unit/test_config_scanner_parity.py`
+- **Task references:** TASK-133
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
 ## Customer Upgrade Guide

@@ -37,6 +37,29 @@ The supported unified tools are:
 
 The authoritative input schema for every tool is returned by `tools/list`. IDE assistants should always read that schema before constructing tool arguments. Examples in this document are illustrative and use the argument shapes supported by the dispatcher.
 
+### 1.1 Unified-Only Surface (`verity serve --unified-only`)
+
+By default, `verity serve` exposes both the four unified tools above and backward-compatible legacy tools. Pass `--unified-only` to restrict `tools/list` and `/health` strictly to the four unified `UNIFIED_TOOL_DEFINITIONS` tools:
+
+~~~bash
+verity serve --transport stdio --unified-only
+~~~
+
+Keeping `tools/list` scoped to the four unified dispatchers reduces prompt tool-schema overhead in IDE assistants while retaining full access to every action under `verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, and `verity_remediation_ops`.
+
+### 1.2 Pro `mcp-security-audit` Skill (Mode A and Mode B)
+
+When pairing `verity serve --unified-only` with **Verity RedTeam Pro** (`verity-pro`), the Pro `mcp-security-audit` IDE skill structures agent workflows into two mutually exclusive operational modes:
+
+- **Mode A — Remote Black-Box URL Audit**: Activated when auditing remote or black-box MCP server URLs (`http://...`, `https://...`, SSE, or `stdio`) with zero local source access. Operates strictly across the network transport boundary (no host process, container, or filesystem probing), executes target tools exclusively via `verity_security_scan(action="call_target_tool", ...)` to preserve live audit telemetry, applies `DualPathRouter` + `ReadOnlySafetyGuard` Phase 1 read-only invariants, and supports HTTP JSON-RPC 2.0 fallback against `http://127.0.0.1:8765/` if the IDE has not yet reloaded native tools.
+- **Mode B — Local Repo Coding & PR Hardening**: Activated when auditing, hardening, or fixing source code in an active local workspace or pull request. Combines standard editor read/edit tools with a deterministic 4-step Verity pipeline:
+  1. `verity_security_scan(action="scan_ast_code", ...)` to locate injection sinks and unsafe tool definitions.
+  2. `verity_database_guard(action="validate_sql_query" | "validate_snowflake_query", ...)` to enforce SQL and warehouse policy checks (`validate_snowflake_query` is `[Pro]`).
+  3. `verity_remediation_ops(action="generate_safe_parameterized_query" | "generate_guard_patch", ...)` (`[Pro]`) to synthesize minimal PR-ready fixes.
+  4. Re-run `scan_ast_code` and `validate_sql_query` until zero findings remain.
+
+If a request spans both (hardening a local repository and then auditing a deployed URL), Mode B runs on the repository first, followed by Mode A against the deployed endpoint. See [Verity Pro Enterprise Features](../pro/enterprise_features.md#agent-native-mcp-server-actions) for the full Free vs. Pro action matrix.
+
 ---
 
 ## 2. Prerequisites

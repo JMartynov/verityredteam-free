@@ -546,6 +546,8 @@ preserves legacy tools alongside the unified tools.
 - `verity_database_oracle` — attack proposals, response verification, canary proofs. The unified schema exposes `verify_physical_database` (`[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
 - `verity_remediation_ops` — remediation explanations, guard patches, wrapper configs. The unified schema exposes `generate_safe_parameterized_query` with `options["dialect"]` (default `"postgres"`, `[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
 
+When paired with `[Pro]`, `verity serve --unified-only` powers the `mcp-security-audit` IDE skill in two mutually exclusive modes: **Mode A (Remote Black-Box URL Audit)** (strict network-transport auditing via `full_audit` and `call_target_tool` with zero host probing) and **Mode B (Local Repo Coding & PR Hardening)** (a 4-step `scan_ast_code` → `validate_sql_query` / `validate_snowflake_query` → `generate_safe_parameterized_query` / `generate_guard_patch` → zero-finding re-verification loop). See [Verity in Your IDE](docs/mcp/server-and-ides.md#12-pro-mcp-security-audit-skill-mode-a-and-mode-b) and [Verity Pro Enterprise Features](docs/pro/enterprise_features.md#pro-mcp-security-audit-skill-mode-a-and-mode-b).
+
 The Unknown Capability Profiler (`src/verity/ucp/engine.py`) provides `detect_rug_pull`
 drift detection: it compares a previously trusted capability profile against the current
 one and reports added, removed, or mutated tools.
@@ -846,7 +848,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.18
+    rev: v0.2.19
     hooks:
       - id: verity-scan
 ```
