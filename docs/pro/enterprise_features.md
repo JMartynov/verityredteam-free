@@ -482,6 +482,24 @@ penetration-test wording) with two fail-closed tool-call invariants in
   when a session invokes only generic shell or file tools without executing at
   least one Verity MCP security or discovery tool.
 
+#### 23-Scenario Acceptance Sweep, 10× Stress Harness & Latency Profiler
+
+Pro's release qualification suite validates all 19 vulnerable VAIB targets plus
+4 benign controls (`scripts/run_19_scenario_sweep.py --stress 10`) with
+automated latency and cleanup gating:
+
+- **Continuous 23-scenario sweep & 10× stress harness:** Executes the full
+  19-scenario + 4-benign suite across 10 deterministic iterations to verify zero
+  regressions or false positives.
+- **Latency benchmark profiler & SLA enforcement:** `LatencyBenchmarkReporter`
+  records per-scenario timings to
+  `artifacts/acceptance_latency_benchmarks.json` and enforces `<90s` single-turn
+  and `<180s` multi-turn remediation SLAs.
+- **Automated discrepancy report & Gate 18/19 hygiene:** Classifies any
+  failures, SLA breaches, or skipped scenarios into
+  `artifacts/acceptance_gaps_report.md` and verifies Gate 18/19 container health
+  and zero leftover `*CANARY_*` artifacts via `BackendLogVerifier`.
+
 ```python
 from verity_pro.redteam.socratic import (
     DiscoverySessionRunner,

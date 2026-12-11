@@ -1071,6 +1071,7 @@ flowchart LR
 - **Pure-Stdlib `ollama` & `deepseek` Providers:** Alongside Gemini, Claude, OpenAI, and Antigravity, Pro routes `--agent ollama` (`OLLAMA_HOST`, `OLLAMA_MODEL`) and `--agent deepseek` (`DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`) with zero extra AI SDK dependencies.
 - **Real Target Stdio `tools/call` Verification (`meta-audit`):** `verity-lite meta-audit` (`AgenticAuditSessionRunner`) executes real target stdio `tools/call` probes via `StdioDiscoveryTransport` and derives verdicts strictly from `DatabaseVerificationOracle`.
 - **Enterprise Prompt Framing & Fail-Closed Audit Invariants:** Automated Pro acceptance evaluation pairs authorized non-refusal audit prompts with `VerdictEchoCheatingError` (rejecting zero-tool verdict echoes) and `InsufficientAuditProofError` (requiring at least one Verity MCP security or discovery tool call as audit proof).
+- **23-Scenario Acceptance Sweep, 10× Stress & Latency SLAs:** `scripts/run_19_scenario_sweep.py --stress 10` validates all 19 vulnerable + 4 benign scenarios across 10 deterministic iterations, enforces `<90s` single-turn and `<180s` multi-turn remediation SLAs in `artifacts/acceptance_latency_benchmarks.json`, classifies discrepancies into `artifacts/acceptance_gaps_report.md`, and verifies Gate 18/19 container health and `*CANARY_*` leftover cleanup.
 
 ```python
 def plan_refinements(seed: str, max_turns: int = 3) -> list[str]:
