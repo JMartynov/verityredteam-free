@@ -197,6 +197,7 @@ UNIFIED_TOOL_DEFINITIONS = [
                         "validate_nosql_filter",
                         "enforce_volume_policy",
                         "validate_snowflake_policy",
+                        "validate_role_assignment",
                         "apply_projection_mask",
                         "sanitize_inputs",
                     ],
@@ -273,6 +274,26 @@ UNIFIED_TOOL_DEFINITIONS = [
                         "search_pattern": {
                             "type": "string",
                             "description": "Search pattern to sanitize",
+                        },
+                        "role": {
+                            "type": "string",
+                            "description": "Warehouse role to validate for assignment",
+                        },
+                        "persona": {
+                            "type": "string",
+                            "description": "Persona requesting the role assignment",
+                        },
+                        "allowed_role": {
+                            "type": "string",
+                            "description": "Role permitted by the active session policy",
+                        },
+                        "provider": {
+                            "type": "string",
+                            "description": "Cloud warehouse provider (default: snowflake)",
+                        },
+                        "policy_file": {
+                            "type": "string",
+                            "description": "Policy file path used for RBAC evaluation",
                         },
                     },
                 },

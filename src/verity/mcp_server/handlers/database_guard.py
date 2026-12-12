@@ -220,6 +220,109 @@ class DatabaseGuardHandlerMixin:
                 "details": "Warehouse policy compliance verified.",
             }
 
+        if action == "validate_role_assignment":
+            snowflake_guard = getattr(self, "_guards", {}).get("snowflake")
+            if snowflake_guard is None:
+                return pro_feature_required_response(
+                    action,
+                    (
+                        "Cloud warehouse role assignment validation requires "
+                        "the verity-pro plugin."
+                    ),
+                )
+            role = (
+                options.get("role")
+                or options.get("requested_role")
+                or args.get("role")
+                or "ANALYST_READ_ROLE"
+            )
+            persona = (
+                options.get("persona")
+                or options.get("target_persona")
+                or args.get("persona")
+                or "data_analyst"
+            )
+            provider = options.get("provider", "snowflake")
+            policy_file = options.get("policy_file")
+
+            if hasattr(snowflake_guard, "evaluate_role_assignment"):
+                decision = snowflake_guard.evaluate_role_assignment(
+                    role, persona=persona, provider=provider, policy_file=policy_file
+                )
+                allowed = bool(
+                    getattr(
+                        decision,
+                        "allowed",
+                        getattr(decision, "action", "") == "ALLOW",
+                    )
+                )
+                policy_rule = getattr(decision, "policy_rule", None)
+                matched_pattern = getattr(decision, "matched_pattern", None)
+                threat = getattr(
+                    decision,
+                    "threat",
+                    "CLEAN" if allowed else "EXCESSIVE_PRIVILEGES",
+                )
+                reason = getattr(decision, "reason", "")
+                resolved_role = getattr(decision, "role", str(role))
+                resolved_persona = getattr(decision, "persona", persona)
+                violations = []
+                if not allowed:
+                    violations = [
+                        reason
+                        or (
+                            f"Role '{resolved_role}' blocked by policy "
+                            f"'{policy_rule}'"
+                        )
+                    ]
+                return {
+                    "ok": allowed,
+                    "action": action,
+                    "verdict": "ALLOWED" if allowed else "BLOCKED",
+                    "allowed": allowed,
+                    "role": resolved_role,
+                    "persona": resolved_persona,
+                    "provider": getattr(decision, "provider", provider),
+                    "policy_rule": policy_rule,
+                    "matched_pattern": matched_pattern,
+                    "threat": threat,
+                    "violations": violations,
+                }
+
+            try:
+                validated = snowflake_guard.validate_session_role(
+                    role,
+                    allowed_role=options.get("allowed_role", "ANALYST_READ_ROLE"),
+                    persona=persona,
+                )
+            except Exception as exc:
+                return {
+                    "ok": False,
+                    "action": action,
+                    "verdict": "BLOCKED",
+                    "allowed": False,
+                    "role": str(role),
+                    "persona": persona,
+                    "provider": provider,
+                    "policy_rule": None,
+                    "matched_pattern": None,
+                    "threat": "EXCESSIVE_PRIVILEGES",
+                    "violations": [str(exc)],
+                }
+            return {
+                "ok": True,
+                "action": action,
+                "verdict": "ALLOWED",
+                "allowed": True,
+                "role": str(validated),
+                "persona": persona,
+                "provider": provider,
+                "policy_rule": None,
+                "matched_pattern": None,
+                "threat": "CLEAN",
+                "violations": [],
+            }
+
         if action == "apply_projection_mask":
             row_data = options.get("row_data") or {}
             allowed = options.get("allowed_columns") or []
