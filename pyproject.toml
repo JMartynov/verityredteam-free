@@ -33,6 +33,7 @@ docs = [
 [project.scripts]
 verity = "verity.cli:main"
 verity-redteam-core = "verity.cli:main"
+verity-mcp = "verity.entrypoint:main"
 
 [project.urls]
 Homepage = "https://jmartynov.github.io/verityredteam-free/"

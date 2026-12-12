@@ -1,0 +1,134 @@
+name: Release Binaries
+
+on:
+  workflow_call:
+    inputs:
+      tag_name:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  PYAPP_PYTHON_VERSION: "3.12"
+  PYAPP_PROJECT_NAME: "verity-mcp"
+  PYAPP_EXEC_SPEC: "verity.entrypoint:main"
+  PYAPP_DISTRIBUTION_EMBED: "true"
+  PYAPP_SKIP_INSTALL: "true"
+  PYAPP_IS_GUI: "false"
+
+jobs:
+  build-binaries:
+    name: Build ${{ matrix.artifact }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            target: aarch64-apple-darwin
+            artifact: verity-mcp-darwin-arm64
+            os_family: macos
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            artifact: verity-mcp-darwin-amd64
+            os_family: macos
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+            artifact: verity-mcp-windows-amd64.exe
+            os_family: windows
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact: verity-mcp-linux-amd64
+            os_family: linux
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Build wheel
+        run: uv build --wheel
+
+      - name: Resolve wheel path
+        id: wheel
+        shell: bash
+        run: |
+          set -euo pipefail
+          wheel="$(ls -1 dist/*.whl | head -n 1)"
+          echo "abs=${GITHUB_WORKSPACE}/${wheel}" >> "$GITHUB_OUTPUT"
+
+      - name: Add Rust target
+        shell: bash
+        run: rustup target add ${{ matrix.target }}
+
+      - name: Clone PyApp
+        shell: bash
+        run: git clone --branch v0.24.0 --depth 1 https://github.com/ofek/pyapp.git pyapp-src
+
+      - name: Build PyApp binary
+        working-directory: pyapp-src
+        shell: bash
+        env:
+          PYAPP_PROJECT_PATH: ${{ steps.wheel.outputs.abs }}
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Stage binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.os_family }}" = "windows" ]; then
+            cp "pyapp-src/target/${{ matrix.target }}/release/pyapp.exe" "${{ matrix.artifact }}"
+          else
+            cp "pyapp-src/target/${{ matrix.target }}/release/pyapp" "${{ matrix.artifact }}"
+          fi
+          chmod +x "${{ matrix.artifact }}"
+
+      - name: Ad-hoc codesign
+        if: matrix.os_family == 'macos'
+        shell: bash
+        run: codesign --force -s - "${{ matrix.artifact }}"
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
+          if-no-files-found: error
+
+  publish-binaries:
+    name: Publish binaries to GitHub Release
+    needs: build-binaries
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download binary artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: binaries
+          merge-multiple: true
+
+      - name: Generate checksums
+        working-directory: binaries
+        run: sha256sum verity-mcp-* > SHA256SUMS-binaries.txt
+
+      - name: Upload binaries to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          set -euo pipefail
+          tag="${TAG_NAME:-$GITHUB_REF_NAME}"
+          gh release upload "$tag" \
+            binaries/verity-mcp-* binaries/SHA256SUMS-binaries.txt --clobber
