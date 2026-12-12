@@ -118,7 +118,23 @@ class VerityToolDispatcher(
         else:
             # 2. Legacy Atomic Tools Dispatch
             norm_name = tool_name.removeprefix("verity_")
-            if norm_name in ("discover_mcp_endpoints", "audit_target"):
+            if norm_name in ("audit_fleet_batch", "scan_workstation_bundle"):
+                raw_options = arguments.get("options")
+                if isinstance(raw_options, dict):
+                    opts = dict(raw_options)
+                    for key, value in arguments.items():
+                        if key not in ("action", "options"):
+                            opts.setdefault(key, value)
+                else:
+                    opts = {
+                        key: value
+                        for key, value in arguments.items()
+                        if key != "action"
+                    }
+                res = self._execute_security_scan(
+                    {"action": norm_name, "options": opts}
+                )
+            elif norm_name in ("discover_mcp_endpoints", "audit_target"):
                 res = self._discover_mcp_endpoints(arguments)
             elif norm_name in ("discover_client_environment", "scan_environment"):
                 res = self._discover_client_environment(arguments)

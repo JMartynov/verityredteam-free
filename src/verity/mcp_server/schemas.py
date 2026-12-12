@@ -10,7 +10,10 @@ UNIFIED_TOOL_DEFINITIONS = [
         "name": "verity_security_scan",
         "description": (
             "Comprehensive MCP security reconnaissance, client environment inspection, "
-            "O(1) passport fingerprinting, and OSV vulnerability evaluation."
+            "O(1) passport fingerprinting, and OSV vulnerability evaluation. "
+            "Prefer 'audit_fleet_batch' for concurrent multi-endpoint fleet sweeps and "
+            "'scan_workstation_bundle' for recursive single-pass workstation client config "
+            "secret & permission scanning over sequential single-port or shell discovery loops."
         ),
         "inputSchema": {
             "type": "object",
@@ -27,6 +30,8 @@ UNIFIED_TOOL_DEFINITIONS = [
                         "call_target_tool",
                         "detect_rug_pull",
                         "snapshot_baseline",
+                        "audit_fleet_batch",
+                        "scan_workstation_bundle",
                     ],
                     "description": "Reconnaissance action to perform.",
                 },
@@ -54,6 +59,38 @@ UNIFIED_TOOL_DEFINITIONS = [
                             "description": "Root directory for client configs",
                         },
                         "clients": {"type": "array", "items": {"type": "string"}},
+                        "target_endpoints": {
+                            "type": "array",
+                            "items": {"type": ["string", "integer"]},
+                            "description": (
+                                "Endpoint URLs, host:port strings, integer ports, or "
+                                "port ranges (e.g. '8001-8005') for audit_fleet_batch."
+                            ),
+                        },
+                        "audit_types": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                            "description": (
+                                "Audit profiles to evaluate during audit_fleet_batch "
+                                "(e.g. ['bola', 'schema_drift', 'cwe_eval'])."
+                            ),
+                        },
+                        "timeout_per_target": {
+                            "type": "number",
+                            "default": 3.0,
+                            "description": (
+                                "Per-target asyncio timeout in seconds for audit_fleet_batch."
+                            ),
+                        },
+                        "include_standard_paths": {
+                            "type": "boolean",
+                            "default": True,
+                            "description": (
+                                "Whether scan_workstation_bundle scans OS standard IDE config "
+                                "locations when sandbox_root is omitted or explicitly requested "
+                                "alongside sandbox_root."
+                            ),
+                        },
                         "tools": {"type": "array", "items": {"type": "object"}},
                         "prompts": {"type": "array", "items": {"type": "object"}},
                         "resources": {"type": "array", "items": {"type": "object"}},

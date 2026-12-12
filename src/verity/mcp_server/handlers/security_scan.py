@@ -19,6 +19,7 @@ from verity.baseline import (
     load_policy_config,
     resolve_project_root,
 )
+from verity.mcp_server.handlers.composite_audit import CompositeAuditHandlerMixin
 
 logger = logging.getLogger("verity.mcp_server.tools")
 
@@ -72,7 +73,7 @@ def _load_sources(
     return sources, lines_cache
 
 
-class SecurityScanHandlerMixin:
+class SecurityScanHandlerMixin(CompositeAuditHandlerMixin):
     """Handlers for verity_security_scan."""
 
     def _augment_findings(
@@ -216,6 +217,12 @@ class SecurityScanHandlerMixin:
     def _execute_security_scan(self, args: dict[str, Any]) -> dict[str, Any]:
         action = args.get("action", "")
         options = args.get("options") or {}
+
+        if action == "audit_fleet_batch":
+            return self._run_audit_fleet_batch(options)
+
+        if action == "scan_workstation_bundle":
+            return self._run_scan_workstation_bundle(options)
 
         if action == "discover_endpoints":
             res = self._discover_mcp_endpoints(options)
