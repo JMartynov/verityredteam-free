@@ -565,7 +565,7 @@ preserves legacy tools alongside the unified tools.
 
 **Verified Result:** `tools/list` returns four unified MCP tools:
 
-- `verity_security_scan` — discovery, config scanning, fingerprinting, OSV lookup, full audit, AST scan. `action="full_audit"` runs `DualPathRouter.classify_server` and emits `routing_classification` plus `ReadOnlySafetyGuard`-safe `next_recommended_actions` (and `UnknownCapabilityProfiler` plans on Path B).
+- `verity_security_scan` — discovery, config scanning, fingerprinting, OSV lookup, full audit, AST scan, and composite sweeps. `action="full_audit"` runs `DualPathRouter.classify_server` and emits `routing_classification` plus `ReadOnlySafetyGuard`-safe `next_recommended_actions` (and `UnknownCapabilityProfiler` plans on Path B). `action="audit_fleet_batch"` (`target_endpoints`, `audit_types`, `timeout_per_target`) runs concurrent `asyncio` probes across URLs, `host:port`, ports, and port ranges with per-target timeout isolation and per-target `CLEAN`/`VULNERABLE`/`TIMEOUT`/`UNREACHABLE` status. `action="scan_workstation_bundle"` (`sandbox_root`, `include_standard_paths`) performs a recursive single-pass workstation client config scan emitting redacted secrets, `canary_marker` annotations, octal `file_permissions`, and `SEC-CONFIG-PERMISSIVE-FILE-MODE` findings.
 - `verity_database_guard` — SQL validation, warehouse policy and RBAC role assignment checks (`validate_role_assignment`, `[Pro]` via `CloudWarehousePolicyEngine`), projection masking, input sanitization.
 - `verity_database_oracle` — attack proposals, response verification, canary proofs. The unified schema exposes `verify_physical_database` (`[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
 - `verity_remediation_ops` — remediation explanations, guard patches, wrapper configs. The unified schema exposes `generate_safe_parameterized_query` with `options["dialect"]` (default `"postgres"`, `[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
@@ -872,7 +872,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.21
+    rev: v0.2.22
     hooks:
       - id: verity-scan
 ```

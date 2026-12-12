@@ -21,14 +21,14 @@ verity
 - `terminal` is the default for both `scan` and `test`.
 - Color is enabled only when stderr is a TTY and `NO_COLOR` is unset.
 - Reports go to stdout (or `--output`); diagnostics and progress go to stderr.
-- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.21` and exits `0`).
+- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.22` and exits `0`).
 - Repeated scans and tests are deterministic: the same input produces the same fingerprints.
 
 ### Global options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-V`, `--version` | flag | — | Print `verity 0.2.21` and exit 0 |
+| `-V`, `--version` | flag | — | Print `verity 0.2.22` and exit 0 |
 | `--help` | flag | — | Print help for the command and exit 0 |
 
 ### Exit codes
@@ -221,7 +221,7 @@ verity scan --min-reputation-score 60 --live-probe
 ### Terminal output
 
 ~~~text
-verity 0.2.21 — scan
+verity 0.2.22 — scan
 root: /Users/ivan/app
 mode: offline (no live probes)
 
@@ -272,7 +272,7 @@ Finding object fields:
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.21" },
+  "tool": { "name": "verity", "version": "0.2.22" },
   "scan": {
     "path": "/Users/ivan/app",
     "offline": true,
@@ -313,7 +313,7 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
 {
   "version": "2.1.0",
   "runs": [{
-    "tool": { "driver": { "name": "verity", "version": "0.2.21" } },
+    "tool": { "driver": { "name": "verity", "version": "0.2.22" } },
     "results": [{
       "ruleId": "VERITY-STATIC-SHELL-DROPPER",
       "level": "error",
@@ -429,7 +429,7 @@ verity test --command 'python3 server.py' --baseline .verity-test-baseline.json
 ### Terminal output
 
 ~~~text
-verity 0.2.21 — test
+verity 0.2.22 — test
 mode: demo (4 cases)
 
 CWE-89   SQL injection            vulnerable  payload: ' OR 1=1 --        result: bypass
@@ -459,7 +459,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.21" },
+  "tool": { "name": "verity", "version": "0.2.22" },
   "suite": "demo",
   "cases": [
     {
@@ -524,6 +524,8 @@ VERITY_TRANSPORT=stdio verity serve
 ### Unified MCP tool behavior
 
 - `verity_security_scan` with `action="full_audit"` runs `DualPathRouter.classify_server(...)` and returns `routing_classification` plus `ReadOnlySafetyGuard`-safe `next_recommended_actions` (`UnknownCapabilityProfiler` plans on Path B).
+- `verity_security_scan` with `action="audit_fleet_batch"` (`options["target_endpoints"]`, `options["audit_types"]`, `options["timeout_per_target"]` defaulting to `3.0`) executes concurrent `asyncio` probes across URLs, `host:port`, ports, and port ranges with per-target timeout isolation, returning per-target `status` (`CLEAN`, `VULNERABLE`, `TIMEOUT`, or `UNREACHABLE`) along with fingerprints, vulnerabilities, and OWASP-enriched findings.
+- `verity_security_scan` with `action="scan_workstation_bundle"` (`options["sandbox_root"]`, `options["include_standard_paths"]`) performs a recursive single-pass workstation client config scan emitting redacted secrets, `canary_marker` tags, octal `file_permissions`, and `SEC-CONFIG-PERMISSIVE-FILE-MODE` findings.
 - `verity_database_guard` exposes `action="validate_role_assignment"` (with `options["role"]`, `options["persona"]`, `options["allowed_role"]`, `options["provider"]` defaulting to `"snowflake"`, and `options["policy_file"]`). Without `verity-pro`, it returns `PRO_FEATURE_REQUIRED` (`"verdict": "PRO_REQUIRED"`); with `[Pro]`, it delegates to `CloudWarehousePolicyEngine` (`src/verity/mcp_library/cloud_guard.py`) to evaluate `.agents/policies.yaml` `cloud_warehouse_governance` glob-based RBAC rules (`snowflake.restricted_roles`, `snowflake.persona_role_grants`, and `databricks.restricted_service_principals`) and return `policy_rule`, `matched_pattern`, `threat`, `persona`, and `violations`.
 - `verity_database_oracle`'s unified schema exposes `verify_physical_database` (`[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
 - `verity_remediation_ops`'s unified schema exposes `generate_safe_parameterized_query` honoring `options["dialect"]` (default `"postgres"`, `[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
@@ -798,7 +800,7 @@ Use the official `.pre-commit-hooks.yaml` repository in `.pre-commit-config.yaml
 ~~~yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.21
+    rev: v0.2.22
     hooks:
       - id: verity-scan
       # Optional:
