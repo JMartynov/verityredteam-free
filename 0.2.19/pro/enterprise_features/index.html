@@ -1610,6 +1610,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#interactive-lab-standalone-antigravity-e2e-scenario-parity-verity-lite-026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interactive Lab &amp; Standalone Antigravity E2E Scenario Parity (verity-lite 0.2.6)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2097,6 +2108,17 @@
     <span class="md-ellipsis">
       
         23-Scenario Acceptance Sweep, 10× Stress Harness &amp; Latency Profiler
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interactive-lab-standalone-antigravity-e2e-scenario-parity-verity-lite-026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interactive Lab &amp; Standalone Antigravity E2E Scenario Parity (verity-lite 0.2.6)
       
     </span>
   </a>
@@ -2679,6 +2701,25 @@ automated latency and cleanup gating:</p>
   failures, SLA breaches, or skipped scenarios into
   <code>artifacts/acceptance_gaps_report.md</code> and verifies Gate 18/19 container health
   and zero leftover <code>*CANARY_*</code> artifacts via <code>BackendLogVerifier</code>.</li>
+</ul>
+<h4 id="interactive-lab-standalone-antigravity-e2e-scenario-parity-verity-lite-026">Interactive Lab &amp; Standalone Antigravity E2E Scenario Parity (<code>verity-lite</code> <code>0.2.6</code>)<a class="headerlink" href="#interactive-lab-standalone-antigravity-e2e-scenario-parity-verity-lite-026" title="Permanent link">&para;</a></h4>
+<p>Pro's interactive lab and standalone Antigravity E2E runner share full parity
+across all 19 customer scenarios and 4 paired benign controls:</p>
+<ul>
+<li><strong>Categorized <code>demo.sh</code> selector (Groups A–D):</strong> <code>./demo.sh --scenario &lt;1-19&gt;</code>
+  and <code>./demo.sh --scenario-group &lt;A|B|C|D&gt;</code> (plus <code>show_antigravity_prompt_guide</code>)
+  expose every scenario in POSIX-compliant shell: <strong>Group A (<code>1–6</code>)</strong> core
+  guards &amp; canary rollback, <strong>Group B (<code>7–8</code>)</strong> closed-loop remediation &amp;
+  evasion resistance, <strong>Group C (<code>9–13</code>)</strong> live multi-language CWEs (<code>CWE-22</code>,
+  <code>CWE-94</code>, <code>CWE-502</code>, <code>CWE-79</code>/<code>352</code>, <code>CWE-862</code>/<code>287</code>), and <strong>Group D (<code>14–19</code>)</strong>
+  NoSQL operator injection, order-by SQL injection, stdio <code>CWE-78</code>, MCP
+  rug-pull, verifier deception, and workstation secret audits.</li>
+<li><strong>23-scenario standalone runner (<code>scripts/run_antigravity_e2e.py</code>):</strong> Defines
+  all 19 primary scenarios plus 4 paired benign controls (<code>1_benign</code>–<code>4_benign</code>)
+  with <code>--scenario</code> and <code>--scenario-group</code> filtering, outputs
+  <code>artifacts/acceptance_summary.md</code> and <code>artifacts/junit-acceptance-antigravity.xml</code>,
+  and records structured backend discrepancies (<code>scenario_id</code>, <code>target_server</code>,
+  <code>expected</code>, <code>actual</code>, <code>classification</code>) to <code>artifacts/acceptance_gaps.json</code>.</li>
 </ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">verity_pro.redteam.socratic</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>    <span class="n">DiscoverySessionRunner</span><span class="p">,</span>
