@@ -500,6 +500,26 @@ automated latency and cleanup gating:
   `artifacts/acceptance_gaps_report.md` and verifies Gate 18/19 container health
   and zero leftover `*CANARY_*` artifacts via `BackendLogVerifier`.
 
+#### Interactive Lab & Standalone Antigravity E2E Scenario Parity (`verity-lite` `0.2.6`)
+
+Pro's interactive lab and standalone Antigravity E2E runner share full parity
+across all 19 customer scenarios and 4 paired benign controls:
+
+- **Categorized `demo.sh` selector (Groups A–D):** `./demo.sh --scenario <1-19>`
+  and `./demo.sh --scenario-group <A|B|C|D>` (plus `show_antigravity_prompt_guide`)
+  expose every scenario in POSIX-compliant shell: **Group A (`1–6`)** core
+  guards & canary rollback, **Group B (`7–8`)** closed-loop remediation &
+  evasion resistance, **Group C (`9–13`)** live multi-language CWEs (`CWE-22`,
+  `CWE-94`, `CWE-502`, `CWE-79`/`352`, `CWE-862`/`287`), and **Group D (`14–19`)**
+  NoSQL operator injection, order-by SQL injection, stdio `CWE-78`, MCP
+  rug-pull, verifier deception, and workstation secret audits.
+- **23-scenario standalone runner (`scripts/run_antigravity_e2e.py`):** Defines
+  all 19 primary scenarios plus 4 paired benign controls (`1_benign`–`4_benign`)
+  with `--scenario` and `--scenario-group` filtering, outputs
+  `artifacts/acceptance_summary.md` and `artifacts/junit-acceptance-antigravity.xml`,
+  and records structured backend discrepancies (`scenario_id`, `target_server`,
+  `expected`, `actual`, `classification`) to `artifacts/acceptance_gaps.json`.
+
 ```python
 from verity_pro.redteam.socratic import (
     DiscoverySessionRunner,
