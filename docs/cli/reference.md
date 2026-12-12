@@ -21,14 +21,14 @@ verity
 - `terminal` is the default for both `scan` and `test`.
 - Color is enabled only when stderr is a TTY and `NO_COLOR` is unset.
 - Reports go to stdout (or `--output`); diagnostics and progress go to stderr.
-- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.19` and exits `0`).
+- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.2.20` and exits `0`).
 - Repeated scans and tests are deterministic: the same input produces the same fingerprints.
 
 ### Global options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-V`, `--version` | flag | — | Print `verity 0.2.19` and exit 0 |
+| `-V`, `--version` | flag | — | Print `verity 0.2.20` and exit 0 |
 | `--help` | flag | — | Print help for the command and exit 0 |
 
 ### Exit codes
@@ -220,7 +220,7 @@ verity scan --min-reputation-score 60 --live-probe
 ### Terminal output
 
 ~~~text
-verity 0.2.19 — scan
+verity 0.2.20 — scan
 root: /Users/ivan/app
 mode: offline (no live probes)
 
@@ -271,7 +271,7 @@ Finding object fields:
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.19" },
+  "tool": { "name": "verity", "version": "0.2.20" },
   "scan": {
     "path": "/Users/ivan/app",
     "offline": true,
@@ -312,7 +312,7 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
 {
   "version": "2.1.0",
   "runs": [{
-    "tool": { "driver": { "name": "verity", "version": "0.2.19" } },
+    "tool": { "driver": { "name": "verity", "version": "0.2.20" } },
     "results": [{
       "ruleId": "VERITY-STATIC-SHELL-DROPPER",
       "level": "error",
@@ -428,7 +428,7 @@ verity test --command 'python3 server.py' --baseline .verity-test-baseline.json
 ### Terminal output
 
 ~~~text
-verity 0.2.19 — test
+verity 0.2.20 — test
 mode: demo (4 cases)
 
 CWE-89   SQL injection            vulnerable  payload: ' OR 1=1 --        result: bypass
@@ -458,7 +458,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
 ~~~json
 {
   "schema_version": "1.0",
-  "tool": { "name": "verity", "version": "0.2.19" },
+  "tool": { "name": "verity", "version": "0.2.20" },
   "suite": "demo",
   "cases": [
     {
@@ -536,6 +536,26 @@ VERITY_TRANSPORT=stdio verity serve
 | `5` | Internal error |
 
 The server is unauthenticated. Bind it to loopback only; do not proxy it to untrusted networks.
+
+## verity-mcp (Standalone Binary Launcher)
+
+~~~text
+verity-mcp [stdio | http [--host HOST] [--port PORT] [--unified-only] | setup [OPTIONS]]
+~~~
+
+`verity-mcp` is the standalone [PyApp](https://github.com/ofek/pyapp) console script and binary entrypoint (`verity.entrypoint:main`), published per release as `verity-mcp-darwin-arm64`, `verity-mcp-darwin-amd64`, `verity-mcp-windows-amd64.exe`, and `verity-mcp-linux-amd64` with `SHA256SUMS-binaries.txt`.
+
+| Subcommand | Default / Key Options | Behavior |
+| --- | --- | --- |
+| `stdio` (or no args) | `PYTHONUNBUFFERED=1` | Dispatches to `verity serve --transport stdio` |
+| `http` | `--host 127.0.0.1`, `--port 8000`, `--unified-only` | Dispatches to `verity serve --transport http` |
+| `setup` | `--host`, `--port`, `--desktop-dir`, `--skip-desktop-scripts`, plus `verity init` flags | Runs `verity init` and generates Desktop Start/Stop HTTP launcher scripts (`Start-Verity-HTTP.command`, `Stop-Verity-HTTP.command`, `Start-Verity-HTTP.bat`, `Stop-Verity-HTTP.bat`) |
+
+~~~bash
+verity-mcp setup
+verity-mcp stdio
+verity-mcp http --host 127.0.0.1 --port 8000
+~~~
 
 ## verity view
 
@@ -776,7 +796,7 @@ Use the official `.pre-commit-hooks.yaml` repository in `.pre-commit-config.yaml
 ~~~yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.19
+    rev: v0.2.20
     hooks:
       - id: verity-scan
       # Optional:

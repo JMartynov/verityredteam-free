@@ -59,6 +59,30 @@ pip install dist/*.whl
 
 </details>
 
+### Standalone Binaries (`verity-mcp`, Zero Python Required)
+
+Self-contained PyApp executables are published on [GitHub Releases](https://github.com/JMartynov/verityredteam-free/releases) with SHA-256 checksums (`SHA256SUMS-binaries.txt`) for workstations without Python or `uv`:
+
+| Platform | Binary artifact |
+| --- | --- |
+| macOS (Apple Silicon) | `verity-mcp-darwin-arm64` |
+| macOS (Intel) | `verity-mcp-darwin-amd64` |
+| Windows (`x86_64`) | `verity-mcp-windows-amd64.exe` |
+| Linux (`x86_64`) | `verity-mcp-linux-amd64` |
+
+```bash
+# Initialise Verity and create Desktop Start/Stop HTTP launcher scripts
+verity-mcp setup
+
+# Run the MCP server over stdio (default when invoked with no subcommand)
+verity-mcp stdio
+
+# Run the loopback HTTP MCP server
+verity-mcp http --host 127.0.0.1 --port 8000
+```
+
+See the [Installation Guide](docs/getting-started/installation.md#install-standalone-binaries-verity-mcp) and [CLI Reference](docs/cli/reference.md#verity-mcp-standalone-binary-launcher) for platform setup, checksum verification, and IDE registration flags.
+
 Run your first three checks in five seconds:
 
 ```bash
@@ -848,7 +872,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.19
+    rev: v0.2.20
     hooks:
       - id: verity-scan
 ```

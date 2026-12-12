@@ -123,7 +123,18 @@ This is the easiest starting point. `uvx` resolves and runs the package without 
 
 Use this when Verity is installed via Homebrew (`brew install JMartynov/tap/verity`), `uv tool`, or `pip`. Because Homebrew installs `verity` to a fixed system prefix (`/opt/homebrew/bin/verity` on Apple Silicon, `/usr/local/bin/verity` on Intel macOS, `/home/linuxbrew/.linuxbrew/bin/verity` on Linux), GUI apps like Claude Desktop and Cursor can launch it without inheriting shell `pyenv` or `.venv` `PATH` settings. If a GUI client still cannot resolve bare `verity`, pass the full Homebrew binary path as `"command"`.
 
-Both variants communicate over stdio. Do not configure an HTTP or SSE URL for IDE use.
+### Variant C: standalone `verity-mcp` PyApp binary (zero Python required)
+
+~~~json
+{
+  "command": "/usr/local/bin/verity-mcp",
+  "args": ["stdio"]
+}
+~~~
+
+Download `verity-mcp-darwin-arm64`, `verity-mcp-darwin-amd64`, `verity-mcp-windows-amd64.exe`, or `verity-mcp-linux-amd64` from [GitHub Releases](https://github.com/JMartynov/verityredteam-free/releases) when Python is unavailable. Run `verity-mcp setup` to initialize Verity and create Desktop Start/Stop HTTP launchers, `verity-mcp stdio` for IDE stdio integration, or `verity-mcp http --host 127.0.0.1 --port 8000` for loopback HTTP access.
+
+All variants communicate over stdio by default. Do not configure an unauthenticated HTTP or SSE URL on non-loopback interfaces.
 
 ---
 

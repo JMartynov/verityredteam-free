@@ -12,6 +12,7 @@ Verity runs on macOS, Linux, and Windows, with first-class support for developer
 | CI/CD pipeline | `pip` or container | Pinned versions, deterministic cache | `--fail-on-findings --format json` |
 | Air-gapped / regulated | Source or offline wheel | Full artifact control | `--offline` |
 | Security researcher | `uv tool` or source | Isolated env, editable checkout | `--target ... --demo` |
+| Zero-Python workstation | Standalone `verity-mcp` binary | Single PyApp executable, zero Python/venv setup | `verity-mcp setup` |
 
 ### Prerequisites
 
@@ -175,6 +176,40 @@ $ brew untap JMartynov/tap
 ~~~
 
 > **Stage B (`Homebrew/homebrew-core`) Graduation:** Verity ships via `JMartynov/homebrew-tap` immediately. Graduation to `Homebrew/homebrew-core` requires meeting notability thresholds (≥75 stars / ≥30 forks for third-party submissions, or ≥225 stars / ≥90 forks for self-submissions) and validating Python 3.15 so `requires-python` can be lifted from `>=3.12,<3.15` to `>=3.12,<3.16`.
+
+## Install standalone binaries (`verity-mcp`)
+
+Download a self-contained [PyApp](https://github.com/ofek/pyapp) executable from [GitHub Releases](https://github.com/JMartynov/verityredteam-free/releases) when you want to run the MCP server or onboard a workstation without installing Python or `uv`. Each release publishes four platform binaries and `SHA256SUMS-binaries.txt`:
+
+| Platform | Binary artifact | Notes |
+| --- | --- | --- |
+| macOS (Apple Silicon) | `verity-mcp-darwin-arm64` | Ad-hoc codesigned |
+| macOS (Intel) | `verity-mcp-darwin-amd64` | Ad-hoc codesigned |
+| Windows (`x86_64`) | `verity-mcp-windows-amd64.exe` | Native Windows executable |
+| Linux (`x86_64`) | `verity-mcp-linux-amd64` | GNU/Linux executable |
+
+Verify the checksum and install on macOS/Linux:
+
+~~~bash
+$ sha256sum -c SHA256SUMS-binaries.txt --ignore-missing
+$ chmod +x verity-mcp-darwin-arm64
+$ mv verity-mcp-darwin-arm64 /usr/local/bin/verity-mcp
+~~~
+
+Available `verity-mcp` subcommands:
+
+~~~bash
+# Initialise Verity (`verity init`) and create Desktop Start/Stop HTTP launcher scripts
+$ verity-mcp setup
+
+# Run the MCP server over stdio (also the default when invoked without arguments)
+$ verity-mcp stdio
+
+# Run the loopback HTTP MCP server (defaults to 127.0.0.1:8000)
+$ verity-mcp http --host 127.0.0.1 --port 8000
+~~~
+
+`verity-mcp setup` forwards onboarding flags (`--all-clients`, `--workspace`, `--non-interactive`, `-y`/`--yes`, `--register-mcp`, `--auto-approve`) to `verity init` and generates `Start-Verity-HTTP.command` / `Stop-Verity-HTTP.command` (macOS/Linux) and `Start-Verity-HTTP.bat` / `Stop-Verity-HTTP.bat` (Windows) on your Desktop unless `--skip-desktop-scripts` is passed.
 
 ## Install with Docker
 
