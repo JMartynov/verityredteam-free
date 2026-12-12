@@ -137,6 +137,7 @@ Statically audits discovered MCP/LLM configuration files (across 17 clients with
 - `--offline` sets `VERITY_OFFLINE=1` for the run.
 - `--save-baseline` and `--baseline` are mutually exclusive (`exit 2`).
 - Missing `--config-file`, `--config`, `--ignore-file`, `--baseline`, invalid `--fail-on-severity`, `--strict-policy` violations, or baseline schema mismatches exit `2`.
+- Instruction files (`.cursorrules`, `.cursor/rules/*.mdc`, `SKILL.md`, `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`) are routed to `InstructionFileScanner` (`--skills`), not MCP client JSON config discovery (matching upstream `mcp-vulnerabilities >= 1.7.85` routing parity).
 - Scan never imports, executes, or evaluates project code.
 
 ### Examples
@@ -634,7 +635,7 @@ plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
 
 - `--config-file` is required; a missing or unreadable file exits `2`.
 - `--strategy ast-sql`, `--strategy ast-guard`, `--strategy remediate-pr`, `--path`, or `--autofix` require `verity-pro`; without it Free fails closed with `PRO_FEATURE_REQUIRED` (exit code `2`).
-- Plaintext secrets are masked in all dry-run previews.
+- Plaintext secrets are masked in all dry-run previews; dry-run preview is the default unless `--write` is passed (matching upstream `mcp-vulnerabilities >= 1.7.85` `handle_fix()` parity).
 
 ### Examples
 

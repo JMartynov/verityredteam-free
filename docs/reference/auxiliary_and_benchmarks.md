@@ -65,7 +65,7 @@ Both tables below use the same six columns.
 | 38 | Tier 4 | Interactive Hub, Curses TUI & Setup Wizard (`init`, `~/.mcp_fingerprints.toml`) | Fingerprints / Vulns | 3.85 | Internal/legacy interactive shell; keep out of core docs. |
 | 39 | Tier 4 | Hardcoded F-String Guard Templates (generate_guard_patch) | Free + Pro | 3.80 | Position honestly as Guard Snippet Generator. |
 | 40 | Tier 4 | Sandboxed Live Probers (`python:3.12-slim` / Incus) | mcp-vulnerabilities | 3.50 | Internal sandbox runner; requires local container runtime. |
-| 41 | Tier 4 | Config Auto-Fixer & PR Bot (fix, remediate-pr) | mcp-vulnerabilities | 3.45 | Secondary experimental PR helper; keep out of primary core. |
+| 41 | Tier 4 | Config Auto-Fixer & PR Bot (fix, remediate-pr) | mcp-vulnerabilities | 3.45 | Secondary experimental PR helper (`v1.7.85+` aligns `handle_fix()` dry-run/`--write` and `.cursorrules` routing); keep out of primary core. |
 | 42 | Tier 4 | Sigstore Keyless Feed Attestation (verify-feed) | mcp-vulnerabilities | 3.40 | Optional verification utility with deterministic `sha256-manifest` fallback when `sigstore` is absent. |
 | 43 | Tier 4 | Hardcoded Socratic Payloads & Configurable `PolicyGatekeeper` | Pro (hacking/*) | 3.25 | Internal benchmark/red-team fixtures; `PolicyGatekeeper(allowed_tenants=())` defaults to opt-in tenancy, and `get_deterministic_plan()` synthesizes schema-driven plans for unregistered servers. |
 | 44 | Tier 4 | Hardcoded 7-Branch AIVSS v1.0 CWE Lookup Table | Pro (reporting/) | 3.03 | Optional reporting metadata; not primary OSV severity. |
