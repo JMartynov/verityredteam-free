@@ -3298,6 +3298,7 @@
 <li><code>--offline</code> sets <code>VERITY_OFFLINE=1</code> for the run.</li>
 <li><code>--save-baseline</code> and <code>--baseline</code> are mutually exclusive (<code>exit 2</code>).</li>
 <li>Missing <code>--config-file</code>, <code>--config</code>, <code>--ignore-file</code>, <code>--baseline</code>, invalid <code>--fail-on-severity</code>, <code>--strict-policy</code> violations, or baseline schema mismatches exit <code>2</code>.</li>
+<li>Instruction files (<code>.cursorrules</code>, <code>.cursor/rules/*.mdc</code>, <code>SKILL.md</code>, <code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>.github/copilot-instructions.md</code>) are routed to <code>InstructionFileScanner</code> (<code>--skills</code>), not MCP client JSON config discovery (matching upstream <code>mcp-vulnerabilities &gt;= 1.7.85</code> routing parity).</li>
 <li>Scan never imports, executes, or evaluates project code.</li>
 </ul>
 <h3 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h3>
@@ -4186,7 +4187,7 @@ plaintext secrets are masked in the preview. Pass <code>--write</code> to mutate
 <ul>
 <li><code>--config-file</code> is required; a missing or unreadable file exits <code>2</code>.</li>
 <li><code>--strategy ast-sql</code>, <code>--strategy ast-guard</code>, <code>--strategy remediate-pr</code>, <code>--path</code>, or <code>--autofix</code> require <code>verity-pro</code>; without it Free fails closed with <code>PRO_FEATURE_REQUIRED</code> (exit code <code>2</code>).</li>
-<li>Plaintext secrets are masked in all dry-run previews.</li>
+<li>Plaintext secrets are masked in all dry-run previews; dry-run preview is the default unless <code>--write</code> is passed (matching upstream <code>mcp-vulnerabilities &gt;= 1.7.85</code> <code>handle_fix()</code> parity).</li>
 </ul>
 <h3 id="examples_4">Examples<a class="headerlink" href="#examples_4" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>verity<span class="w"> </span>fix<span class="w"> </span>--config-file<span class="w"> </span>.mcp.json
