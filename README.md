@@ -566,7 +566,7 @@ preserves legacy tools alongside the unified tools.
 **Verified Result:** `tools/list` returns four unified MCP tools:
 
 - `verity_security_scan` — discovery, config scanning, fingerprinting, OSV lookup, full audit, AST scan. `action="full_audit"` runs `DualPathRouter.classify_server` and emits `routing_classification` plus `ReadOnlySafetyGuard`-safe `next_recommended_actions` (and `UnknownCapabilityProfiler` plans on Path B).
-- `verity_database_guard` — SQL validation, warehouse policy checks, projection masking, input sanitization.
+- `verity_database_guard` — SQL validation, warehouse policy and RBAC role assignment checks (`validate_role_assignment`, `[Pro]` via `CloudWarehousePolicyEngine`), projection masking, input sanitization.
 - `verity_database_oracle` — attack proposals, response verification, canary proofs. The unified schema exposes `verify_physical_database` (`[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
 - `verity_remediation_ops` — remediation explanations, guard patches, wrapper configs. The unified schema exposes `generate_safe_parameterized_query` with `options["dialect"]` (default `"postgres"`, `[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
 
@@ -872,7 +872,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.20
+    rev: v0.2.21
     hooks:
       - id: verity-scan
 ```
@@ -894,7 +894,7 @@ Verity RedTeam Free is Apache-2.0 licensed and covers the Tier 1 and Tier 2 cust
 
 | Capability Domain | Verity RedTeam Free (Apache-2.0) | Verity RedTeam Pro (Commercial) |
 | --- | --- | --- |
-| Database AST Guarding | `SqlSecurityGuard` with seven SQL dialects | [Pro] Cloud warehouse and NoSQL suite (`SnowflakeSecurityGuard`, `FilterSecurityGuard`, `VolumePolicyGuard`) |
+| Database AST Guarding | `SqlSecurityGuard` with seven SQL dialects | [Pro] Cloud warehouse and NoSQL suite (`SnowflakeSecurityGuard`, `CloudWarehousePolicyEngine`, `FilterSecurityGuard`, `VolumePolicyGuard`) |
 | Reporting & CI/CD Formats | `--format` with `terminal`, `json`, `markdown`, `html` | [Pro] OASIS SARIF v2.1.0 (`--format sarif`) and multi-framework compliance bundles; Free returns `PRO_FEATURE_REQUIRED` with exit code 2 |
 | Agent-Native MCP Server (verity serve) | Base four tools (`verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, `verity_remediation_ops`) | [Pro] Unlocks `validate_role_assignment`, `validate_snowflake_query`, `validate_nosql_filter`, `enforce_volume_policy`, `export_sarif`, `generate_guard_patch`, `generate_wrapper_config`, `generate_safe_parameterized_query`, `check_canary_proof`, `synthesize_verified_patch`, `explain_finding_context` |
 | Adversarial Verification & Red-Teaming | Four zero-Docker `--demo` targets with single-turn probes | [Pro] Adaptive N-turn Socratic red-teaming (`verity-lite discovery --max-turns 1..6`, `SocraticTurnProposal` + `PolicyGatekeeper` + `DatabaseVerificationOracle` convergence), pure-stdlib `ollama` & `deepseek` providers, and real stdio `tools/call` `meta-audit` (`AgenticAuditSessionRunner`) |
@@ -906,6 +906,23 @@ Full commercial contract: [Verity Pro Enterprise Features](docs/pro/enterprise_f
 **Threat and purpose.** A taken-over warehouse role can switch session roles, exfiltrate via `GET`/`PUT` or `COPY INTO @stage`, call `SYSTEM$*`/`INFER_SCHEMA`, cross database share boundaries, or time-travel via `AT`/`BEFORE` to recover deleted data.
 
 **Free vs. Pro delta.** Free `SqlSecurityGuard` parses Snowflake SQL for injection and unbounded reads; `[Pro]` `SnowflakeSecurityGuard` adds `sqlglot` (`read="snowflake"`) AST inspection (allowing benign trailing semicolons and literal strings while blocking `GET`/`PUT`, `SYSTEM$*`, `INFER_SCHEMA`, unauthorized `COPY INTO` stages, and `AT`/`BEFORE` Time Travel nodes) plus configurable `.agents/policies.yaml` / `VERITY_SNOWFLAKE_POLICIES` stage and database share boundaries (`restricted_databases`, `allowed_databases`, `validate_share_boundary`).
+
+**Role assignment RBAC (`validate_role_assignment`).** In Free, `verity_database_guard(action="validate_role_assignment")` returns `PRO_FEATURE_REQUIRED` (`"verdict": "PRO_REQUIRED"`). With `[Pro]` installed, `SnowflakeSecurityGuard.evaluate_role_assignment(...)` delegates to `CloudWarehousePolicyEngine` (`src/verity/mcp_library/cloud_guard.py`), loading `.agents/policies.yaml` `cloud_warehouse_governance` glob-based RBAC rules (`snowflake.restricted_roles` including `ACCOUNTADMIN` and patterns like `*_ADMIN` / `SUPERUSER_*`, `snowflake.persona_role_grants`, and `databricks.restricted_service_principals`, with a safe baseline fallback when the policy file is absent) and returning `policy_rule`, `matched_pattern`, `threat`, `persona`, and `violations`.
+
+```json
+{
+  "tool": "verity_database_guard",
+  "arguments": {
+    "action": "validate_role_assignment",
+    "options": {
+      "role": "ANALYST_READ_ROLE",
+      "persona": "data_analyst",
+      "provider": "snowflake",
+      "policy_file": ".agents/policies.yaml"
+    }
+  }
+}
+```
 
 ```python
 from verity.mcp_library.snowflake_guard import SnowflakeSecurityGuard, load_snowflake_policies
