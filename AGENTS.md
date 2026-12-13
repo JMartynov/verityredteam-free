@@ -37,14 +37,20 @@ Delegate **production code, test files, and release copy edits** (`*.py`, `*.sh`
 | `--mode research` | Read-only analysis or web/codebase search. | n/a |
 
 ### Contract & Context Hygiene
+- Run `aider_bridge.py` from the target repo root and ensure `.env` `DEEPSEEK_API_KEY` is present (bridge falls back to parent repo `.env`).
+- Never pass out-of-repo paths (such as `<scratch>/*.md`) in `--read-files` — use in-repo copies.
+- Always pass `--test-cmd` with `dispatch --mode medium` (auto-enables `--no-questions`). Never pipe `aider_bridge.py` through `| tail` without checking exit status (use `set -o pipefail` or `--tail`).
 - Always pass `--message-file <path>` for multi-line prompts (never inline `MSG=$(cat <<'EOF' ... EOF)` heredocs).
 - Pass `--allow-large-context` **upfront** whenever `src/verity/cli.py` or any `--read-files` spec exceeds 400 lines.
 - Never delete `.aider-sessions/<task_id>` after a `reply` error; run `inspect --json`, then resume with `turn --restore --allow-large-context` to keep the prefix cache warm.
 
 ### Subagent & Model Guardrails
 
-- **Turn cap**: never exceed `25` turns in a single subagent; split multi-repo or multi-milestone board/doc updates into stateless per-repo batches to avoid quadratic Gemini cache-read growth.
-- **`flash_lite` scope**: single-command mechanical tasks only (`merge-worktree`, `pytest` verification) with an explicit `--cwd` pre-check. Use `flash` for multi-step DeepSeek engineering or multi-repo work.
+- **Main-thread delegation**: Main thread delegates strictly — no direct multi-file edits, no `aider_bridge.py` invocations, and no manual `<scratch>` manifest/prompt writes (`Researcher` writes manifests; `ATDD Author`/workers write prompts).
+- **Turn cap & Turn-20 handoff**: never exceed `25` turns in a single subagent; split multi-repo or multi-milestone board/doc updates into stateless per-repo batches to avoid quadratic Gemini cache-read growth. If a subagent reaches turn `20` without finishing, write remaining state to `<scratch>/<task>_handoff.md` and return via `send_message` so the caller spawns a fresh worker.
+- **No polling (`schedule` / `manage_task`)**: never poll CI, PyPI, or `pytest` with `schedule` or `manage_task("status")`. Run one blocking command (`gh run watch --exit-status`, `timeout ... pytest` with `NotificationTimeoutSeconds`) and wait reactively (0 tool calls if backgrounded).
+- **`flash_lite` & `429` quota guardrails**: restrict `flash_lite` to single-command checks only (`merge-worktree`, `pytest` verification) with an explicit `--cwd` pre-check; use `flash` for multi-step DeepSeek engineering or multi-repo work. On `429 RESOURCE_EXHAUSTED`, perform a single `180s` backoff then relaunch with `Model: "inherit"` (no immediate retry).
+- **Browser file uploads**: stage upload files into `<Artifact Directory Path>/browser_sandbox/uploads/<filename>` and delegate via the built-in `browser` subagent.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
@@ -122,7 +128,7 @@ Delegate **production code, test files, and release copy edits** (`*.py`, `*.sh`
 
 7. **Research Delegation & Documentation Finalizers**:
    - **Researcher → ATDD Author Signature Manifest**: Run `aider_bridge.py scope --json` **synchronously first**; do not read files in parallel while `scope` runs, and never invoke `rg` (not on PATH). `Researcher` MUST write a structured `<scratch>/<milestone>_manifest.md` (file paths, exact line ranges, function/class signatures, and explicit rule-catalog scope such as whether new rules join `DEFAULT_RULES` / `STATIC_RULE_IDS`) and hand `ATDD Author` only that path—never truncated inline prose—so neither re-reads the codebase.
-   - **Mandatory DeepSeek Delegation in Docs/Release Finalizers**: Docs/Release Finalizer subagents MUST use deterministic Python/portal scripts for `TASK_BOARD.md` and index updates and MUST NOT use LLM search/replace (`edit_file` or Aider) on large board files. Limit DeepSeek `--mode medium` (`<=3` files) to [`README.md`](README.md), `docs/*.md`, parity tests, and release copy via `aider_bridge.py dispatch --mode medium` (passing parity tests + `ruff check` as `--test-cmd` / `--lint-cmd`, e.g. [`tests/unit/test_documentation_parity.py`](tests/unit/test_documentation_parity.py)) instead of performing manual Gemini `edit_file` loops:
+   - **Mandatory DeepSeek Delegation in Docs/Release Finalizers**: Docs/Release Finalizer subagents MUST use deterministic Python/portal scripts (e.g., `scripts/release_bump.py`, `scripts/build_docs_portal.py`) for version bumps, releases, `TASK_BOARD.md`, and index updates and MUST NOT use LLM search/replace (`edit_file` or Aider) across many files or large board files. Limit DeepSeek `--mode medium` (`<=3` files) to [`README.md`](README.md), `docs/*.md`, parity tests, and bounded release copy via `aider_bridge.py dispatch --mode medium` (passing parity tests + `ruff check` as `--test-cmd` / `--lint-cmd`, e.g. [`tests/unit/test_documentation_parity.py`](tests/unit/test_documentation_parity.py)) instead of performing manual Gemini `edit_file` loops:
      ```bash
      python3 ~/.gemini/config/skills/aider-deepseek/scripts/aider_bridge.py dispatch \
        --task-id "<task_id>" \
