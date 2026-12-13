@@ -133,7 +133,7 @@ The first command rejects stacked statements via `SqlSecurityGuard`. The second 
 
 ### 4. Missing CI/CD Security Gates
 
-Without a gate, MCP configuration and agent code changes merge unreviewed. Add the official [`JMartynov/verity-scan-action@v1`](ci/github-actions.md) GitHub Action or [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.8`) to enforce deterministic severity thresholds on every commit and pull request:
+Without a gate, MCP configuration and agent code changes merge unreviewed. Add the official [`JMartynov/verity-scan-action@v1`](ci/github-actions.md) GitHub Action or [`.pre-commit-hooks.yaml`](ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.22`) to enforce deterministic severity thresholds on every commit and pull request:
 
 ~~~yaml
 - uses: actions/checkout@v5
