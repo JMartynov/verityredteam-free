@@ -523,16 +523,16 @@ wheels = [
 
 [[package]]
 name = "mcp-fingerprints"
-version = "1.4.37"
+version = "1.4.38"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "packaging" },
     { name = "pyyaml" },
     { name = "tenacity" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fb/7d/83a3f975846db080470bd27b19c271ff08ecd6a70035746e187f49656d1c/mcp_fingerprints-1.4.37.tar.gz", hash = "sha256:e2182c9a36793f7ab49a6398dfa8399d98784ad1967f2df88a7ff1c18e8d11c1", size = 8613094, upload-time = "2026-12-12T19:32:19.97Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fa/f5/808afeb4bd441c9427c06d9219d565e52314656d0600f031b66f94458a8c/mcp_fingerprints-1.4.38.tar.gz", hash = "sha256:8e229328af1af9719810567ba0993d5e13bf58b4b5e864beff90f9b55ce9f172", size = 8661844, upload-time = "2026-12-13T19:08:47.255Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/34/6c/cb593284b6db5e2f8c58bae5d4cad65fe0677cf5a380e42e24a15aad6bd0/mcp_fingerprints-1.4.37-py3-none-any.whl", hash = "sha256:8dfe0966827b1629baf3011bc05e48cd718869bf980718d627a6cbf2033ccbbc", size = 198413, upload-time = "2026-12-12T19:32:18.11Z" },
+    { url = "https://files.pythonhosted.org/packages/72/75/95a30e03acb42df8d7a2accdb028c6689e4adc2c0dbbd7d06b2f54cc14ce/mcp_fingerprints-1.4.38-py3-none-any.whl", hash = "sha256:589d84f963e4d6c16d692657c4055c2d8cc8a9035cc6ff64ba2cb5a7ec67b0cb", size = 198414, upload-time = "2026-12-13T19:08:45.499Z" },
 ]
 
 [[package]]
