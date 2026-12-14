@@ -86,6 +86,7 @@ nav:
   - Verity Pro:
       - Enterprise Features: pro/enterprise_features.md
   - Reference:
+      - Lockfile Pinning & Connect-Time Drift: reference/lockfile_and_connect_time_drift.md
       - Auxiliary & Benchmark Appendix (Tier 3/4): reference/auxiliary_and_benchmarks.md
   - Roadmap & Changelog:
       - Milestone Roadmap (M01–M38): roadmap/index.md
