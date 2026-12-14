@@ -537,7 +537,7 @@ wheels = [
 
 [[package]]
 name = "mcp-vulnerabilities"
-version = "1.8.1"
+version = "1.8.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -546,9 +546,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/56/0d/e0a45736d2f1125fc06db28fa2ca12554e9b6f9ad9a10e65389e30ecd46b/mcp_vulnerabilities-1.8.1.tar.gz", hash = "sha256:4dd41c65e68703693ec83e249151a5d6c7020054a7ff892ea25120dab425935e", size = 450265, upload-time = "2026-12-14T18:14:04.716Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/35/26/f4566a890558c264182926b911fab11472d27930fc3864b7689dff9d7ed1/mcp_vulnerabilities-1.8.2.tar.gz", hash = "sha256:d5dedccbff7dc755dc88338f107d52a925cd9fc745f59c809ea914f7df1de3e1", size = 467239, upload-time = "2026-12-14T20:06:58.263Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e7/47/4ec56420dacfdf6e59be78abd152ba831abbb8e0b7d85abc7a5633748d66/mcp_vulnerabilities-1.8.1-py3-none-any.whl", hash = "sha256:02f09ca77e7781cc5e799d46673a638ec73d74f66722f2253e1b6801e433bc02", size = 325491, upload-time = "2026-12-14T18:14:03.341Z" },
+    { url = "https://files.pythonhosted.org/packages/d7/f9/f25d86d1a446e377c4e99cbe3255dba6998d3b0af6bd455d4928810529e1/mcp_vulnerabilities-1.8.2-py3-none-any.whl", hash = "sha256:bbc0b84d204809f1c78d2d21c2f841ebf899bbd25b3177e36100a89b1961fd38", size = 336280, upload-time = "2026-12-14T20:06:56.426Z" },
 ]
 
 [[package]]
@@ -1089,7 +1089,7 @@ wheels = [
 
 [[package]]
 name = "verity-redteam-core"
-version = "0.2.23"
+version = "0.2.24"
 source = { editable = "." }
 dependencies = [
     { name = "mcp-fingerprints" },
@@ -1115,7 +1115,7 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "mcp-fingerprints", specifier = ">=1.5.0" },
-    { name = "mcp-vulnerabilities", specifier = ">=1.8.0" },
+    { name = "mcp-vulnerabilities", specifier = ">=1.8.2" },
     { name = "mike", marker = "extra == 'dev'", specifier = ">=2.1" },
     { name = "mike", marker = "extra == 'docs'", specifier = ">=2.1" },
     { name = "mkdocs-material", marker = "extra == 'dev'", specifier = ">=9.5.0" },

@@ -1,6 +1,6 @@
 # Lockfile Pinning & Connect-Time Drift Verification
 
-**Verity RedTeam Free** delegates MCP structural canonicalization and integrity pinning to `mcp-fingerprints>=1.5.0` (TASK-107). Together, canonicalizer `2.0.0`, the cross-OS two-level `.mcp.lock.json` format, and connect-time probe verification detect silent tool-schema mutations, tool-poisoning description edits, and host-config drift before an IDE agent trusts a server's `tools/list` response.
+**Verity RedTeam Free** delegates MCP structural canonicalization and integrity pinning to `mcp-fingerprints>=1.5.0` (TASK-107) and runtime threat linting, HTTP/SSE gateway proxying, and fail-closed Sigstore attestation checks to `mcp-vulnerabilities>=1.8.2`. Together, canonicalizer `2.0.0`, the cross-OS two-level `.mcp.lock.json` format, and connect-time probe verification detect silent tool-schema mutations, tool-poisoning description edits, and host-config drift before an IDE agent trusts a server's `tools/list` response.
 
 ---
 
@@ -177,5 +177,16 @@ uv run mcp-fingerprints discover --write-lockfile .mcp.lock.json
 # Verify current servers against a pinned lockfile and fail CI on drift (exit 2)
 uv run mcp-fingerprints discover --lockfile .mcp.lock.json --fail-on-drift
 ```
+
+---
+
+## 5. Runtime Guardrails & Attestation (`mcp-vulnerabilities >= 1.8.2`)
+
+Alongside `mcp-fingerprints>=1.5.0`, `mcp-vulnerabilities>=1.8.2` extends static catalog linting, Streamable HTTP/SSE runtime enforcement, and remote attestation verification:
+
+- **Import-time `ThreatEngine` imperative linting (`catalog.py` & `PassportBuilder`)**: Catalog ingestion in `mcp_vulnerabilities.catalog` and `PassportBuilder` runs `ThreatEngine` imperative linting at import time so nested schema/description threats and instruction overrides are caught before passports or advisories are trusted.
+- **`McpHttpProxy` HTTP/SSE gateway (`--http-listen` / `--target-url`)**: `McpHttpProxy` (`mcp_vulnerabilities.proxy.http_proxy`) exposes an inline HTTP/SSE gateway via `--http-listen` and `--target-url` to enforce lockfile contracts and runtime guardrails on remote Streamable HTTP and SSE MCP servers.
+- **`HttpSseTransport` `notifications/tools/list_changed` handling**: `HttpSseTransport` parses SSE event frames and intercepts `notifications/tools/list_changed` notifications so runtime tool-surface mutations trigger re-verification rather than slipping past connect-time checks.
+- **`NetworkMCPScanner` HTTPS/SSE & fail-closed Sigstore verification**: `NetworkMCPScanner` supports HTTPS/TLS and SSE response extraction and fetches `/.well-known/mcp-attestation.json` for fail-closed Sigstore bundle verification when `--require-sigstore` is enabled.
 
 For workspace-wide static discovery, AST scanning, and inventory baseline gating in Verity itself, see the [CLI Reference](../cli/reference.md) and [MCP Server & IDEs](../mcp/server-and-ides.md).
