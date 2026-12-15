@@ -1,6 +1,6 @@
 # Lockfile Pinning & Connect-Time Drift Verification
 
-**Verity RedTeam Free** delegates MCP structural canonicalization and integrity pinning to `mcp-fingerprints>=1.6.0` (TASK-107 / TASK-108) and runtime threat linting, HTTP/SSE gateway proxying, and fail-closed Sigstore attestation checks to `mcp-vulnerabilities>=1.8.5`. Together, canonicalizer `2.0.0`, the cross-OS two-level `.mcp.lock.json` format, and connect-time probe verification detect silent tool-schema mutations, tool-poisoning description edits, stealth Unicode / UTS #39 homoglyph spoofing, truncation attacks, and host-config drift before an IDE agent trusts a server's `tools/list` response.
+**Verity RedTeam Free** delegates MCP structural canonicalization and integrity pinning to `mcp-fingerprints>=1.6.0` (TASK-107 / TASK-108) and runtime threat linting, proxy/probe lockfile enforcement, HTTP/SSE gateway proxying, and fail-closed Sigstore attestation checks to `mcp-vulnerabilities>=1.8.6`. Together, canonicalizer `2.0.0`, the cross-OS two-level `.mcp.lock.json` format, and connect-time probe verification detect silent tool-schema mutations, tool-poisoning description edits, stealth Unicode / UTS #39 homoglyph spoofing, truncation attacks, and host-config drift before an IDE agent trusts a server's `tools/list` response.
 
 ---
 
@@ -198,11 +198,13 @@ uv run mcp-fingerprints probe --lockfile .mcp.lock.json --fail-on-drift --allow-
 
 ---
 
-## 5. Runtime Guardrails & Attestation (`mcp-vulnerabilities >= 1.8.5`)
+## 5. Runtime Guardrails & Attestation (`mcp-vulnerabilities >= 1.8.6`)
 
-Alongside `mcp-fingerprints>=1.6.0`, `mcp-vulnerabilities>=1.8.5` extends static catalog linting, Streamable HTTP/SSE runtime enforcement, and remote attestation verification:
+Alongside `mcp-fingerprints>=1.6.0`, `mcp-vulnerabilities>=1.8.6` extends static catalog linting, proxy/probe lockfile enforcement, Streamable HTTP/SSE runtime enforcement, and remote attestation verification:
 
-- **Import-time `ThreatEngine` imperative linting (`catalog.py` & `PassportBuilder`)**: Catalog ingestion in `mcp_vulnerabilities.catalog` and `PassportBuilder` runs `ThreatEngine` imperative linting at import time so nested schema/description threats and instruction overrides are caught before passports or advisories are trusted.
+- **Import-time & connect-time `ThreatEngine` lint gates (`IMPORT_LINT_REJECTED`)**: `mcp_vulnerabilities.catalog`, `PassportBuilder`, `ProxyPolicyEngine`, and `probe` enforce rejection of un-allowlisted `HIGH`/`CRITICAL` description lint findings with `IMPORT_LINT_REJECTED` (overridable via `--allow-lint-warnings` and `--lint-allowlist`).
+- **Outside-tree lockfile enforcement (`WORKSPACE_LOCKFILE_REJECTED`)**: `ProxyPolicyEngine` rejects `workspace_unprotected` or workspace-contained lockfiles when `enforce_lockfile=True` (`WORKSPACE_LOCKFILE_REJECTED` / `UNTRUSTED_LOCKFILE_LOCATION`), emitting `WORKSPACE_LOCKFILE_UNPROTECTED` warnings when enforcement is disabled.
+- **Truncation receipts, `diff_digest`, and `--allow-pure-moves`**: `ProxyPolicyEngine` and the `proxy` CLI gate `truncation_violations` with `TRUNCATION_BOUND_EXCEEDED` and `rendered_fragments` receipts, attach `unified_diff` and `diff_digest` to drift events, and support `--allow-pure-moves` (`PURE_RELOCATION_ALLOWED` vs. `DESCRIPTION_TAMPERING`).
 - **`McpHttpProxy` HTTP/SSE gateway (`--http-listen` / `--target-url`)**: `McpHttpProxy` (`mcp_vulnerabilities.proxy.http_proxy`) exposes an inline HTTP/SSE gateway via `--http-listen` and `--target-url` to enforce lockfile contracts and runtime guardrails on remote Streamable HTTP and SSE MCP servers.
 - **`HttpSseTransport` `notifications/tools/list_changed` handling**: `HttpSseTransport` parses SSE event frames and intercepts `notifications/tools/list_changed` notifications so runtime tool-surface mutations trigger re-verification rather than slipping past connect-time checks.
 - **`NetworkMCPScanner` HTTPS/SSE & fail-closed Sigstore verification**: `NetworkMCPScanner` supports HTTPS/TLS and SSE response extraction and fetches `/.well-known/mcp-attestation.json` for fail-closed Sigstore bundle verification when `--require-sigstore` is enabled.
