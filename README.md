@@ -690,8 +690,8 @@ verity test --command 'python3 server.py' --visualize-ansi-codes
 
 - `--scanners` selects comma-separated engines (`config,vuln,secret,ast,taint,typosquat,conflict,all`): offline BK-Tree typosquatting (`--typosquat-threshold 1..3`), multi-server `ConflictDetector` (`TOOL_COLLISION`), and transitive call-graph reachability (`--call-analysis` / `--no-call-analysis`, `--reachable-only`, `--manifest`), with AST/taint deduplication.
 - `--compliance owasp-mcp-top-10` (or `owasp-llm-2025`) attaches additive OWASP MCP/LLM Top 10 fields and computes a compliance scorecard; pair with `--fail-on-non-compliant` to gate CI (`exit 1`).
-- `--save-inventory-baseline`, `--compare-inventory-baseline`, and `--fail-on-drift` (`exit 2` on drift) track server inventory changes independently of M31 finding baselines (`--save-baseline`, `--baseline`, `--fail-on-new`). See [Lockfile Pinning & Connect-Time Drift](docs/reference/lockfile_and_connect_time_drift.md) for canonicalizer v2.0.0 (`canonical_hash` vs. `description_hash`), two-level cross-OS `.mcp.lock.json` precedence, and connect-time drift verification (`mcp-fingerprints>=1.5.0`).
-- Upstream `mcp-vulnerabilities>=1.8.2` adds import-time `ThreatEngine` imperative linting in `catalog.py` and `PassportBuilder`, the `McpHttpProxy` HTTP/SSE gateway (`--http-listen` / `--target-url`), `HttpSseTransport` `notifications/tools/list_changed` handling, and `NetworkMCPScanner` HTTPS/SSE discovery with fail-closed `/.well-known/mcp-attestation.json` Sigstore verification.
+- `--save-inventory-baseline`, `--compare-inventory-baseline`, and `--fail-on-drift` (`exit 2` on drift) track server inventory changes independently of M31 finding baselines (`--save-baseline`, `--baseline`, `--fail-on-new`). See [Lockfile Pinning & Connect-Time Drift](docs/reference/lockfile_and_connect_time_drift.md) for canonicalizer v2.0.0 (`canonical_hash`, stealth-preserving `description_hash`, UTS #39 `skeleton_hash`, `instruction_content_hash`, and `stealth_codepoints`), `CLIENT_TRUNCATION_LIMITS` (`max_description_length=2048`, `total_max_chars=4096`, `rendered_fragments`), `PURE_RELOCATION` / `TRUNCATION_EXCEEDED` classification, `mcp-fingerprints lock` (`--accept-diff <sha256:...>`, `--allow-lint-warnings`, `--allow-pure-moves`, `--max-description-length`), two-level cross-OS `.mcp.lock.json` precedence, and connect-time drift verification (`mcp-fingerprints>=1.6.0`).
+- Upstream `mcp-vulnerabilities>=1.8.5` adds import-time `ThreatEngine` imperative linting in `catalog.py` and `PassportBuilder`, the `McpHttpProxy` HTTP/SSE gateway (`--http-listen` / `--target-url`), `HttpSseTransport` `notifications/tools/list_changed` handling, and `NetworkMCPScanner` HTTPS/SSE discovery with fail-closed `/.well-known/mcp-attestation.json` Sigstore verification.
 - `verity_security_scan` MCP options mirror CLI parity (`scanners`, `include_reachability`, `format`, `save_inventory_baseline`, `compare_inventory_baseline`, `fail_on_drift`).
 
 ### Output, offline mode & exit codes
@@ -873,7 +873,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.2.24
+    rev: v0.2.25
     hooks:
       - id: verity-scan
 ```

@@ -4,6 +4,6 @@ from pkgutil import extend_path
 
 __path__ = extend_path(__path__, __name__)
 
-__version__ = "0.2.24"
+__version__ = "0.2.25"
 
 __all__ = ["__version__"]

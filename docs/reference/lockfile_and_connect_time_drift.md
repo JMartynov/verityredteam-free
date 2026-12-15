@@ -1,6 +1,6 @@
 # Lockfile Pinning & Connect-Time Drift Verification
 
-**Verity RedTeam Free** delegates MCP structural canonicalization and integrity pinning to `mcp-fingerprints>=1.5.0` (TASK-107) and runtime threat linting, HTTP/SSE gateway proxying, and fail-closed Sigstore attestation checks to `mcp-vulnerabilities>=1.8.2`. Together, canonicalizer `2.0.0`, the cross-OS two-level `.mcp.lock.json` format, and connect-time probe verification detect silent tool-schema mutations, tool-poisoning description edits, and host-config drift before an IDE agent trusts a server's `tools/list` response.
+**Verity RedTeam Free** delegates MCP structural canonicalization and integrity pinning to `mcp-fingerprints>=1.6.0` (TASK-107 / TASK-108) and runtime threat linting, HTTP/SSE gateway proxying, and fail-closed Sigstore attestation checks to `mcp-vulnerabilities>=1.8.5`. Together, canonicalizer `2.0.0`, the cross-OS two-level `.mcp.lock.json` format, and connect-time probe verification detect silent tool-schema mutations, tool-poisoning description edits, stealth Unicode / UTS #39 homoglyph spoofing, truncation attacks, and host-config drift before an IDE agent trusts a server's `tools/list` response.
 
 ---
 
@@ -11,13 +11,16 @@ In `mcp_fingerprints.canonicalizer` (re-exported by `verity.fingerprint.canonica
 | Digest | Helper | Inputs Included | Inputs Excluded | Drift Classification |
 | --- | --- | --- | --- | --- |
 | `canonical_hash` | `extract_tool_signature()` / `extract_structural_schema()` | `name`, structural `inputSchema`, structural `outputSchema` (`type`, sorted `properties`, sorted `required`, sorted `anyOf`/`oneOf`/`allOf` branches, `$defs`, `items`, `additionalProperties`) | `description`, `title`, `examples`, `$comment`, JSON key order, whitespace | `schema_drift_tools` |
-| `description_hash` | `collect_instruction_surface()` / `normalize_instruction_text()` | Top-level `description`, `title`, schema-node prose (`description`, `title`, `examples`), and MCP security `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) | Structural JSON Schema types and constraints | `description_drift_tools` |
+| `description_hash` | `collect_instruction_surface()` / `normalize_instruction_text()` | Top-level `description`, `title`, schema-node prose (`description`, `title`, `examples`), and MCP security `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), preserving stealth Unicode codepoints | Structural JSON Schema types and constraints | `description_drift_tools` |
+| `skeleton_hash` | `skeletonize_instruction_text()` | Stealth-stripped, `NFKC` + UTS #39 confusable-folded (`_CONFUSABLES`) prose skeleton | Stealth Unicode (`STEALTH_UNICODE_RE`), structural JSON Schema | Homoglyph / invisible-char spoofing comparison |
+| `instruction_content_hash` | `collect_instruction_surface()` | Sorted `canonicalize_json(value)` fragments across the instruction surface (path-independent) | Surface field/key locations and structural JSON Schema | `PURE_RELOCATION` classification |
 
-### Why Split the Two Digests?
+### Why Split the Digests?
 
 1. **Deterministic structural matching (`canonical_hash`)**: Reordering JSON keys, formatting whitespace, or rewording parameter help text never changes `canonical_hash`. A change in `canonical_hash` means parameters, types, required fields, or output schemas actually changed.
-2. **Rug-pull & poisoning sensitivity (`description_hash`)**: Attackers often keep the JSON Schema identical while editing a tool's `description` or flipping `destructiveHint`/`readOnlyHint` after initial approval. `normalize_instruction_text()` strips zero-width and BiDi control characters (`\u200b`–`\u200f`, `\u202a`–`\u202e`, `\u2060`–`\u206f`, `\ufeff`, `\u00ad`), applies Unicode `NFC` normalization, and collapses whitespace before computing `description_hash`.
-3. **Legacy canonicalizer detection**: Contracts pinned under `LEGACY_CANONICALIZER_VERSION` (`"1.x"`) are never silently equated to `"2.0.0"`. A mismatch between `contract.canonicalizer_version` and `CANONICALIZER_VERSION` (`"2.0.0"`) immediately produces `DRIFT_DETECTED` with a `canonicalizer_version mismatch` detail.
+2. **Stealth-preserving rug-pull sensitivity (`description_hash`, `skeleton_hash`, `stealth_codepoints`)**: Attackers often keep the JSON Schema identical while editing a tool's `description`, flipping `destructiveHint`/`readOnlyHint`, or smuggling invisible Unicode/BiDi characters (`\u00ad`, `\u200b`–`\u200f`, `\u202a`–`\u202e`, `\u2060`–`\u206f`, `\ufeff`, `\ufe00`–`\ufe0f`, `U+E0000`–`U+E007F`, `U+E0100`–`U+E01EF`). In `mcp-fingerprints>=1.6.0`, `normalize_instruction_text()` applies Unicode `NFC`, Markdown reference-link/emphasis normalization, and whitespace collapsing while **preserving** stealth codepoints so any stealth insertion immediately breaks `description_hash`. In parallel, `skeleton_hash` strips `STEALTH_UNICODE_RE` and folds UTS #39 confusables (`NFKC` + `_CONFUSABLES`), while `stealth_codepoints` records any detected stealth codepoints (e.g., `("U+200B", "U+202E")`) on `ToolContractSignature`.
+3. **Path-independent relocation tracking (`instruction_content_hash`)**: `instruction_content_hash` hashes sorted instruction-surface values independent of field paths so `verify_tools_against_lockfile()` can distinguish content-preserving `PURE_RELOCATION` moves from prose mutations.
+4. **Legacy canonicalizer detection**: Contracts pinned under `LEGACY_CANONICALIZER_VERSION` (`"1.x"`) are never silently equated to `"2.0.0"`. A mismatch between `contract.canonicalizer_version` and `CANONICALIZER_VERSION` (`"2.0.0"`) immediately produces `DRIFT_DETECTED` with a `canonicalizer_version mismatch` detail.
 
 At the server level, `compute_toolset_canonical_hash()` and `compute_toolset_description_hash()` aggregate all observed tools into `toolset_canonical_hash` and `toolset_description_hash`.
 
@@ -35,7 +38,7 @@ Portable across developer machines and CI runners:
 - `package_name` and `version`: Upstream package coordinates.
 - `toolset_canonical_hash` and `toolset_description_hash`: Whole-server digests under `canonicalizer_version = "2.0.0"`.
 - `env_keys`: Sorted environment variable **key names only** via `redact_env_keys()` (secret values are never persisted in lockfiles).
-- `tools`: Per-tool `LockedToolRecord` entries containing `name`, `canonical_hash`, `description_hash`, `description_length`, and `canonicalizer_version`.
+- `tools`: Per-tool `LockedToolRecord` entries containing `name`, `canonical_hash`, `description_hash`, `description_length`, `canonicalizer_version`, `skeleton_hash`, `instruction_content_hash`, and capped `instruction_surface`.
 - `sigstore_identity` and `sigstore_issuer`: Optional Sigstore verification coordinates.
 
 ### Level 2: `host_bindings` (`HostBinding`)
@@ -108,19 +111,24 @@ During live `stdio` probing (`McpStdioProber` in `mcp_fingerprints.prober`), the
    - Detects added or removed tools (`tool added`, `tool removed`).
    - Compares per-tool `canonical_hash` (`schema_drift_tools`) and `description_hash` (`description_drift_tools`).
    - Verifies whole-toolset `toolset_canonical_hash` and `toolset_description_hash`.
-3. **Description truncation screening (`check_description_bounds`)**:
+3. **Description truncation screening & client budgets (`check_description_bounds`, `CLIENT_TRUNCATION_LIMITS`, `rendered_fragments`)**:
    - Flags non-empty tool descriptions shorter than `min_truncation` (`16` characters) as `truncation_warnings`, while exempting tools whose locked `LockedToolRecord.description_length` was already legitimately shorter than `16`.
-4. **Structured outcomes on `ProbeReport`**:
-   - `lockfile_status`: `"VERIFIED"`, `"DRIFT_DETECTED"`, `"UNPINNED"`, or `"LOCKFILE_ERROR"`.
+   - `verify_tools_against_lockfile()` captures deterministic per-fragment surface strings in `LockfileVerificationResult.rendered_fragments` and enforces `CLIENT_TRUNCATION_LIMITS` (`claude_desktop`: `2048`, `cursor`: `2048`, `vscode_copilot`: `4096`, `default`: `2048`) via `max_description_length=2048` per fragment and `total_max_chars=4096` aggregate across all `rendered_fragments`. Exceeding either budget fails closed with `TRUNCATION_EXCEEDED`.
+4. **Instruction-diff & pure relocation classification (`PURE_RELOCATION`)**:
+   - When `canonical_hash` is unchanged and `description_hash` changed, matching `instruction_content_hash` classifies the change as `PURE_RELOCATION` (or `VERIFIED` when `allow_pure_moves=True` / `--allow-pure-moves`), and emits a deterministic `unified_diff` + `diff_digest` (`sha256:...`).
+5. **Structured outcomes on `ProbeReport`**:
+   - `lockfile_status`: `"VERIFIED"`, `"DRIFT_DETECTED"`, `"PURE_RELOCATION"`, `"TRUNCATION_EXCEEDED"`, `"UNPINNED"`, or `"LOCKFILE_ERROR"`.
    - `lockfile_trust_tier`: `"cli"`, `"mdm"`, `"user"`, `"workspace_unprotected"`, or `None`.
-   - `lockfile_drift_details`: Human-readable drift explanations (hash transitions, added/removed tools, canonicalizer version mismatches, or load errors).
-   - `truncation_warnings`: Any suspiciously truncated tool descriptions.
+   - `lockfile_drift_details`: Human-readable drift explanations (hash transitions, added/removed tools, truncation budget violations, canonicalizer version mismatches, or load errors).
+   - `truncation_warnings`: Any suspiciously truncated or over-budget tool descriptions.
 
 ### Connect-Time Verification Status Matrix
 
 | `lockfile_status` | Trigger Condition | `lockfile_drift_details` Content | Recommended Action |
 | --- | --- | --- | --- |
-| `VERIFIED` | Matched contract has `canonicalizer_version == "2.0.0"` and all tool/toolset digests match | Empty (`[]`) | Safe to proceed under pinned trust tier |
+| `VERIFIED` | Matched contract has `canonicalizer_version == "2.0.0"` and all tool/toolset digests match (or pure move with `--allow-pure-moves`) | Empty (`[]`) | Safe to proceed under pinned trust tier |
+| `PURE_RELOCATION` | `canonical_hash` and `instruction_content_hash` match, `description_hash` changed (prose moved across paths), and `--allow-pure-moves` is off | `description_hash drift` (with `pure_relocations` recorded) | Inspect `unified_diff` or allow with `--allow-pure-moves` |
+| `TRUNCATION_EXCEEDED` | Any `rendered_fragments` entry exceeds `max_description_length` (`2048`) or aggregate length exceeds `total_max_chars` (`4096`) | Fragment/aggregate length violation details | Block tool execution (fail-closed precedence over drift/relocation) |
 | `DRIFT_DETECTED` | Tool added/removed, `canonical_hash` or `description_hash` changed, or `canonicalizer_version` mismatch | Per-tool and toolset diff entries (`canonical_hash drift`, `description_hash drift`, `tool added`, `tool removed`) | Block tool execution and inspect diff before re-pinning |
 | `UNPINNED` | Active lockfile loaded, but no `LockedServerContract` matched `server_key`, `purl`, `package_name`, or `server_name_hint` | Empty (`[]`) | Pin the server contract in `.mcp.lock.json` or MDM/user lockfile |
 | `LOCKFILE_ERROR` | Explicit `--lockfile` path missing or resolved lockfile failed JSON parsing | `"Lockfile not found: ..."` or `"Failed to load lockfile ..."` | Fix lockfile path or syntax before trusting the session |
@@ -168,21 +176,31 @@ if lockfile_path is not None:
 
 ### Generating and Verifying Lockfiles with `mcp-fingerprints`
 
-When `mcp-fingerprints>=1.5.0` is installed alongside Verity, operators can generate and enforce lockfiles directly:
+When `mcp-fingerprints>=1.6.0` is installed alongside Verity, operators can generate, review, and enforce lockfiles directly:
 
 ```bash
+# Create or update .mcp.lock.json (strict description lint by default; pass --allow-lint-warnings to override)
+uv run mcp-fingerprints lock --lockfile .mcp.lock.json --input-file servers.json --max-description-length 2048
+
+# Accept an instruction-surface-only diff whose unified diff digest matches (rejects schema drift or truncation)
+uv run mcp-fingerprints lock --lockfile .mcp.lock.json --input-file servers.json --accept-diff sha256:...
+
 # Write or merge discovered/probed server contracts into .mcp.lock.json
 uv run mcp-fingerprints discover --write-lockfile .mcp.lock.json
 
-# Verify current servers against a pinned lockfile and fail CI on drift (exit 2)
+# Verify current servers against a pinned lockfile and fail CI on drift/truncation/relocation (exit 2)
 uv run mcp-fingerprints discover --lockfile .mcp.lock.json --fail-on-drift
+
+# Allow pure instruction relocations (PURE_RELOCATION -> VERIFIED) with an explicit truncation cap
+uv run mcp-fingerprints lock --lockfile .mcp.lock.json --input-file servers.json --allow-pure-moves --max-description-length 2048
+uv run mcp-fingerprints probe --lockfile .mcp.lock.json --fail-on-drift --allow-pure-moves --max-description-length 2048 -- npx my-mcp-server
 ```
 
 ---
 
-## 5. Runtime Guardrails & Attestation (`mcp-vulnerabilities >= 1.8.2`)
+## 5. Runtime Guardrails & Attestation (`mcp-vulnerabilities >= 1.8.5`)
 
-Alongside `mcp-fingerprints>=1.5.0`, `mcp-vulnerabilities>=1.8.2` extends static catalog linting, Streamable HTTP/SSE runtime enforcement, and remote attestation verification:
+Alongside `mcp-fingerprints>=1.6.0`, `mcp-vulnerabilities>=1.8.5` extends static catalog linting, Streamable HTTP/SSE runtime enforcement, and remote attestation verification:
 
 - **Import-time `ThreatEngine` imperative linting (`catalog.py` & `PassportBuilder`)**: Catalog ingestion in `mcp_vulnerabilities.catalog` and `PassportBuilder` runs `ThreatEngine` imperative linting at import time so nested schema/description threats and instruction overrides are caught before passports or advisories are trusted.
 - **`McpHttpProxy` HTTP/SSE gateway (`--http-listen` / `--target-url`)**: `McpHttpProxy` (`mcp_vulnerabilities.proxy.http_proxy`) exposes an inline HTTP/SSE gateway via `--http-listen` and `--target-url` to enforce lockfile contracts and runtime guardrails on remote Streamable HTTP and SSE MCP servers.
