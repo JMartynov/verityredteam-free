@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
 import importlib.metadata
 import json
 import logging
@@ -2077,6 +2076,24 @@ def _cmd_init(args: argparse.Namespace) -> int:
     )
 
 
+def _resolve_autofix_target(base_dir: Path, file_path: Any) -> Path | None:
+    """Resolve an autofix target, rejecting traversal outside ``base_dir``."""
+    if not file_path:
+        return None
+    rel = Path(str(file_path))
+    if ".." in rel.parts:
+        return None
+    candidate = rel if rel.is_absolute() else (base_dir / rel)
+    try:
+        resolved = candidate.resolve()
+        base_resolved = base_dir.resolve()
+    except OSError:
+        return None
+    if not resolved.is_relative_to(base_resolved):
+        return None
+    return resolved
+
+
 def _run_autofix(args: argparse.Namespace) -> int:
     from verity.fingerprint.matcher import FingerprintMatcher
     from verity.lookup.engine import VulnerabilityLookupEngine
@@ -2100,13 +2117,26 @@ def _run_autofix(args: argparse.Namespace) -> int:
 
     source_files: dict[str, str] = {}
     target_path = getattr(args, "path", None)
+    base_dir: Path | None = None
     if target_path:
         target = Path(target_path)
-        candidates: list[Path] = []
+        if not target.exists():
+            print(f"Path not found: {target_path}", file=sys.stderr)
+            return 2
         if target.is_file():
             candidates = [target]
+            base_dir = target.resolve().parent
         elif target.is_dir():
-            candidates = [p for p in target.rglob("*") if p.is_file()]
+            excluded = {".git", ".venv", "__pycache__", "node_modules"}
+            candidates = []
+            for root_dir, dir_names, file_names in os.walk(target):
+                dir_names[:] = [d for d in dir_names if d not in excluded]
+                root_path = Path(root_dir)
+                candidates.extend(root_path / fname for fname in file_names)
+            base_dir = target.resolve()
+        else:
+            candidates = []
+            base_dir = target.resolve().parent
         for candidate in candidates:
             try:
                 source_files[str(candidate)] = candidate.read_text(encoding="utf-8")
@@ -2130,37 +2160,74 @@ def _run_autofix(args: argparse.Namespace) -> int:
         options["max_attempts"] = int(max_attempts)
 
     dispatcher = VerityToolDispatcher(
-        ServerContext(FingerprintMatcher(), VulnerabilityLookupEngine()),
-        load_plugins=False,
+        ServerContext(FingerprintMatcher(), VulnerabilityLookupEngine())
     )
-    try:
-        from verity.mcp_server.plugin_loader import register_pro_extensions
-    except Exception:
-        register_pro_extensions = None
-    if callable(register_pro_extensions):
-        with contextlib.suppress(Exception):
-            register_pro_extensions(dispatcher)
 
     result = dispatcher.execute_tool(
         "verity_remediation_ops",
         {"action": "synthesize_verified_patch", "options": options},
     )
 
-    verified = bool(result.get("verified"))
+    verified = result.get("verified") is True
     ok = bool(result.get("ok"))
 
     if getattr(args, "write", False) and verified:
-        patched_files = result.get("patched_files")
-        if isinstance(patched_files, dict):
-            for path_str, content in patched_files.items():
-                try:
-                    Path(str(path_str)).write_text(str(content), encoding="utf-8")
-                except OSError as exc:
+        write_root = (base_dir or Path.cwd()).resolve()
+        raw_edits = result.get("edits") or []
+        validated_edits: list[tuple[Path, str, str]] = []
+        if isinstance(raw_edits, (list, tuple)):
+            for edit in raw_edits:
+                if not isinstance(edit, dict):
+                    continue
+                file_path = edit.get("file_path")
+                resolved = _resolve_autofix_target(write_root, file_path)
+                if resolved is None:
                     print(
-                        f"Failed to write {path_str}: {exc}",
+                        f"Refusing to write outside target directory: {file_path}",
                         file=sys.stderr,
                     )
                     return 2
+                validated_edits.append(
+                    (
+                        resolved,
+                        str(edit.get("target") or ""),
+                        str(edit.get("replacement") or ""),
+                    )
+                )
+
+        validated_patched: list[tuple[Path, str]] = []
+        patched_files = result.get("patched_files")
+        if isinstance(patched_files, dict):
+            for path_str, content in patched_files.items():
+                resolved = _resolve_autofix_target(write_root, path_str)
+                if resolved is None:
+                    print(
+                        f"Refusing to write outside target directory: {path_str}",
+                        file=sys.stderr,
+                    )
+                    return 2
+                validated_patched.append((resolved, str(content)))
+
+        for resolved, old_text, new_text in validated_edits:
+            try:
+                content = resolved.read_text(encoding="utf-8")
+            except OSError as exc:
+                print(f"Failed to read {resolved}: {exc}", file=sys.stderr)
+                return 2
+            if old_text:
+                content = content.replace(old_text, new_text)
+            try:
+                resolved.write_text(content, encoding="utf-8")
+            except OSError as exc:
+                print(f"Failed to write {resolved}: {exc}", file=sys.stderr)
+                return 2
+
+        for resolved, content in validated_patched:
+            try:
+                resolved.write_text(content, encoding="utf-8")
+            except OSError as exc:
+                print(f"Failed to write {resolved}: {exc}", file=sys.stderr)
+                return 2
 
     if getattr(args, "json", False):
         print(json.dumps(result, indent=2))

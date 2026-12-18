@@ -115,29 +115,16 @@ def test_synthesize_verified_patch_and_cli_autofix_pro_gate(
     fix_payload = json.loads(fix_out.out)
     assert fix_payload["error"] == "PRO_FEATURE_REQUIRED"
 
-    benign_guard = dispatcher.execute_tool(
+    dispatcher.set_remediation_pro_enabled(True)
+    benign_query = dispatcher.execute_tool(
         "verity_remediation_ops",
         {
-            "action": "generate_guard_patch",
-            "options": {"tool_name": "query_db", "dialect": "postgres"},
+            "action": "generate_safe_parameterized_query",
+            "options": {"sql_query": "SELECT * FROM users WHERE id = 1"},
         },
     )
-    assert benign_guard["ok"] is True
-    assert benign_guard.get("error") != "PRO_FEATURE_REQUIRED"
-
-    benign_wrapper = dispatcher.execute_tool(
-        "verity_remediation_ops",
-        {
-            "action": "generate_wrapper_config",
-            "options": {
-                "server_name": "demo_server",
-                "command": "python",
-                "args": ["server.py"],
-            },
-        },
-    )
-    assert benign_wrapper["ok"] is True
-    assert benign_wrapper.get("error") != "PRO_FEATURE_REQUIRED"
+    assert benign_query["ok"] is True
+    assert benign_query.get("error") != "PRO_FEATURE_REQUIRED"
 
 
 def test_cli_fix_autofix_wires_to_pro_provider_and_write_flag(
@@ -243,3 +230,80 @@ def test_cli_fix_autofix_wires_to_pro_provider_and_write_flag(
     capsys.readouterr()
     assert rc_c != 0
     assert server_py.read_text(encoding="utf-8") == original
+
+
+def test_cli_autofix_write_applies_edits_and_rejects_traversal(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """AC-88.1: --write applies edits and rejects ../ path traversal."""
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    server_py = workspace / "server.py"
+    server_py.write_text("value = 'UNSAFE'\n", encoding="utf-8")
+
+    monkeypatch.chdir(workspace)
+    monkeypatch.setattr(cli, "_pro_plugin_available", lambda: True)
+    monkeypatch.setattr(cli, "_iter_plugin_entry_points", lambda: [])
+
+    verified_response = {
+        "ok": True,
+        "action": "synthesize_verified_patch",
+        "verified": True,
+        "strategy_used": "MOCK_AUTOFIX",
+        "edits": [
+            {
+                "file_path": "server.py",
+                "target": "UNSAFE",
+                "replacement": "SAFE",
+            }
+        ],
+    }
+
+    provider = _MockAutofixProvider(verified_response)
+    _install_wiring_dispatcher(monkeypatch, provider)
+    rc = cli.main(
+        [
+            "fix",
+            "--autofix",
+            "--path",
+            str(server_py),
+            "--write",
+            "--json",
+        ]
+    )
+    capsys.readouterr()
+    assert rc == 0
+    assert server_py.read_text(encoding="utf-8") == "value = 'SAFE'\n"
+
+    outside = tmp_path / "outside.txt"
+    outside.write_text("UNSAFE\n", encoding="utf-8")
+    traversal_response = {
+        "ok": True,
+        "action": "synthesize_verified_patch",
+        "verified": True,
+        "strategy_used": "MOCK_AUTOFIX",
+        "edits": [
+            {
+                "file_path": "../outside.txt",
+                "target": "UNSAFE",
+                "replacement": "PWNED",
+            }
+        ],
+    }
+    provider2 = _MockAutofixProvider(traversal_response)
+    _install_wiring_dispatcher(monkeypatch, provider2)
+    rc_traversal = cli.main(
+        [
+            "fix",
+            "--autofix",
+            "--path",
+            str(server_py),
+            "--write",
+            "--json",
+        ]
+    )
+    capsys.readouterr()
+    assert rc_traversal != 0
+    assert outside.read_text(encoding="utf-8") == "UNSAFE\n"

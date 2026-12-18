@@ -46,17 +46,27 @@ class RemediationHandlerMixin:
             }
 
         if action == "generate_guard_patch":
+            if not getattr(self, "_remediation_pro_enabled", False):
+                return pro_feature_required_response(action)
             schema = options.get("tool_schema") or {}
             tool_name = (
                 options.get("tool_name")
                 or schema.get("name")
                 or "tool_name"
             )
+            import re
+
+            safe_tool_name = (
+                re.sub(r"[^a-zA-Z0-9_]", "_", str(tool_name or "")).strip("_")
+                or "mcp_tool"
+            )
+            if safe_tool_name[0].isdigit():
+                safe_tool_name = f"_{safe_tool_name}"
             allowed_cols = schema.get("allowed_columns", ["id", "name"])
             patch_code = (
                 f"from verity.mcp_library.sql_guard import SqlSecurityGuard\n\n"
                 f"SAFE_PROJECTION = {tuple(allowed_cols)}\n\n"
-                f"def {tool_name}_secure(record_id: str, session_tenant: str):\n"
+                f"def {safe_tool_name}_secure(record_id: str, session_tenant: str):\n"
                 f"    query = 'SELECT * FROM records WHERE record_id = %s AND tenant_id = %s'\n"
                 f"    params = (record_id, session_tenant)\n"
                 f"    SqlSecurityGuard.validate_parameterized_query(query, params)\n"
@@ -70,6 +80,8 @@ class RemediationHandlerMixin:
             }
 
         if action == "generate_wrapper_config":
+            if not getattr(self, "_remediation_pro_enabled", False):
+                return pro_feature_required_response(action)
             schema = options.get("tool_schema") or {}
             tool_name = (
                 options.get("tool_name")
