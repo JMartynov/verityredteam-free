@@ -94,7 +94,11 @@ class VerityDiscoveryMcpServer:
             tool_name = params.get("name", "")
             args = params.get("arguments", {})
 
-            if self.enable_workflow_fsm and tool_name in WORKFLOW_TOOL_NAMES:
+            if (
+                self.enable_workflow_fsm
+                and isinstance(tool_name, str)
+                and tool_name in WORKFLOW_TOOL_NAMES
+            ):
                 wf_res = execute_workflow_tool(
                     tool_name, args, store=self._workflow_store
                 )

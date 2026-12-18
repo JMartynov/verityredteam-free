@@ -6,9 +6,12 @@ import json
 import sqlite3
 import threading
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from types import TracebackType
 from typing import Any
 
 
@@ -48,6 +51,7 @@ class SessionStore:
                 str(self._db_path), check_same_thread=False
             )
             self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.execute("PRAGMA busy_timeout=5000")
             self._conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS workflow_sessions (
@@ -69,6 +73,32 @@ class SessionStore:
     def default_db_path(cls) -> Path:
         """Return the canonical on-disk session database path."""
         return Path.home() / ".verity" / "workflow_sessions.db"
+
+    @contextmanager
+    def transaction(self) -> Iterator[None]:
+        """Serialize a read-modify-write sequence against this store."""
+        with self._lock:
+            yield
+
+    def close(self) -> None:
+        """Close the underlying SQLite connection, if any."""
+        with self._lock:
+            if self._conn is not None:
+                self._conn.close()
+                self._conn = None
+
+    def __enter__(self) -> SessionStore:
+        """Enter the runtime context for this store."""
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        """Exit the runtime context and close the SQLite connection."""
+        self.close()
 
     def _load_all(self) -> None:
         if self._conn is None:

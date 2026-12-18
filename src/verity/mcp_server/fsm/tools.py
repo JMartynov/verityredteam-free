@@ -110,6 +110,13 @@ def execute_workflow_tool(
     store: SessionStore | None = None,
 ) -> dict[str, Any]:
     """Dispatch a workflow tool by name (used by the MCP server)."""
+    if not isinstance(arguments, dict):
+        return {
+            "status": "ERROR",
+            "is_error": True,
+            "error_code": "INVALID_ARGUMENTS",
+            "message": "arguments: Input should be a valid dictionary",
+        }
     if tool_name == "verity_workflow_start":
         return verity_workflow_start(
             workflow_type=arguments.get("workflow_type", "mcp_audit"),

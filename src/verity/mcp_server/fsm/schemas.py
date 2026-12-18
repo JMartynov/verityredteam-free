@@ -19,6 +19,7 @@ class Step1DetectTypePayload:
 
     @classmethod
     def json_schema(cls) -> dict[str, Any]:
+        """Return the JSON Schema describing this payload."""
         return {
             "type": "object",
             "properties": {
@@ -43,6 +44,7 @@ class Step2ClassifyCapabilitiesPayload:
 
     @classmethod
     def json_schema(cls) -> dict[str, Any]:
+        """Return the JSON Schema describing this payload."""
         return {
             "type": "object",
             "properties": {
@@ -72,6 +74,7 @@ class Step3SecurityAuditPayload:
 
     @classmethod
     def json_schema(cls) -> dict[str, Any]:
+        """Return the JSON Schema describing this payload."""
         return {
             "type": "object",
             "properties": {
@@ -100,6 +103,7 @@ class Step4RemediationPayload:
 
     @classmethod
     def json_schema(cls) -> dict[str, Any]:
+        """Return the JSON Schema describing this payload."""
         return {
             "type": "object",
             "properties": {
@@ -113,7 +117,7 @@ class Step4RemediationPayload:
         }
 
 
-STEP_SCHEMA_MAP: dict[str, type] = {
+STEP_SCHEMA_MAP: dict[str, type[Any]] = {
     "DETECT_TYPE": Step1DetectTypePayload,
     "CLASSIFY_STDIO": Step2ClassifyCapabilitiesPayload,
     "CLASSIFY_SSE": Step2ClassifyCapabilitiesPayload,
@@ -255,7 +259,7 @@ def validate_step_payload(
 
     Returns ``(ok, normalized_payload, error_message)``.
     """
-    if step_name not in STEP_SCHEMA_MAP:
+    if not isinstance(step_name, str) or step_name not in STEP_SCHEMA_MAP:
         return False, None, f"Unknown step: {step_name}"
 
     if not isinstance(payload, dict):
