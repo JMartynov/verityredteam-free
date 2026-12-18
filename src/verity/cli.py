@@ -2015,6 +2015,7 @@ def _cmd_serve(args: argparse.Namespace) -> int:
         port=args.port,
         transport=args.transport,
         unified_only=getattr(args, "unified_only", False),
+        enable_workflow_fsm=getattr(args, "enable_workflow_fsm", False),
     )
     return 0
 
@@ -2666,6 +2667,13 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         default=False,
         help="Expose only the 4 unified tools on tools/list and /health.",
+    )
+    serve.add_argument(
+        "--enable-workflow-fsm",
+        dest="enable_workflow_fsm",
+        action="store_true",
+        default=False,
+        help="Expose opt-in verity_workflow_* FSM gatekeeper tools on tools/list.",
     )
     serve.set_defaults(func=_cmd_serve)
 

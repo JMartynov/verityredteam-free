@@ -17,6 +17,12 @@ from verity.discovery.models import ClientType, DiscoveredServerConfig, Transpor
 from verity.discovery.transports.stdio import StdioDiscoveryTransport
 from verity.lookup.engine import VulnerabilityLookupEngine
 from verity.mcp_server.bootstrap import ServerContext
+from verity.mcp_server.fsm.store import SessionStore
+from verity.mcp_server.fsm.tools import (
+    WORKFLOW_TOOL_DEFINITIONS,
+    WORKFLOW_TOOL_NAMES,
+    execute_workflow_tool,
+)
 from verity.mcp_server.stream_logger import append_tool_call_log as _append_tool_call_log
 from verity.mcp_server.tools import (
     TOOL_DEFINITIONS,
@@ -34,10 +40,19 @@ MCP_TOOL_NAMES: frozenset[str] = frozenset(
 class VerityDiscoveryMcpServer:
     """JSON-RPC MCP Server instance handling requests via tool dispatcher."""
 
-    def __init__(self, context: ServerContext, unified_only: bool = False) -> None:
+    def __init__(
+        self,
+        context: ServerContext,
+        unified_only: bool = False,
+        enable_workflow_fsm: bool = False,
+    ) -> None:
         self.context = context
         self.unified_only = unified_only
+        self.enable_workflow_fsm = enable_workflow_fsm
         self.dispatcher = VerityToolDispatcher(context)
+        self._workflow_store: SessionStore | None = (
+            SessionStore() if enable_workflow_fsm else None
+        )
 
     def handle_request(self, request: dict[str, Any]) -> dict[str, Any] | None:
         """Dispatch JSON-RPC request to tools."""
@@ -67,6 +82,8 @@ class VerityDiscoveryMcpServer:
             tool_defs = (
                 UNIFIED_TOOL_DEFINITIONS if self.unified_only else TOOL_DEFINITIONS
             )
+            if self.enable_workflow_fsm:
+                tool_defs = list(tool_defs) + list(WORKFLOW_TOOL_DEFINITIONS)
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
@@ -76,6 +93,28 @@ class VerityDiscoveryMcpServer:
         if method == "tools/call":
             tool_name = params.get("name", "")
             args = params.get("arguments", {})
+
+            if self.enable_workflow_fsm and tool_name in WORKFLOW_TOOL_NAMES:
+                wf_res = execute_workflow_tool(
+                    tool_name, args, store=self._workflow_store
+                )
+                wf_error = isinstance(wf_res, dict) and (
+                    bool(wf_res.get("is_error"))
+                    or wf_res.get("ok") is False
+                    or "error" in wf_res
+                )
+                _append_tool_call_log(tool_name, args, wf_res)
+                return {
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "result": {
+                        "content": [
+                            {"type": "text", "text": json.dumps(wf_res, indent=2)}
+                        ],
+                        "isError": wf_error,
+                    },
+                }
+
             res = self.dispatcher.execute_tool(tool_name, args)
             if (
                 isinstance(res, dict)
@@ -605,6 +644,7 @@ def handle_jsonrpc_request(request: dict[str, Any]) -> dict[str, Any] | None:
 def run_stdio_server(
     server: VerityDiscoveryMcpServer | None = None,
     unified_only: bool = False,
+    enable_workflow_fsm: bool = False,
 ) -> None:
     """Run MCP server in standard I/O (stdio) JSON-RPC mode."""
     import sys
@@ -613,7 +653,11 @@ def run_stdio_server(
 
     if server is None:
         context = initialize_server_context()
-        server = VerityDiscoveryMcpServer(context, unified_only=unified_only)
+        server = VerityDiscoveryMcpServer(
+            context,
+            unified_only=unified_only,
+            enable_workflow_fsm=enable_workflow_fsm,
+        )
 
     for line in sys.stdin:
         line = line.strip()
@@ -640,6 +684,7 @@ def create_http_sse_server(
     port: int = 8765,
     server: VerityDiscoveryMcpServer | None = None,
     unified_only: bool = False,
+    enable_workflow_fsm: bool = False,
 ) -> ThreadingHTTPServer:
     """Factory creating configured ThreadingHTTPServer for MCP SSE/HTTP JSON-RPC."""
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -648,15 +693,22 @@ def create_http_sse_server(
 
     if server is None:
         context = initialize_server_context()
-        server = VerityDiscoveryMcpServer(context, unified_only=unified_only)
+        server = VerityDiscoveryMcpServer(
+            context,
+            unified_only=unified_only,
+            enable_workflow_fsm=enable_workflow_fsm,
+        )
 
     def _active_tool_count() -> int:
         """Return the tools/list size, honoring the server's ``unified_only`` mode."""
-        return (
+        base = (
             len(UNIFIED_TOOL_DEFINITIONS)
             if getattr(server, "unified_only", False)
             else len(TOOL_DEFINITIONS)
         )
+        if getattr(server, "enable_workflow_fsm", False):
+            base += len(WORKFLOW_TOOL_DEFINITIONS)
+        return base
 
     class McpHttpHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
@@ -756,6 +808,7 @@ def run_http_sse_server(
     port: int = 8765,
     server: VerityDiscoveryMcpServer | None = None,
     unified_only: bool = False,
+    enable_workflow_fsm: bool = False,
 ) -> None:
     """Run lightweight HTTP/SSE JSON-RPC 2.0 server using Python standard library."""
     httpd = create_http_sse_server(
@@ -763,6 +816,7 @@ def run_http_sse_server(
         port=port,
         server=server,
         unified_only=unified_only,
+        enable_workflow_fsm=enable_workflow_fsm,
     )
     try:
         httpd.serve_forever()
@@ -778,16 +832,22 @@ def run_server(
     transport: str = "stdio",
     server: VerityDiscoveryMcpServer | None = None,
     unified_only: bool = False,
+    enable_workflow_fsm: bool = False,
 ) -> None:
     """Entrypoint to run the server in stdio or SSE/HTTP mode."""
     if transport == "stdio":
-        run_stdio_server(server=server, unified_only=unified_only)
+        run_stdio_server(
+            server=server,
+            unified_only=unified_only,
+            enable_workflow_fsm=enable_workflow_fsm,
+        )
     else:
         run_http_sse_server(
             host=host,
             port=port,
             server=server,
             unified_only=unified_only,
+            enable_workflow_fsm=enable_workflow_fsm,
         )
 
 

@@ -8,6 +8,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
+from verity.fingerprint.matcher import FingerprintMatcher
+from verity.lookup.engine import VulnerabilityLookupEngine
+from verity.mcp_server.bootstrap import ServerContext
 from verity.mcp_server.fsm.engine import FsmEngine
 from verity.mcp_server.fsm.schemas import (
     Step1DetectTypePayload,
@@ -24,10 +28,6 @@ from verity.mcp_server.fsm.tools import (
     verity_workflow_start,
     verity_workflow_submit_step,
 )
-
-from verity.fingerprint.matcher import FingerprintMatcher
-from verity.lookup.engine import VulnerabilityLookupEngine
-from verity.mcp_server.bootstrap import ServerContext
 from verity.mcp_server.schemas import TOOL_DEFINITIONS, UNIFIED_TOOL_DEFINITIONS
 from verity.mcp_server.server import VerityDiscoveryMcpServer
 
