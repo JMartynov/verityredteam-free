@@ -3559,7 +3559,7 @@
 <a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="p">}</span>
 </code></pre></div>
 <h3 id="sarif-output-pro">SARIF output (<code>[Pro]</code>)<a class="headerlink" href="#sarif-output-pro" title="Permanent link">&para;</a></h3>
-<p>SARIF 2.1.0 export (<code>--format sarif</code>) is a <code>[Pro]</code> feature requiring <code>verity-pro</code>. When <code>verity-pro</code> is absent, Free emits the deterministic <code>PRO_FEATURE_REQUIRED</code> JSON payload (<code>"ok": false</code>, <code>"verdict": "PRO_REQUIRED"</code>, <code>"error": "PRO_FEATURE_REQUIRED"</code>), exits with code <code>2</code>, and writes zero partial files even when <code>--output</code> is supplied. When <code>verity-pro</code> is installed, <code>--format sarif</code> and <code>ComplianceReportEngine.generate_bundle()</code> emit one <code>run</code> per invocation, one <code>rule</code> per finding identifier, and one <code>result</code> per finding with exact <code>physicalLocation.region.startLine</code> (falling back to <code>1</code> when line info is absent) and <code>artifactLocation.uri</code>, alongside OSV v1.6.0 records storing <code>AIVSS</code> under <code>database_specific.aivss</code>.</p>
+<p>SARIF 2.1.0 export (<code>--format sarif</code>) is a <code>[Pro]</code> feature requiring <code>verity-pro</code>. When <code>verity-pro</code> is absent, Free emits the deterministic <code>PRO_FEATURE_REQUIRED</code> JSON payload (<code>"ok": false</code>, <code>"verdict": "PRO_REQUIRED"</code>, <code>"error": "PRO_FEATURE_REQUIRED"</code>), exits with code <code>2</code>, and writes zero partial files even when <code>--output</code> is supplied. When <code>verity-pro</code> is installed, <code>--format sarif</code> and <code>ComplianceReportEngine.generate_bundle()</code> emit one <code>run</code> per invocation, one <code>rule</code> per finding identifier, and one <code>result</code> per finding with exact <code>physicalLocation.region.startLine</code> (falling back to <code>1</code> when line info is absent) and <code>artifactLocation.uri</code>, alongside OSV v1.6.0 records storing <code>AIVSS</code> under <code>database_specific.aivss</code>. Pro <code>SarifExporter</code> and <code>SarifReportBuilder</code> also emit <code>partialFingerprints</code> (<code>verity/v1</code>) and <code>suppressions</code> (<code>inSource</code> or <code>external</code> with optional <code>justification</code>) from <code>verity.baseline</code>.</p>
 <table>
 <thead>
 <tr>
@@ -3597,8 +3597,12 @@
 <td>finding <code>line_number</code> / <code>line</code> (fallback <code>1</code>)</td>
 </tr>
 <tr>
-<td><code>runs[0].results[].partialFingerprints.verityFingerprint</code></td>
+<td><code>runs[0].results[].partialFingerprints["verity/v1"]</code></td>
 <td>finding <code>fingerprint</code></td>
+</tr>
+<tr>
+<td><code>runs[0].results[].suppressions[]</code></td>
+<td><code>kind</code> (<code>"inSource"</code> / <code>"external"</code>) and optional <code>justification</code> from <code>verity.baseline</code> suppressions</td>
 </tr>
 </tbody>
 </table>
@@ -3616,7 +3620,7 @@
 <a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">          </span><span class="nt">"region"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"startLine"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="nt">"startColumn"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="p">}</span>
 <a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">        </span><span class="p">}</span>
 <a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">      </span><span class="p">}],</span>
-<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">      </span><span class="nt">"partialFingerprints"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"verityFingerprint"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:6f1c...e9"</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">      </span><span class="nt">"partialFingerprints"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"verity/v1"</span><span class="p">:</span><span class="w"> </span><span class="s2">"verity:v1:6f1c...e9"</span><span class="w"> </span><span class="p">}</span>
 <a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">    </span><span class="p">}]</span>
 <a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="w">  </span><span class="p">}]</span>
 <a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="p">}</span>
@@ -4289,7 +4293,8 @@ plaintext secrets are masked in the preview. Pass <code>--write</code> to mutate
 <li>When <code>verity-pro</code> is installed, emitted as OASIS SARIF 2.1.0 with exact <code>physicalLocation.region.startLine</code> (falling back to <code>1</code> when line info is absent) and <code>artifactLocation.uri</code>, suitable for GitHub code scanning, Azure DevOps, and DefectDojo.</li>
 <li><code>ComplianceReportEngine.generate_bundle()</code> additionally pairs SARIF 2.1.0 with OSV v1.6.0 records that store <code>AIVSS</code> under <code>database_specific.aivss</code>.</li>
 <li><code>tool.driver.rules</code> is populated once per distinct finding identifier.</li>
-<li><code>results[].partialFingerprints.verityFingerprint</code> enables deduplication across runs.</li>
+<li><code>results[].partialFingerprints["verity/v1"]</code> enables deduplication across runs.</li>
+<li><code>results[].suppressions[]</code> records <code>kind</code> (<code>inSource</code> or <code>external</code>) with optional <code>justification</code> from <code>verity.baseline</code>, emitted by Pro <code>SarifExporter</code> and <code>SarifReportBuilder</code>.</li>
 <li>Severity mapping is fixed: <code>critical</code>/<code>high</code> → <code>error</code>, <code>medium</code> → <code>warning</code>, <code>low</code>/<code>info</code> → <code>note</code>.</li>
 </ul>
 <p>GitHub Actions upload:</p>
