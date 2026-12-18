@@ -296,7 +296,7 @@ Finding object fields:
 
 ### SARIF output (`[Pro]`)
 
-SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro`. When `verity-pro` is absent, Free emits the deterministic `PRO_FEATURE_REQUIRED` JSON payload (`"ok": false`, `"verdict": "PRO_REQUIRED"`, `"error": "PRO_FEATURE_REQUIRED"`), exits with code `2`, and writes zero partial files even when `--output` is supplied. When `verity-pro` is installed, `--format sarif` and `ComplianceReportEngine.generate_bundle()` emit one `run` per invocation, one `rule` per finding identifier, and one `result` per finding with exact `physicalLocation.region.startLine` (falling back to `1` when line info is absent) and `artifactLocation.uri`, alongside OSV v1.6.0 records storing `AIVSS` under `database_specific.aivss`.
+SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro`. When `verity-pro` is absent, Free emits the deterministic `PRO_FEATURE_REQUIRED` JSON payload (`"ok": false`, `"verdict": "PRO_REQUIRED"`, `"error": "PRO_FEATURE_REQUIRED"`), exits with code `2`, and writes zero partial files even when `--output` is supplied. When `verity-pro` is installed, `--format sarif` and `ComplianceReportEngine.generate_bundle()` emit one `run` per invocation, one `rule` per finding identifier, and one `result` per finding with exact `physicalLocation.region.startLine` (falling back to `1` when line info is absent) and `artifactLocation.uri`, alongside OSV v1.6.0 records storing `AIVSS` under `database_specific.aivss`. Pro `SarifExporter` and `SarifReportBuilder` also emit `partialFingerprints` (`verity/v1`) and `suppressions` (`inSource` or `external` with optional `justification`) from `verity.baseline`.
 
 | Field | Value |
 | --- | --- |
@@ -307,7 +307,8 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
 | `runs[0].results[].level` | `critical`/`high` → `error`, `medium` → `warning`, `low`/`info` → `note` |
 | `runs[0].results[].locations[0].physicalLocation.artifactLocation.uri` | finding `file_path` / `uri` |
 | `runs[0].results[].locations[0].physicalLocation.region.startLine` | finding `line_number` / `line` (fallback `1`) |
-| `runs[0].results[].partialFingerprints.verityFingerprint` | finding `fingerprint` |
+| `runs[0].results[].partialFingerprints["verity/v1"]` | finding `fingerprint` |
+| `runs[0].results[].suppressions[]` | `kind` (`"inSource"` / `"external"`) and optional `justification` from `verity.baseline` suppressions |
 
 ~~~json
 {
@@ -324,7 +325,7 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
           "region": { "startLine": 12, "startColumn": 5 }
         }
       }],
-      "partialFingerprints": { "verityFingerprint": "sha256:6f1c...e9" }
+      "partialFingerprints": { "verity/v1": "verity:v1:6f1c...e9" }
     }]
   }]
 }
@@ -688,7 +689,8 @@ verity fix --config-file .mcp.json --autofix
 - When `verity-pro` is installed, emitted as OASIS SARIF 2.1.0 with exact `physicalLocation.region.startLine` (falling back to `1` when line info is absent) and `artifactLocation.uri`, suitable for GitHub code scanning, Azure DevOps, and DefectDojo.
 - `ComplianceReportEngine.generate_bundle()` additionally pairs SARIF 2.1.0 with OSV v1.6.0 records that store `AIVSS` under `database_specific.aivss`.
 - `tool.driver.rules` is populated once per distinct finding identifier.
-- `results[].partialFingerprints.verityFingerprint` enables deduplication across runs.
+- `results[].partialFingerprints["verity/v1"]` enables deduplication across runs.
+- `results[].suppressions[]` records `kind` (`inSource` or `external`) with optional `justification` from `verity.baseline`, emitted by Pro `SarifExporter` and `SarifReportBuilder`.
 - Severity mapping is fixed: `critical`/`high` → `error`, `medium` → `warning`, `low`/`info` → `note`.
 
 GitHub Actions upload:
