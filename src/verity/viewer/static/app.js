@@ -235,8 +235,99 @@ export function setSeverityFilter(sev) {
   updateCiGateBadge();
 }
 
+function findPluginTab(tabId) {
+  if (!tabId) {
+    return null;
+  }
+  const id = String(tabId);
+  for (const entry of store.tabs || []) {
+    if (typeof entry === "string") {
+      if (entry === id) {
+        return { name: entry };
+      }
+    } else if (entry && typeof entry === "object") {
+      if (entry.name === id || entry.id === id) {
+        return entry;
+      }
+    }
+  }
+  return null;
+}
+
+function resolveTabId(tabId) {
+  if (TABS.includes(tabId)) {
+    return tabId;
+  }
+  const pluginTab = findPluginTab(tabId);
+  if (pluginTab) {
+    return pluginTab.name || pluginTab.id || tabId;
+  }
+  return "findings";
+}
+
+function ensurePluginPanel(name, pluginTab) {
+  const main = document.getElementById("main-content");
+  if (!main || !name) {
+    return null;
+  }
+  let host = document.getElementById(name);
+  if (!host) {
+    host = el("section", {
+      id: name,
+      class: "view-panel",
+      "data-tab-panel": name,
+      hidden: true,
+    });
+    main.appendChild(host);
+  }
+  return host;
+}
+
+function renderPluginContent(tabId, host, pluginTab) {
+  clearNode(host);
+  const tab = pluginTab || findPluginTab(tabId) || {};
+  const title = tab.label || tab.name || tab.id || tabId;
+  host.appendChild(el("h2", null, String(title)));
+  if (tab.description) {
+    host.appendChild(el("p", { class: "muted" }, String(tab.description)));
+  }
+  if (tab.metadata !== undefined && tab.metadata !== null) {
+    host.appendChild(el("h3", null, "Metadata"));
+    const metadataText =
+      typeof tab.metadata === "string"
+        ? tab.metadata
+        : JSON.stringify(tab.metadata, null, 2);
+    host.appendChild(el("pre", { class: "code-block" }, metadataText));
+  }
+  const detail = store.activeRunDetail;
+  if (detail) {
+    host.appendChild(el("h3", null, "Run Artifact"));
+    const payload =
+      detail.payload && typeof detail.payload === "object"
+        ? detail.payload
+        : detail;
+    host.appendChild(
+      el("pre", { class: "code-block" }, JSON.stringify(payload, null, 2))
+    );
+  }
+}
+
+function mountPluginView(tabId, host, pluginTab) {
+  renderPluginContent(tabId, host, pluginTab);
+  if (!host._unsub) {
+    host._unsub = subscribe(() =>
+      renderPluginContent(tabId, host, findPluginTab(tabId) || pluginTab)
+    );
+  }
+}
+
 async function mountView(tabId, host) {
   clearNode(host);
+  const pluginTab = findPluginTab(tabId);
+  if (!VIEW_MODULES[tabId] && pluginTab) {
+    mountPluginView(tabId, host, pluginTab);
+    return;
+  }
   try {
     let mod = loadedModules.get(tabId);
     if (!mod) {
@@ -264,7 +355,11 @@ async function mountView(tabId, host) {
 }
 
 export function activate(tabId) {
-  const target = TABS.includes(tabId) ? tabId : "findings";
+  const target = resolveTabId(tabId);
+  const pluginTab = findPluginTab(target);
+  if (pluginTab) {
+    ensurePluginPanel(target, pluginTab);
+  }
   for (const panel of document.querySelectorAll("[data-tab-panel]")) {
     panel.hidden = panel.dataset.tabPanel !== target;
   }
@@ -295,7 +390,11 @@ export function activate(tabId) {
 }
 
 function applyTab(tabId) {
-  const target = TABS.includes(tabId) ? tabId : "findings";
+  const target = resolveTabId(tabId);
+  const pluginTab = findPluginTab(target);
+  if (pluginTab) {
+    ensurePluginPanel(target, pluginTab);
+  }
   activate(target);
 }
 
@@ -1029,9 +1128,14 @@ function renderPluginTabs() {
   );
   for (const tab of store.tabs) {
     const name = typeof tab === "string" ? tab : tab?.name || tab?.id;
-    if (!name || existing.has(name)) {
+    if (!name) {
       continue;
     }
+    ensurePluginPanel(name, tab);
+    if (existing.has(name)) {
+      continue;
+    }
+    const label = tab?.label || name;
     const button = el(
       "button",
       {
@@ -1041,7 +1145,7 @@ function renderPluginTabs() {
         "aria-selected": "false",
         tabindex: "-1",
       },
-      String(name)
+      String(label)
     );
     button.addEventListener("click", () => applyTab(name));
     group.appendChild(button);
@@ -1050,7 +1154,7 @@ function renderPluginTabs() {
 }
 
 function refreshTabBadges() {
-  listTabs()
+  return listTabs()
     .then((payload) => {
       store.tabs = Array.isArray(payload?.tabs) ? payload.tabs : [];
       renderPluginTabs();
@@ -1092,8 +1196,7 @@ function initialTabFromUrl() {
     return "findings";
   }
   const params = new URLSearchParams(location.search);
-  const requested = params.get("tab");
-  return TABS.includes(requested) ? requested : "findings";
+  return params.get("tab") || "findings";
 }
 
 export const ctx = {
@@ -1135,7 +1238,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   refreshRuns();
   loadActivity();
-  refreshTabBadges();
 
   subscribe(() => {
     updateCiGateBadge();
@@ -1146,5 +1248,7 @@ document.addEventListener("DOMContentLoaded", () => {
     button.addEventListener("click", () => applyTab(button.dataset.tab));
   }
 
-  applyTab(initialTabFromUrl());
+  refreshTabBadges().finally(() => {
+    applyTab(initialTabFromUrl());
+  });
 });
