@@ -490,7 +490,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
 ## verity serve
 
 ~~~text
-verity serve [--transport stdio|sse|http] [--host HOST] [--port PORT] [--unified-only]
+verity serve [--transport stdio|sse|http] [--host HOST] [--port PORT] [--unified-only] [--enable-workflow-fsm]
 ~~~
 
 Exposes the scanner as a long-running process using a transport suitable for MCP clients and agent frameworks.
@@ -503,6 +503,7 @@ Exposes the scanner as a long-running process using a transport suitable for MCP
 | `--host` | string | `127.0.0.1` | Bind host for network transports |
 | `--port` | integer | `8765` | Bind port for network transports |
 | `--unified-only` | flag | off | Expose only the 4 unified `UNIFIED_TOOL_DEFINITIONS` tools on `tools/list` and `/health` |
+| `--enable-workflow-fsm` | flag | off | Opt-in FSM workflow gatekeeper (off by default): registers the 4 `verity_workflow_*` tools (`verity_workflow_start`, `verity_workflow_submit_step`, `verity_workflow_get_state`, `verity_workflow_reset`) without expanding the default 4/9 tool surface |
 
 ### Transport behavior
 
@@ -517,6 +518,7 @@ Exposes the scanner as a long-running process using a transport suitable for MCP
 ~~~bash
 verity serve --transport stdio
 verity serve --transport stdio --unified-only
+verity serve --transport stdio --enable-workflow-fsm
 verity serve --transport sse
 verity serve --transport http --host 127.0.0.1 --port 8765
 VERITY_TRANSPORT=stdio verity serve

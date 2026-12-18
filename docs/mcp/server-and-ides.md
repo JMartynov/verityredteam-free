@@ -60,6 +60,27 @@ When pairing `verity serve --unified-only` with **Verity RedTeam Pro** (`verity-
 
 If a request spans both (hardening a local repository and then auditing a deployed URL), Mode B runs on the repository first, followed by Mode A against the deployed endpoint. See [Verity Pro Enterprise Features](../pro/enterprise_features.md#agent-native-mcp-server-actions) for the full Free vs. Pro action matrix.
 
+### 1.3 Opt-In FSM Workflow Gatekeeper (`--enable-workflow-fsm`)
+
+`verity serve` also ships an opt-in finite-state-machine (FSM) workflow gatekeeper for agents that must follow a deterministic, auditable sequence of security steps. Enable it with:
+
+~~~bash
+verity serve --enable-workflow-fsm
+~~~
+
+The gatekeeper is **off by default** so the standard `verity serve` 4/9 tool surface is preserved (no extra tool definitions or prompt/tool-schema token overhead for IDE agents that do not need workflow gating). Enabling the flag registers four additional `verity_workflow_*` tools:
+
+| Tool | Purpose |
+| --- | --- |
+| `verity_workflow_start` | Start a named workflow session with an initial state and JSON Schema-validated payload. |
+| `verity_workflow_submit_step` | Submit the result of a workflow step; validates the payload and advances along a deterministic transition. |
+| `verity_workflow_get_state` | Return the current session state, history, and pending step requirements. |
+| `verity_workflow_reset` | Reset (or clear) a workflow session back to its starting state. |
+
+State transitions are deterministic and explicit. For example, a stream audit workflow advances along the fixed path `stream -> CLASSIFY_SSE -> AUDIT_NETWORK_SECURITY`, so an IDE agent cannot skip required stages or reorder them.
+
+Workflow payloads are validated with a pure-stdlib JSON Schema validator, adding zero third-party dependencies. Session state is kept in an in-memory `SessionStore` by default; pass an explicit `db_path` to opt into SQLite WAL persistence across process restarts.
+
 ---
 
 ## 2. Prerequisites
