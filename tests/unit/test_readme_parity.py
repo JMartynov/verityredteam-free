@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from verity.mcp_server.fsm.tools import WORKFLOW_TOOL_NAMES
 from verity.mcp_server.server import MCP_TOOL_NAMES
 from verity.scanner.python_ast import AST_RULE_IDS
 from verity.scanner.static_rules import STATIC_RULE_IDS
@@ -162,11 +163,12 @@ def test_target_slug_benign_control() -> None:
 
 
 def test_readme_mcp_tool_names_parity() -> None:
-    """AC-110.4: Only the four canonical MCP_TOOL_NAMES appear as verity_* tokens in README."""
+    """AC-110.4: Only canonical MCP_TOOL_NAMES and opt-in WORKFLOW_TOOL_NAMES appear in README."""
+    allowed_tools = MCP_TOOL_NAMES | WORKFLOW_TOOL_NAMES
     tokens = _extract_mcp_tool_tokens(_read_readme("README.md"))
     assert tokens, "README must document MCP tool names"
-    assert tokens <= MCP_TOOL_NAMES, f"Unknown verity_* tokens: {sorted(tokens - MCP_TOOL_NAMES)}"
-    assert tokens == MCP_TOOL_NAMES
+    assert tokens <= allowed_tools, f"Unknown verity_* tokens: {sorted(tokens - allowed_tools)}"
+    assert tokens == allowed_tools
 
 
 def test_mcp_tool_benign_control() -> None:

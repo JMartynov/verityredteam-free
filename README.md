@@ -563,7 +563,7 @@ endpoint and accept `--host` / `--port`. `--unified-only` limits `tools/list` an
 `/health` to only the 4 unified `UNIFIED_TOOL_DEFINITIONS` tools; the default
 preserves legacy tools alongside the unified tools. For guarded multi-step agent
 workflows, the opt-in `verity serve --enable-workflow-fsm` flag registers the four
-deterministic `verity_workflow_*` FSM gatekeeper tools (`verity_workflow_start`,
+deterministic workflow FSM gatekeeper tools (`verity_workflow_start`,
 `verity_workflow_submit_step`, `verity_workflow_get_state`, `verity_workflow_reset`);
 it is off by default, so the default `verity serve` 4/9 tool surface is unchanged
 unless you opt in.
