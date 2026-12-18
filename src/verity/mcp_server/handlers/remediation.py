@@ -46,10 +46,12 @@ class RemediationHandlerMixin:
             }
 
         if action == "generate_guard_patch":
-            if not getattr(self, "_remediation_pro_enabled", False):
-                return pro_feature_required_response(action)
             schema = options.get("tool_schema") or {}
-            tool_name = schema.get("name", "tool_name")
+            tool_name = (
+                options.get("tool_name")
+                or schema.get("name")
+                or "tool_name"
+            )
             allowed_cols = schema.get("allowed_columns", ["id", "name"])
             patch_code = (
                 f"from verity.mcp_library.sql_guard import SqlSecurityGuard\n\n"
@@ -68,10 +70,13 @@ class RemediationHandlerMixin:
             }
 
         if action == "generate_wrapper_config":
-            if not getattr(self, "_remediation_pro_enabled", False):
-                return pro_feature_required_response(action)
             schema = options.get("tool_schema") or {}
-            tool_name = schema.get("name", "query")
+            tool_name = (
+                options.get("tool_name")
+                or schema.get("name")
+                or options.get("server_name")
+                or "query"
+            )
             engine = schema.get("database", "postgres")
             config_yaml = (
                 f"guards:\n"
