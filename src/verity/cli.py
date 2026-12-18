@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib.metadata
 import json
 import logging
@@ -2076,6 +2077,101 @@ def _cmd_init(args: argparse.Namespace) -> int:
     )
 
 
+def _run_autofix(args: argparse.Namespace) -> int:
+    from verity.fingerprint.matcher import FingerprintMatcher
+    from verity.lookup.engine import VulnerabilityLookupEngine
+    from verity.mcp_server.bootstrap import ServerContext
+    from verity.mcp_server.tools import VerityToolDispatcher
+
+    options: dict[str, Any] = {}
+
+    finding_file = getattr(args, "finding_file", None)
+    if finding_file:
+        try:
+            options["finding"] = json.loads(
+                Path(finding_file).read_text(encoding="utf-8")
+            )
+        except Exception as exc:
+            print(
+                f"Failed to read finding file {finding_file}: {exc}",
+                file=sys.stderr,
+            )
+            return 2
+
+    source_files: dict[str, str] = {}
+    target_path = getattr(args, "path", None)
+    if target_path:
+        target = Path(target_path)
+        candidates: list[Path] = []
+        if target.is_file():
+            candidates = [target]
+        elif target.is_dir():
+            candidates = [p for p in target.rglob("*") if p.is_file()]
+        for candidate in candidates:
+            try:
+                source_files[str(candidate)] = candidate.read_text(encoding="utf-8")
+            except OSError:
+                continue
+    options["source_files"] = source_files
+
+    for arg_attr, option_key in (
+        ("dialect", "dialect"),
+        ("target_url", "target_url"),
+        ("condition_id", "condition_id"),
+        ("llm_provider", "provider"),
+        ("llm_model", "model"),
+    ):
+        value = getattr(args, arg_attr, None)
+        if value is not None:
+            options[option_key] = value
+
+    max_attempts = getattr(args, "max_attempts", None)
+    if max_attempts is not None:
+        options["max_attempts"] = int(max_attempts)
+
+    dispatcher = VerityToolDispatcher(
+        ServerContext(FingerprintMatcher(), VulnerabilityLookupEngine()),
+        load_plugins=False,
+    )
+    try:
+        from verity.mcp_server.plugin_loader import register_pro_extensions
+    except Exception:
+        register_pro_extensions = None
+    if callable(register_pro_extensions):
+        with contextlib.suppress(Exception):
+            register_pro_extensions(dispatcher)
+
+    result = dispatcher.execute_tool(
+        "verity_remediation_ops",
+        {"action": "synthesize_verified_patch", "options": options},
+    )
+
+    verified = bool(result.get("verified"))
+    ok = bool(result.get("ok"))
+
+    if getattr(args, "write", False) and verified:
+        patched_files = result.get("patched_files")
+        if isinstance(patched_files, dict):
+            for path_str, content in patched_files.items():
+                try:
+                    Path(str(path_str)).write_text(str(content), encoding="utf-8")
+                except OSError as exc:
+                    print(
+                        f"Failed to write {path_str}: {exc}",
+                        file=sys.stderr,
+                    )
+                    return 2
+
+    if getattr(args, "json", False):
+        print(json.dumps(result, indent=2))
+    elif ok and verified:
+        print("Verified autofix patch synthesized.")
+    else:
+        print(str(result.get("error") or "Autofix failed."), file=sys.stderr)
+
+    return 0 if (ok and verified) else 1
+
+
 def _cmd_fix(args: argparse.Namespace) -> int:
     if getattr(args, "autofix", False) and not _pro_plugin_available():
         _print_pro_message(
@@ -2083,6 +2179,9 @@ def _cmd_fix(args: argparse.Namespace) -> int:
             "Verified autofix synthesis requires the verity-pro plugin.",
         )
         return 2
+
+    if getattr(args, "autofix", False):
+        return _run_autofix(args)
 
     from verity.remediation import (
         FREE_STRATEGIES,
@@ -2623,6 +2722,56 @@ def build_parser() -> argparse.ArgumentParser:
         "--autofix",
         action="store_true",
         help="Synthesize verified autofix patches (requires the verity-pro plugin).",
+    )
+    fix.add_argument(
+        "--finding-file",
+        default=None,
+        help="Path to a JSON finding payload for --autofix.",
+    )
+    fix.add_argument(
+        "--dialect",
+        choices=(
+            "postgres",
+            "mysql",
+            "sqlite",
+            "duckdb",
+            "tsql",
+            "bigquery",
+            "snowflake",
+        ),
+        default=None,
+        help="SQL dialect for --autofix.",
+    )
+    fix.add_argument(
+        "--target-url",
+        default=None,
+        help="Target MCP endpoint URL for --autofix verification.",
+    )
+    fix.add_argument(
+        "--condition-id",
+        default=None,
+        help="Vulnerability condition identifier for --autofix.",
+    )
+    fix.add_argument(
+        "--llm-provider",
+        default=None,
+        help="LLM provider for --autofix synthesis.",
+    )
+    fix.add_argument(
+        "--llm-model",
+        default=None,
+        help="LLM model for --autofix synthesis.",
+    )
+    fix.add_argument(
+        "--max-attempts",
+        type=int,
+        default=None,
+        help="Maximum autofix synthesis attempts.",
+    )
+    fix.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit the --autofix result as JSON.",
     )
     fix.set_defaults(func=_cmd_fix)
 

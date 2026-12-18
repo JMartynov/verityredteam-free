@@ -489,6 +489,38 @@ UNIFIED_TOOL_DEFINITIONS = [
                             "type": "string",
                             "description": "Optional path to write the generated patch diff.",
                         },
+                        "source_files": {
+                            "type": "object",
+                            "description": "Map of source file path to file contents.",
+                        },
+                        "target_url": {
+                            "type": "string",
+                            "description": "Target MCP endpoint URL used for verification.",
+                        },
+                        "condition_id": {
+                            "type": "string",
+                            "description": "Vulnerability condition identifier.",
+                        },
+                        "exploit_call": {
+                            "type": "object",
+                            "description": "Exploit invocation payload used for verification.",
+                        },
+                        "baseline_call": {
+                            "type": "object",
+                            "description": "Baseline invocation payload used for comparison.",
+                        },
+                        "max_attempts": {
+                            "type": "integer",
+                            "description": "Maximum autofix synthesis attempts.",
+                        },
+                        "provider": {
+                            "type": "string",
+                            "description": "LLM provider used for patch synthesis.",
+                        },
+                        "model": {
+                            "type": "string",
+                            "description": "LLM model used for patch synthesis.",
+                        },
                         "finding": {
                             "type": "object",
                             "description": (
