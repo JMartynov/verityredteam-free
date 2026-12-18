@@ -114,6 +114,14 @@ suppressed).
 | **SBOM, Drift & Baseline** | OWASP MCP Top 10 scorecard, SBOM component explorer with CycloneDX / SPDX download, baseline entry manager, inventory snapshot save and diff. |
 | **Stream & MCP Server** | Backend activity and `mcp_stream.log` timeline, local `verity serve` health probe, and copyable client configuration snippets for Claude Desktop, Cursor, VS Code, Windsurf, and Antigravity. |
 
+### Plugin tab views (`ViewerRegistry`)
+
+`GET /api/v1/tabs` lists extra tabs registered through `ViewerRegistry.register_tab`, and the
+UI renders them dynamically alongside the six built-in views. When `verity-pro` is installed,
+the plugin contributes the `discovery`, `acceptance`, `patch`, and `bundle` tabs, and
+`POST /api/v1/explain` is wired to the Pro explanation provider; in Free (no `verity-pro`),
+`POST /api/v1/explain` returns `403` with `"error": "PRO_FEATURE_REQUIRED"`.
+
 ---
 
 ## Backend activity log
@@ -199,11 +207,14 @@ otherwise under `.verity/reports/` in the workspace, so they persist across rest
 
 ## Free vs. Pro
 
-- Live SARIF export and `/api/v1/explain` return `403` with
+- Live SARIF export and `POST /api/v1/explain` return `403` with
   `"error": "PRO_FEATURE_REQUIRED"` when `verity-pro` is not installed. Nothing is written.
 - Viewing an **existing** `.sarif` file works in Free, fully offline.
 - Pro plugins extend the viewer through `ViewerRegistry` (`register_artifact_parser`,
   `register_api_route`, `register_tab`) discovered from the `verity.plugins` entry point.
+- When `verity-pro` is installed, `ViewerRegistry` tabs (`discovery`, `acceptance`, `patch`,
+  `bundle`) render dynamically in the UI via `GET /api/v1/tabs`, and `POST /api/v1/explain`
+  proxy-calls the Pro explanation provider instead of failing closed.
 
 ---
 

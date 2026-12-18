@@ -712,6 +712,7 @@ console on `http://127.0.0.1:8766` with one-click workstation audit, project sca
 and SQL / CVE checks at the top, plus six views (Findings & Reports, Scan Studio, SQL & Runtime
 Guards, Passports & CVEs, SBOM / Drift / Baseline, Stream & MCP Server). It is loopback-only,
 token-protected, served under a strict CSP, and prints one concise activity line per action.
+`ViewerRegistry` plugin tabs (`GET /api/v1/tabs`) render dynamically in the web viewer UI: when `verity-pro` is installed, the `discovery`, `acceptance`, `patch`, and `bundle` tabs appear alongside the built-in views and `POST /api/v1/explain` returns the Pro explanation instead of `PRO_FEATURE_REQUIRED`.
 See the [Local Web Control Center guide](https://jmartynov.github.io/verityredteam-free/latest/cli/web-viewer/).
 
 ### Interactive Onboarding & Safe Config Fix (`verity init`, `verity fix`)
