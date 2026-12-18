@@ -530,7 +530,7 @@ VERITY_TRANSPORT=stdio verity serve
 - `verity_database_guard` exposes `action="validate_role_assignment"` (with `options["role"]`, `options["persona"]`, `options["allowed_role"]`, `options["provider"]` defaulting to `"snowflake"`, and `options["policy_file"]`). Without `verity-pro`, it returns `PRO_FEATURE_REQUIRED` (`"verdict": "PRO_REQUIRED"`); with `[Pro]`, it delegates to `CloudWarehousePolicyEngine` (`src/verity/mcp_library/cloud_guard.py`) to evaluate `.agents/policies.yaml` `cloud_warehouse_governance` glob-based RBAC rules (`snowflake.restricted_roles`, `snowflake.persona_role_grants`, and `databricks.restricted_service_principals`) and return `policy_rule`, `matched_pattern`, `threat`, `persona`, and `violations`.
 - `verity_database_oracle`'s unified schema exposes `verify_physical_database` (`[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
 - `verity_remediation_ops`'s unified schema exposes `generate_safe_parameterized_query` honoring `options["dialect"]` (default `"postgres"`, `[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
-- `verity_remediation_ops` also exposes `synthesize_verified_patch` and `explain_finding_context` (`options["finding"]` and `options["snippet"]`), delegating to `set_autofix_provider` / `set_explain_provider` when registered and returning `PRO_FEATURE_REQUIRED` when `verity-pro` is absent.
+- `verity_remediation_ops` also exposes `synthesize_verified_patch` (options: `source_files`, `target_url`, `condition_id`, `exploit_call`, `baseline_call`, `max_attempts`, `provider`, `model`) and `explain_finding_context` (`options["finding"]` and `options["snippet"]`), delegating to `set_autofix_provider` / `set_explain_provider` when registered and returning `PRO_FEATURE_REQUIRED` when `verity-pro` is absent.
 
 ### Exit codes
 
@@ -613,6 +613,13 @@ verity init --all-clients --workspace --non-interactive -y --register-mcp --auto
 ~~~text
 verity fix --config-file PATH [--strategy STRATEGY ...] [--path PATH]
            [--write] [--output PATH] [--autofix]
+           [--finding-file PATH] [--dialect DIALECT] [--target-url URL]
+           [--condition-id ID] [--llm-provider PROVIDER] [--llm-model MODEL]
+           [--max-attempts INT] [--json]
+
+verity fix --autofix [--path PATH] [--finding-file PATH] [--dialect DIALECT]
+           [--target-url URL] [--condition-id ID] [--llm-provider PROVIDER]
+           [--llm-model MODEL] [--max-attempts INT] [--write] [--json]
 ~~~
 
 Remediates an MCP configuration file. Dry-run by default: no files are modified and
@@ -622,12 +629,20 @@ plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--config-file` | path | — | MCP configuration file to remediate (required) |
+| `--config-file` | path | — | MCP configuration file to remediate (required unless `--autofix` is used) |
 | `--strategy` | string (repeatable) | all Free strategies | `pin-versions`, `externalize-secrets`, `harden-config`, `ast-sql`, `ast-guard`, or `remediate-pr` |
 | `--path` | path | — | Source path for `[Pro]` AST strategies |
 | `--write` | flag | off | Write changes to disk (default is dry-run) |
 | `--output` | path | stdout | Write the remediation report to this path |
 | `--autofix` | flag | off | Synthesize verified autofix patches (`[Pro]`; requires `verity-pro`, returns `PRO_FEATURE_REQUIRED` exit code `2` when absent) |
+| `--finding-file` | path | — | Path to a JSON finding payload for `--autofix` |
+| `--dialect` | enum | — | SQL dialect for `--autofix` (`postgres`, `mysql`, `sqlite`, `duckdb`, `tsql`, `bigquery`, or `snowflake`) |
+| `--target-url` | URL | — | Target MCP endpoint URL for `--autofix` verification |
+| `--condition-id` | string | — | Vulnerability condition identifier for `--autofix` |
+| `--llm-provider` | string | — | LLM provider for `--autofix` synthesis |
+| `--llm-model` | string | — | LLM model for `--autofix` synthesis |
+| `--max-attempts` | integer | — | Maximum `--autofix` synthesis attempts |
+| `--json` | flag | off | Emit the `--autofix` result as JSON |
 
 ### Free strategies
 
@@ -637,7 +652,7 @@ plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
 
 ### Constraints
 
-- `--config-file` is required; a missing or unreadable file exits `2`.
+- `--config-file` is required unless `--autofix` is passed; a missing or unreadable file exits `2`.
 - `--strategy ast-sql`, `--strategy ast-guard`, `--strategy remediate-pr`, `--path`, or `--autofix` require `verity-pro`; without it Free fails closed with `PRO_FEATURE_REQUIRED` (exit code `2`).
 - Plaintext secrets are masked in all dry-run previews; dry-run preview is the default unless `--write` is passed (matching upstream `mcp-vulnerabilities >= 1.7.85` `handle_fix()` parity).
 
@@ -648,6 +663,7 @@ verity fix --config-file .mcp.json
 verity fix --config-file .mcp.json --strategy pin-versions --strategy externalize-secrets --strategy harden-config --write
 verity fix --config-file .mcp.json --strategy ast-sql
 verity fix --config-file .mcp.json --autofix
+verity fix --autofix --finding-file finding.json --target-url http://127.0.0.1:8000/sse --max-attempts 3 --write --json
 ~~~
 
 ### Exit codes
