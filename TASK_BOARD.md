@@ -1460,7 +1460,7 @@ Plan: [`FEATURE_REALISM_ACTION_PLAN_AND_TASKS.md`](docs/reports/FEATURE_REALISM_
 - [`M74_TASK_131_FREE_ELIMINATE_SYNC_PR_STARTUP_FAILURE.md`](docs/tasks/M74_TASK_131_FREE_ELIMINATE_SYNC_PR_STARTUP_FAILURE.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhPiH1s`)
 
 **Status & Deliverables**
-- **Status:** `Done` (P1, S — commits `a52d53a`, `7cd8fd7`, `8fbeb49`, `9266d79`)
+- **Status:** `Done` (P1, S — commits `a52d53a`, `1ba3688`, `c0f2a60`, `6f362a3`)
 - Switch `.github/workflows/check-cross-refs.yml` from `pull_request_target` to `pull_request` with `concurrency:`, and fix `.github/workflows/upstream-sync.yml` 4s merge-before-check-starts race.
 - Update `tests/unit/test_cross_repo_thread_linking.py` and align with `verityredteam` `TASK-125-PRO`.
 

@@ -63,6 +63,6 @@ uv run ruff check src tests scripts
 ## 6. Completion Commits
 
 - `a52d53a` — `chore(aider): apply task ci-fix-free changes`
-- `7cd8fd7` — `test(ci): add locked ATDD tests for Free M74 sync PR race`
-- `8fbeb49` — `chore(aider): apply task m74-free-fix changes`
-- `9266d79` — `chore(aider): apply task m74-free-fix changes`
+- `1ba3688` — `test(ci): add locked ATDD tests for Free M74 sync PR race`
+- `c0f2a60` — `chore(aider): apply task m74-free-fix changes`
+- `6f362a3` — `chore(aider): apply task m74-free-fix changes`
