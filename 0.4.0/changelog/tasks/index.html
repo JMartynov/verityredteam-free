@@ -4141,7 +4141,7 @@ documentation updates for unified MCP server mode and Pro skill workflows:</p>
 <li><strong>M71</strong> — Targeted Upstream Disclosure &amp; Embargo Guard (<code>TASK-128-FREE</code>) (Not Done)</li>
 <li><strong>M72</strong> — Dedicated Mention Linter, Comment Scanning &amp; Maintainer Bypass (<code>TASK-129-FREE</code>) (Not Done)</li>
 <li><strong>M73</strong> — External Curated List &amp; OSV.dev Feed Submissions (<code>TASK-130-FREE</code>) (Not Done)</li>
-<li><strong>M74</strong> — Eliminate 0-Job <code>startup_failure</code> Checks on Automated Sync PRs (<code>TASK-131-FREE</code>) (Not Done)</li>
+<li><strong>M74</strong> — Eliminate 0-Job <code>startup_failure</code> Checks on Automated Sync PRs (<code>TASK-131-FREE</code>) (Done)</li>
 <li><strong>M75</strong> — OSV.dev &amp; Downstream Consumer Verification (<code>TASK-132-FREE</code>) (Not Done)</li>
 <li><strong>M76</strong> — 15-Client MCP Config Parity &amp; Zed Command Unwrapping (<code>TASK-133-FREE</code>) (Done)</li>
 </ul>
@@ -4597,7 +4597,7 @@ documentation updates for unified MCP server mode and Pro skill workflows:</p>
 <tr>
 <td>TASK-131, TASK-125</td>
 <td>M74</td>
-<td>Not Done</td>
+<td>Done</td>
 <td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
 </tr>
 <tr>
@@ -5202,7 +5202,7 @@ documentation updates for unified MCP server mode and Pro skill workflows:</p>
 <h3 id="m74-eliminate-0-job-startup_failure-checks-on-automated-sync-prs-task-131-free">M74 — Eliminate 0-Job <code>startup_failure</code> Checks on Automated Sync PRs (<code>TASK-131-FREE</code>)<a class="headerlink" href="#m74-eliminate-0-job-startup_failure-checks-on-automated-sync-prs-task-131-free" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
-<li><strong>Status:</strong> Not Done</li>
+<li><strong>Status:</strong> Done</li>
 <li><strong>Scope:</strong> Fix <code>.github/workflows/check-cross-refs.yml</code> (<code>pull_request_target</code> -&gt; <code>pull_request</code> + <code>concurrency:</code>) and <code>.github/workflows/upstream-sync.yml</code> (4s merge-before-check-starts race), update <code>tests/unit/test_cross_repo_thread_linking.py</code> (cross-ref <code>verityredteam</code> <code>TASK-125-PRO</code>)</li>
 <li><strong>Task references:</strong> TASK-131, TASK-125</li>
 <li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>
