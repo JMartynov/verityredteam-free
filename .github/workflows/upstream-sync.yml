@@ -223,11 +223,13 @@ jobs:
             CHECKS=0
             for _ in $(seq 1 12); do
               CHECKS="$(gh pr view "$PR_URL" --json statusCheckRollup --jq '.statusCheckRollup | length' 2>/dev/null || echo 0)"
+              CHECKS="${CHECKS:-0}"
               if [ ${CHECKS} -gt 0 ]; then
                 break
               fi
               sleep 5
             done
+            CHECKS="${CHECKS:-0}"
             if [ ${CHECKS} -gt 0 ]; then
               if gh pr checks "$PR_URL" --watch --interval 10; then
                 gh pr merge --squash "$PR_URL"
