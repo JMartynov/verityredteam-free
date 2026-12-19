@@ -313,7 +313,7 @@ def test_git_trailers_and_provenance_workflow_guard(tmp_path: Path) -> None:
     assert "Package-PURL: pkg:pypi/mcp-vulnerabilities@" in sync_raw
     assert "secrets.REPO_DISPATCH_PAT" in sync_raw
     assert "gh pr checks" in sync_raw
-    assert "gh pr merge --auto --squash" in sync_raw
+    assert "gh pr merge --squash" in sync_raw
 
     tap_raw = HOMEBREW_TAP_WF_PATH.read_text(encoding="utf-8")
     assert "automation/bump-v" in tap_raw
