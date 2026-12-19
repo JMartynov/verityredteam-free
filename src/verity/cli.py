@@ -2320,6 +2320,170 @@ def _cmd_fix(args: argparse.Namespace) -> int:
     return 0
 
 
+def _drift_sandbox_path(args: argparse.Namespace) -> Path | None:
+    raw = getattr(args, "sandbox_root", None)
+    return Path(raw) if raw else None
+
+
+def _drift_baseline_path(
+    args: argparse.Namespace, sandbox: Path | None
+) -> Path:
+    from verity.drift.store import ConfigSnapshotStore
+
+    raw = getattr(args, "baseline", None)
+    if raw:
+        return Path(raw)
+    return ConfigSnapshotStore().default_baseline_path(sandbox)
+
+
+def _render_drift_text(report: Any) -> str:
+    lines = [f"Drift status: {report.status}"]
+    if report.events:
+        for event in report.events:
+            lines.append(
+                f"- [{event.severity}] {event.event_type.value} "
+                f"{event.client}/{event.server_name}: {event.message}"
+            )
+    else:
+        lines.append("No configuration drift detected.")
+    return "\n".join(lines)
+
+
+def _cmd_drift_snapshot(args: argparse.Namespace) -> int:
+    from verity.drift.detector import DriftDetector
+    from verity.drift.store import ConfigSnapshotStore
+
+    sandbox = _drift_sandbox_path(args)
+    target = _drift_baseline_path(args, sandbox)
+    try:
+        snapshot = DriftDetector(sandbox_root=sandbox).build_snapshot()
+        ConfigSnapshotStore().save(snapshot, target)
+    except Exception as exc:
+        print(f"Drift snapshot failed: {exc}", file=sys.stderr)
+        return 1
+
+    if getattr(args, "format", "text") == "json":
+        text = json.dumps(snapshot.to_dict(), indent=2)
+    else:
+        text = (
+            f"Saved drift baseline to {target} "
+            f"({len(snapshot.servers)} server(s), "
+            f"hash {snapshot.content_hash[:12]})."
+        )
+    _emit(text, getattr(args, "output", None))
+    return 0
+
+
+def _cmd_drift_check(args: argparse.Namespace) -> int:
+    from verity.drift.detector import DriftDetector
+    from verity.drift.store import ConfigSnapshotStore
+
+    sandbox = _drift_sandbox_path(args)
+    baseline_path = _drift_baseline_path(args, sandbox)
+    try:
+        baseline = ConfigSnapshotStore().load(baseline_path)
+    except Exception as exc:
+        print(f"Failed to load drift baseline: {exc}", file=sys.stderr)
+        return 1
+
+    try:
+        detector = DriftDetector(sandbox_root=sandbox)
+        current = detector.build_snapshot()
+        report = detector.diff(
+            baseline, current, audit=bool(getattr(args, "audit", False))
+        )
+    except Exception as exc:
+        print(f"Drift check failed: {exc}", file=sys.stderr)
+        return 1
+
+    fmt = getattr(args, "format", "text")
+    exit_code = 2 if report.has_drift else 0
+
+    if fmt == "sarif":
+        exporter = _load_sarif_exporter()
+        pro_available = _pro_plugin_available()
+        if exporter is None or not pro_available:
+            payload = {
+                "error": "PRO_FEATURE_REQUIRED",
+                "code": "PRO_FEATURE_REQUIRED",
+                "feature": "drift_sarif",
+                "message": (
+                    "SARIF export for drift detection requires the "
+                    "verity-pro plugin."
+                ),
+            }
+            _emit(json.dumps(payload, indent=2), getattr(args, "output", None))
+            return exit_code
+        try:
+            exported = exporter(report.to_dict())
+        except Exception as exc:
+            print(f"SARIF export failed: {exc}", file=sys.stderr)
+            return 1
+        text = (
+            exported
+            if isinstance(exported, str)
+            else json.dumps(exported, indent=2)
+        )
+        _emit(text, getattr(args, "output", None))
+        return exit_code
+
+    text = (
+        json.dumps(report.to_dict(), indent=2)
+        if fmt == "json"
+        else _render_drift_text(report)
+    )
+    _emit(text, getattr(args, "output", None))
+    return exit_code
+
+
+def _cmd_drift_watch(args: argparse.Namespace) -> int:
+    from verity.drift.detector import DriftDetector
+    from verity.drift.store import ConfigSnapshotStore
+    from verity.drift.watcher import ContinuousWatcher
+
+    sandbox = _drift_sandbox_path(args)
+    baseline_path = _drift_baseline_path(args, sandbox)
+    try:
+        ConfigSnapshotStore().load(baseline_path)
+    except Exception as exc:
+        print(f"Failed to load drift baseline: {exc}", file=sys.stderr)
+        return 1
+
+    fmt = getattr(args, "format", "text")
+    output = getattr(args, "output", None)
+    buffered: list[str] = []
+    any_drift = False
+
+    def on_report(report: Any) -> None:
+        nonlocal any_drift
+        if report.has_drift:
+            any_drift = True
+        if fmt == "json":
+            text = json.dumps(report.to_dict(), indent=2)
+        elif fmt == "jsonl":
+            text = json.dumps(report.to_dict(), separators=(",", ":"))
+        else:
+            text = _render_drift_text(report)
+        if output:
+            buffered.append(text)
+        else:
+            sys.stdout.write(text + "\n")
+            sys.stdout.flush()
+
+    watcher = ContinuousWatcher(
+        detector=DriftDetector(sandbox_root=sandbox),
+        baseline_path=baseline_path,
+        interval=float(getattr(args, "interval", 2.0)),
+        max_cycles=getattr(args, "max_cycles", None),
+        on_report=on_report,
+        audit=bool(getattr(args, "audit", False)),
+    )
+    watcher.run()
+    if output and buffered:
+        Path(output).write_text("\n".join(buffered) + "\n", encoding="utf-8")
+    return 2 if any_drift else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the Verity argument parser."""
     parser = argparse.ArgumentParser(prog="verity", description="Verity MCP security toolkit.")
@@ -2849,6 +3013,106 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit the --autofix result as JSON.",
     )
     fix.set_defaults(func=_cmd_fix)
+
+    drift = subparsers.add_parser(
+        "drift",
+        help="Detect drift in MCP configurations over time.",
+    )
+    drift_sub = drift.add_subparsers(dest="drift_action", required=True)
+
+    drift_snapshot = drift_sub.add_parser(
+        "snapshot", help="Save a baseline snapshot of current MCP configs."
+    )
+    drift_snapshot.add_argument(
+        "--baseline",
+        default=None,
+        help="Path to write the baseline snapshot.",
+    )
+    drift_snapshot.add_argument(
+        "--sandbox-root",
+        dest="sandbox_root",
+        default=None,
+        help="Restrict config discovery to this directory.",
+    )
+    drift_snapshot.add_argument(
+        "--format",
+        choices=("text", "json"),
+        default="text",
+        help="Output format.",
+    )
+    drift_snapshot.add_argument(
+        "--output", default=None, help="Write output to this path."
+    )
+    drift_snapshot.set_defaults(func=_cmd_drift_snapshot)
+
+    drift_check = drift_sub.add_parser(
+        "check", help="Check current MCP configs for drift against a baseline."
+    )
+    drift_check.add_argument(
+        "--baseline", default=None, help="Path to the baseline snapshot."
+    )
+    drift_check.add_argument(
+        "--sandbox-root",
+        dest="sandbox_root",
+        default=None,
+        help="Restrict config discovery to this directory.",
+    )
+    drift_check.add_argument(
+        "--format",
+        choices=("text", "json", "sarif"),
+        default="text",
+        help="Output format.",
+    )
+    drift_check.add_argument(
+        "--output", default=None, help="Write output to this path."
+    )
+    drift_check.add_argument(
+        "--audit",
+        action="store_true",
+        help="Include a consolidated audit summary in the report.",
+    )
+    drift_check.set_defaults(func=_cmd_drift_check)
+
+    drift_watch = drift_sub.add_parser(
+        "watch", help="Continuously watch MCP configs for drift."
+    )
+    drift_watch.add_argument(
+        "--baseline", default=None, help="Path to the baseline snapshot."
+    )
+    drift_watch.add_argument(
+        "--sandbox-root",
+        dest="sandbox_root",
+        default=None,
+        help="Restrict config discovery to this directory.",
+    )
+    drift_watch.add_argument(
+        "--interval",
+        type=float,
+        default=2.0,
+        help="Polling interval in seconds.",
+    )
+    drift_watch.add_argument(
+        "--max-cycles",
+        dest="max_cycles",
+        type=int,
+        default=None,
+        help="Stop after this many polling cycles.",
+    )
+    drift_watch.add_argument(
+        "--format",
+        choices=("text", "json", "jsonl"),
+        default="text",
+        help="Output format.",
+    )
+    drift_watch.add_argument(
+        "--output", default=None, help="Write output to this path."
+    )
+    drift_watch.add_argument(
+        "--audit",
+        action="store_true",
+        help="Include a consolidated audit summary in each report.",
+    )
+    drift_watch.set_defaults(func=_cmd_drift_watch)
 
     return parser
 
