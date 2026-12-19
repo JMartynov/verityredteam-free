@@ -13,6 +13,10 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
 jobs:
   upstream-sync:
     name: Sync upstream data packages
@@ -216,6 +220,24 @@ jobs:
 
           PR_URL="$(gh pr list --head "$BRANCH" --base main --state open --json url --jq '.[0].url // empty' 2>/dev/null || true)"
           if [ -n "$PR_URL" ]; then
-            gh pr checks "$PR_URL" --watch --interval 10 || true
-            gh pr merge --auto --squash "$PR_URL" || gh pr merge --squash "$PR_URL"
+            CHECKS=0
+            for _ in $(seq 1 12); do
+              CHECKS="$(gh pr view "$PR_URL" --json statusCheckRollup --jq '.statusCheckRollup | length' 2>/dev/null || echo 0)"
+              if [ ${CHECKS} -gt 0 ]; then
+                break
+              fi
+              sleep 5
+            done
+            if [ ${CHECKS} -gt 0 ]; then
+              if gh pr checks "$PR_URL" --watch --interval 10; then
+                gh pr merge --squash "$PR_URL"
+              else
+                echo "::warning::CI checks did not pass for $PR_URL; leaving PR open."
+              fi
+            else
+              echo "::warning::No CI checks registered for $PR_URL within 60s; leaving PR open to prevent 0-job failure."
+              if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+                echo "- No CI checks registered for $PR_URL within 60s; left PR open." >> "$GITHUB_STEP_SUMMARY"
+              fi
+            fi
           fi
