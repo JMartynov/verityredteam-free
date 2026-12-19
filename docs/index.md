@@ -15,6 +15,7 @@ AI agents now hold credentials, execute shell commands, query production databas
 - **Database-aware.** Validate SQL across seven dialects and detect BOLA/IDOR patterns in AI database agents.
 - **CI-ready.** Deterministic exit codes, JSON/SARIF output, and policy gates for pull requests.
 - **Assistant-integrated.** `verity serve` exposes scanning, guarding, oracle, and remediation tools over MCP.
+- **Drift-aware.** `verity drift` baselines redacted workstation MCP configs at `~/.verity/drift/baseline.json` (`0600`) and polls continuously for added, removed, or mutated servers (exit `0` clean, `2` drift, `1` error).
 
 ---
 

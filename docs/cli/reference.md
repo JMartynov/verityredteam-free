@@ -11,7 +11,8 @@ verity
 ├── serve   expose the scanner over a transport
 ├── view    local web control center & report explorer
 ├── init    interactive onboarding wizard & project scaffolding
-└── fix     safe MCP configuration remediation
+├── fix     safe MCP configuration remediation
+└── drift   continuous workstation config drift & secret daemon
 ~~~
 
 ## Global conventions
@@ -674,6 +675,76 @@ verity fix --autofix --finding-file finding.json --target-url http://127.0.0.1:8
 | --- | --- |
 | `0` | Dry-run preview or `--write` completed |
 | `2` | Usage error, missing `--config-file`, or gated `[Pro]` strategy (`PRO_FEATURE_REQUIRED`) |
+
+---
+
+## verity drift
+
+~~~text
+verity drift snapshot [--baseline PATH] [--sandbox-root PATH] [--format text|json] [--output PATH]
+
+verity drift check [--baseline PATH] [--sandbox-root PATH] [--format text|json|sarif] [--output PATH] [--audit]
+
+verity drift watch [--baseline PATH] [--sandbox-root PATH] [--interval FLOAT] [--max-cycles INT] [--format text|json|jsonl] [--output PATH] [--audit]
+~~~
+
+Continuous workstation configuration drift and secret daemon. `verity drift` stores a
+redacted baseline snapshot at `~/.verity/drift/baseline.json` with POSIX `0600`
+permissions and uses zero-dependency polling instead of filesystem watcher libraries.
+
+### verity drift snapshot
+
+Saves a redacted baseline snapshot of current MCP configs.
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--baseline` | path | `~/.verity/drift/baseline.json` | Baseline snapshot path (written with POSIX `0600` permissions) |
+| `--sandbox-root` | path | — | Restrict config discovery to this directory |
+| `--format` | enum | `text` | `text` or `json` |
+| `--output` | path | stdout | Write output to this path |
+
+Exit codes: `0` on success; `1` on error.
+
+### verity drift check
+
+Checks current MCP configs for drift against a baseline.
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--baseline` | path | `~/.verity/drift/baseline.json` | Baseline snapshot path |
+| `--sandbox-root` | path | — | Restrict config discovery to this directory |
+| `--format` | enum | `text` | `text`, `json`, or `sarif` (`sarif` is `[Pro]`) |
+| `--output` | path | stdout | Write output to this path |
+| `--audit` | flag | off | Include a consolidated audit summary in the report |
+
+Exit codes: `0` when no drift, `2` when drift is detected, `1` on error (for example,
+missing baseline). `--format sarif` requires `verity-pro`; when it is absent, Free returns
+a `PRO_FEATURE_REQUIRED` JSON payload while preserving the `0`/`2` exit code.
+
+### verity drift watch
+
+Continuously watches MCP configs for drift using zero-dependency polling.
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--baseline` | path | `~/.verity/drift/baseline.json` | Baseline snapshot path |
+| `--sandbox-root` | path | — | Restrict config discovery to this directory |
+| `--interval` | float | `2.0` | Polling interval in seconds |
+| `--max-cycles` | integer | — | Stop after this many polling cycles (optional) |
+| `--format` | enum | `text` | `text`, `json`, or `jsonl` |
+| `--output` | path | stdout | Write output to this path |
+| `--audit` | flag | off | Include a consolidated audit summary in each report |
+
+Exit codes: `0` when clean, `2` when drift is detected, `1` on error.
+
+### Examples
+
+~~~bash
+verity drift snapshot
+verity drift check --format json
+verity drift check --baseline ~/.verity/drift/baseline.json --audit --format sarif
+verity drift watch --interval 2.0 --max-cycles 3 --format jsonl
+~~~
 
 ---
 

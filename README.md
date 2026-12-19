@@ -732,6 +732,21 @@ verity fix --autofix --finding-file finding.json --target-url http://127.0.0.1:8
 verity init --all-clients --workspace --non-interactive -y --register-mcp --auto-approve
 ```
 
+### Continuous Configuration Drift & Secret Daemon (`verity drift`)
+
+`verity drift` baselines and continuously monitors workstation MCP configuration state using a redacted snapshot at `~/.verity/drift/baseline.json` (POSIX `0600`) and zero-dependency polling. Exit codes: `0` when clean, `2` when drift is detected, `1` on error.
+
+```bash
+verity drift snapshot
+verity drift check --format json
+verity drift check --baseline ~/.verity/drift/baseline.json --audit --format sarif
+verity drift watch --interval 2.0 --max-cycles 3 --format jsonl
+```
+
+- `verity drift snapshot` — saves the redacted baseline snapshot (`--baseline`, `--sandbox-root`, `--format text|json`, `--output`).
+- `verity drift check` — diffs current configs against the baseline (`--baseline`, `--sandbox-root`, `--audit`, `--format text|json|sarif`, `--output`); `sarif` is `[Pro]` and returns `PRO_FEATURE_REQUIRED` without `verity-pro`.
+- `verity drift watch` — zero-dependency polling daemon (`--interval`, `--max-cycles`, `--audit`, `--format text|json|jsonl`, `--output`).
+
 ### Opt-In LLM Semantic Alignment (`--llm-assist`)
 
 `--llm-assist` is strictly opt-in: without it, `verity scan` makes zero HTTP/LLM calls and stays 100% deterministic offline.
