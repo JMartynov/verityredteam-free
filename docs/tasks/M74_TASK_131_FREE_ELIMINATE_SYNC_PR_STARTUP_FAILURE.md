@@ -2,7 +2,7 @@
 task_id: M74
 alias: TASK-131-FREE
 title: "Eliminate 0-Job startup_failure Checks on Automated Sync PRs"
-status: Not Done
+status: Done
 priority: Medium (P1)
 size: S
 estimate_days: 1
@@ -54,8 +54,15 @@ uv run ruff check src tests scripts
 
 ## 5. Execution Checklist
 
-- [ ] `AC-74.1` implemented (`.github/workflows/check-cross-refs.yml` uses `pull_request` + `concurrency:`)
-- [ ] `AC-74.2` implemented (`.github/workflows/upstream-sync.yml` fixes 4s merge-before-check-starts race)
-- [ ] `AC-74.3` verified (`tests/unit/test_cross_repo_thread_linking.py` & `test_workflow_hygiene.py` green; coordinated with `verityredteam` `TASK-125-PRO`)
-- [ ] `AC-74.4` verified green (`ruff` + full `pytest`)
-- [ ] Board #5 item `PVTI_lAHOD-xmQM4Br351zhPiH1s` synced & status updated
+- [x] `AC-74.1` implemented (`.github/workflows/check-cross-refs.yml` uses `pull_request` + `concurrency:`)
+- [x] `AC-74.2` implemented (`.github/workflows/upstream-sync.yml` fixes 4s merge-before-check-starts race)
+- [x] `AC-74.3` verified (`tests/unit/test_cross_repo_thread_linking.py` & `test_workflow_hygiene.py` green; coordinated with `verityredteam` `TASK-125-PRO`)
+- [x] `AC-74.4` verified green (`ruff` + full `pytest`)
+- [x] Board #5 item `PVTI_lAHOD-xmQM4Br351zhPiH1s` synced & status updated
+
+## 6. Completion Commits
+
+- `a52d53a` — `chore(aider): apply task ci-fix-free changes`
+- `7cd8fd7` — `test(ci): add locked ATDD tests for Free M74 sync PR race`
+- `8fbeb49` — `chore(aider): apply task m74-free-fix changes`
+- `9266d79` — `chore(aider): apply task m74-free-fix changes`

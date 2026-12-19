@@ -118,7 +118,7 @@ flowchart TD
 - `M65` (`Not Done` — Production `httpx` client & multi-span grounding for `verity scan --llm-assist`)
 - `M71` (`Not Done` — Targeted Upstream Disclosure & Embargo Guard)
 - `M72` (`Not Done` — Dedicated Mention Linter, Comment Scanning & Maintainer Bypass)
-- `M74` (`Not Done` — Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs)
+- `M74` (`Done` — Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs)
 - `M75` (`Not Done` — OSV.dev & Downstream Consumer Verification)
 
 ### Low Priority (`P2`) Queue (`Not Done`)
@@ -128,7 +128,7 @@ flowchart TD
 
 ### Grouped by Decisions / Target Files / Purposes
 
-1. *Group A — Zero-Friction Distribution & CI/CD Adoption* (`M30` [Done], `M31` [Done], `M32` [Done], `M48` [Done], `M76` [Done], `M60`, `M61`, `M62`, `M63`, `M74`)
+1. *Group A — Zero-Friction Distribution & CI/CD Adoption* (`M30` [Done], `M31` [Done], `M32` [Done], `M48` [Done], `M76` [Done], `M74` [Done], `M60`, `M61`, `M62`, `M63`)
 2. *Group B — Multi-Language & Multi-Framework SAST Expansion* (`M33` [Done], `M34` [Done], `M52` [Done], `M39` [Done])
 3. *Group C — Transport, Deception & Supply-Chain Hardening* (`M35` [Done], `M36` [Done], `M46` [Done], `M51` [Done], `M53` [Done], `M44` [Done], `M67` [Done], `M68` [Done], `M69` [Done], `M70` [Done], `M57`, `M64`, `M71`, `M72`, `M73`, `M75`)
 4. *Group D — Agent Guidance, Local Viewer & Opt-In Advisory Hooks* (`M37` [Done], `M47` [Done], `M49` [Done], `M50` [Done], `M40` [Done], `M43` [Done], `M56`, `M58`, `M59`, `M65`, `M66`)
@@ -218,7 +218,7 @@ flowchart TD
 | **M71** | **Targeted Upstream Disclosure & Embargo Guard (`TASK-128-FREE`)** | `SECURITY.md`, `scripts/check_embargo.py` disclosure state machine (`not-applicable` -> `pending-triage` -> `embargoed` -> `disclosed`/`metadata-issue-opened`, `human_reviewed_by` & PVR preflight), `.github/workflows/embargo-guard.yml`, `docs/ecosystem/disclosure_templates.md`, `.github/ISSUE_TEMPLATE/`, `tests/unit/test_embargo_guard.py` | [M71_TASK_128_FREE_TARGETED_DISCLOSURE_EMBARGO_GUARD.md](docs/tasks/M71_TASK_128_FREE_TARGETED_DISCLOSURE_EMBARGO_GUARD.md) | `Not Done` | [View Item #M71](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhPiHls`) |
 | **M72** | **Dedicated Mention Linter, Comment Scanning & Maintainer Bypass (`TASK-129-FREE`)** | `.github/workflows/lint-mentions.yml` (`issue_comment`, `pull_request_review_comment`, `pull_request`, `approved-upstream-ping` bypass, `fingerprints/**/*.json` & `vulnerabilities/**/*.json` coverage), `scripts/lint_mentions.py`, `tests/unit/test_mention_linter.py` | [M72_TASK_129_FREE_DEDICATED_MENTION_LINTER_COMMENT_SCANNING.md](docs/tasks/M72_TASK_129_FREE_DEDICATED_MENTION_LINTER_COMMENT_SCANNING.md) | `Not Done` | [View Item #M72](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhPiHqs`) |
 | **M73** | **External Curated List & OSV.dev Feed Submissions (`TASK-130-FREE`)** | One-time external PRs/registrations to `awesome-mcp-servers` and public OSV.dev feed aggregators per `docs/ecosystem/curated_lists.md` & `scripts/package_osv_feed.py::validate_curated_list_submission` | [M73_TASK_130_FREE_EXTERNAL_CURATED_LIST_AND_OSV_SUBMISSIONS.md](docs/tasks/M73_TASK_130_FREE_EXTERNAL_CURATED_LIST_AND_OSV_SUBMISSIONS.md) | `Not Done` | [View Item #M73](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhPiHwM`) |
-| **M74** | **Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs (`TASK-131-FREE`)** | Fix `.github/workflows/check-cross-refs.yml` (`pull_request_target` -> `pull_request` + `concurrency:`) and `.github/workflows/upstream-sync.yml` (4s merge-before-check-starts race), update `tests/unit/test_cross_repo_thread_linking.py` (cross-ref `verityredteam` `TASK-125-PRO`) | [M74_TASK_131_FREE_ELIMINATE_SYNC_PR_STARTUP_FAILURE.md](docs/tasks/M74_TASK_131_FREE_ELIMINATE_SYNC_PR_STARTUP_FAILURE.md) | `Not Done` | [View Item #M74](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhPiH1s`) |
+| **M74** | **Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs (`TASK-131-FREE`)** | Fix `.github/workflows/check-cross-refs.yml` (`pull_request_target` -> `pull_request` + `concurrency:`) and `.github/workflows/upstream-sync.yml` (4s merge-before-check-starts race), update `tests/unit/test_cross_repo_thread_linking.py` (cross-ref `verityredteam` `TASK-125-PRO`) | [M74_TASK_131_FREE_ELIMINATE_SYNC_PR_STARTUP_FAILURE.md](docs/tasks/M74_TASK_131_FREE_ELIMINATE_SYNC_PR_STARTUP_FAILURE.md) | `Done` | [View Item #M74](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhPiH1s`) |
 | **M75** | **OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`)** | End-to-end ingestion check of `mcp-vulnerabilities-osv.zip` / `osv-records.zip` via `osv-scanner` offline/feed mode in CI / `.github/workflows/e2e-containers.yml` + `tests/unit/test_osv_consumer_parity.py` | [M75_TASK_132_FREE_OSV_CONSUMER_VERIFICATION.md](docs/tasks/M75_TASK_132_FREE_OSV_CONSUMER_VERIFICATION.md) | `Not Done` | [View Item #M75](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhPiH6U`) |
 | **M76** | **15-Client MCP Config Parity & Zed Command Unwrapping (`TASK-133-FREE`)** | Unwrap nested `command` dicts for Zed (`path`/`args`/`env`) & VS Code/Copilot (`command`/`args`/`env`), add Linux Claude Desktop + Windows Zed/Goose paths, include `<cwd>/.cursor/mcp.json` under `ClientType.CURSOR`, add `tests/unit/test_config_scanner_parity.py` | [M76_15_client_mcp_config_parity.md](docs/tasks/M76_15_client_mcp_config_parity.md) | `Done` | [View Item #M76](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhQpz-s`) |
 
@@ -1460,7 +1460,7 @@ Plan: [`FEATURE_REALISM_ACTION_PLAN_AND_TASKS.md`](docs/reports/FEATURE_REALISM_
 - [`M74_TASK_131_FREE_ELIMINATE_SYNC_PR_STARTUP_FAILURE.md`](docs/tasks/M74_TASK_131_FREE_ELIMINATE_SYNC_PR_STARTUP_FAILURE.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhPiH1s`)
 
 **Status & Deliverables**
-- **Status:** `Not Done` (P1, S)
+- **Status:** `Done` (P1, S — commits `a52d53a`, `7cd8fd7`, `8fbeb49`, `9266d79`)
 - Switch `.github/workflows/check-cross-refs.yml` from `pull_request_target` to `pull_request` with `concurrency:`, and fix `.github/workflows/upstream-sync.yml` 4s merge-before-check-starts race.
 - Update `tests/unit/test_cross_repo_thread_linking.py` and align with `verityredteam` `TASK-125-PRO`.
 

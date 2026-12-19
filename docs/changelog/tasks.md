@@ -322,7 +322,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M71** — Targeted Upstream Disclosure & Embargo Guard (`TASK-128-FREE`) (Not Done)
 - **M72** — Dedicated Mention Linter, Comment Scanning & Maintainer Bypass (`TASK-129-FREE`) (Not Done)
 - **M73** — External Curated List & OSV.dev Feed Submissions (`TASK-130-FREE`) (Not Done)
-- **M74** — Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs (`TASK-131-FREE`) (Not Done)
+- **M74** — Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs (`TASK-131-FREE`) (Done)
 - **M75** — OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`) (Not Done)
 - **M76** — 15-Client MCP Config Parity & Zed Command Unwrapping (`TASK-133-FREE`) (Done)
 
@@ -403,7 +403,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-128 | M71 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-129 | M72 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-130 | M73 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-131, TASK-125 | M74 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-131, TASK-125 | M74 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-132 | M75 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-133 | M76 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 
@@ -996,7 +996,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M74 — Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs (`TASK-131-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Not Done
+- **Status:** Done
 - **Scope:** Fix `.github/workflows/check-cross-refs.yml` (`pull_request_target` -> `pull_request` + `concurrency:`) and `.github/workflows/upstream-sync.yml` (4s merge-before-check-starts race), update `tests/unit/test_cross_repo_thread_linking.py` (cross-ref `verityredteam` `TASK-125-PRO`)
 - **Task references:** TASK-131, TASK-125
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
