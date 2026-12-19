@@ -224,6 +224,24 @@ flowchart TD
 
 ---
 
+## Cross-Repo Epics (GitHub Project #2)
+
+### EPIC-2: Continuous Workstation Configuration Drift & Secret Daemon (`verityredteam#91`)
+
+| Field | Value |
+| --- | --- |
+| **Issue** | `verityredteam#91` |
+| **Project #2 Item** | [Project #2](https://github.com/users/JMartynov/projects/2) (`PVTI_lAHOD-xmQM4BfzE2zg7Yd4g`) |
+| **Priority** | P1 |
+| **Status** | **Done** |
+
+**Deliverables**
+- `src/verity/drift/` (`models.py`, `store.py`, `detector.py`, `watcher.py`): redacted baseline snapshots (`~/.verity/drift/baseline.json`, POSIX `0600`), structural/secret drift detection, and zero-dependency polling watcher.
+- `verity drift snapshot`, `verity drift check` (`--audit`, `--format text|json|sarif` with Pro-gated SARIF), and `verity drift watch` (`--interval`, `--max-cycles`, `--format text|json|jsonl`), exit codes `0` (clean), `2` (drift), `1` (error).
+- Documentation updated in `README.md`, `docs/cli/reference.md`, and `docs/index.md`.
+
+---
+
 ## 🏗️ Detailed Migration Task Specifications
 
 ---
@@ -1464,3 +1482,4 @@ Plan: [`FEATURE_REALISM_ACTION_PLAN_AND_TASKS.md`](docs/reports/FEATURE_REALISM_
 - **Status:** `Done` (P0, S)
 - Unwrap nested `command` dicts for Zed (`path`/`args`/`env`) and VS Code/Copilot (`command`/`args`/`env`) in `src/verity/discovery/config_scanner.py` so `DiscoveredServerConfig.command` is always a `str`.
 - Add Linux Claude Desktop (`~/.config/claude-desktop/config.json`), Windows Zed (`%LOCALAPPDATA%\Zed\settings.json`), and Windows Goose (`%LOCALAPPDATA%\goose\config.yaml`) paths, include `<cwd>/.cursor/mcp.json` under `ClientType.CURSOR` (deduplicated with `WORKSPACE`), and verify via `tests/unit/test_config_scanner_parity.py`.
+
