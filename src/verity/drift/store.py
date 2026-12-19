@@ -11,6 +11,19 @@ from pathlib import Path
 from verity.drift.models import DriftSnapshot
 
 
+def _fsync_directory(directory: Path) -> None:
+    """Best-effort fsync of *directory* so a rename is durable."""
+    try:
+        fd = os.open(str(directory), os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        with contextlib.suppress(OSError):
+            os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 class ConfigSnapshotStore:
     """Atomic loader/saver for drift baseline snapshots."""
 
@@ -63,11 +76,15 @@ class ConfigSnapshotStore:
             handle.write(serialized)
             handle.flush()
             os.fsync(handle.fileno())
+            if hasattr(os, "fchmod"):
+                with contextlib.suppress(OSError):
+                    os.fchmod(handle.fileno(), 0o600)
             temp_name = handle.name
         try:
             os.chmod(temp_name, 0o600)
             os.replace(temp_name, target)
             os.chmod(target, 0o600)
+            _fsync_directory(target.parent)
         except Exception:
             with contextlib.suppress(OSError):
                 os.unlink(temp_name)

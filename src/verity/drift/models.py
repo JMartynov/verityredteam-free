@@ -40,6 +40,30 @@ class DriftEvent:
             "details": self.details,
         }
 
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> DriftEvent:
+        """Deserialize an event, validating its event type."""
+        if not isinstance(data, dict):
+            raise ValueError("Drift event must be a JSON object")
+        raw_type = data.get("event_type") or ""
+        try:
+            event_type = DriftEventType(str(raw_type))
+        except ValueError as exc:
+            raise ValueError(
+                f"Unknown drift event type: {raw_type!r}"
+            ) from exc
+        details = data.get("details")
+        if not isinstance(details, dict):
+            details = {}
+        return cls(
+            event_type=event_type,
+            client=str(data.get("client") or ""),
+            server_name=str(data.get("server_name") or ""),
+            severity=str(data.get("severity") or "INFO"),
+            message=str(data.get("message") or ""),
+            details=dict(details),
+        )
+
 
 @dataclass
 class DriftSnapshot:
@@ -113,3 +137,30 @@ class DriftReport:
         if self.audit_summary is not None:
             payload["audit_summary"] = self.audit_summary
         return payload
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> DriftReport:
+        """Deserialize a report, reconstructing nested drift events."""
+        if not isinstance(data, dict):
+            raise ValueError("Drift report must be a JSON object")
+        raw_events = data.get("events") or []
+        events: list[DriftEvent] = []
+        if isinstance(raw_events, list):
+            for item in raw_events:
+                if isinstance(item, dict):
+                    events.append(DriftEvent.from_dict(item))
+        audit_summary = data.get("audit_summary")
+        if not isinstance(audit_summary, dict):
+            audit_summary = None
+        status = str(
+            data.get("status")
+            or ("DRIFT_DETECTED" if events else "NO_DRIFT")
+        )
+        return cls(
+            status=status,
+            events=events,
+            timestamp=str(data.get("timestamp") or ""),
+            baseline_hash=str(data.get("baseline_hash") or ""),
+            current_hash=str(data.get("current_hash") or ""),
+            audit_summary=audit_summary,
+        )

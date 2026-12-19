@@ -2470,15 +2470,19 @@ def _cmd_drift_watch(args: argparse.Namespace) -> int:
             sys.stdout.write(text + "\n")
             sys.stdout.flush()
 
-    watcher = ContinuousWatcher(
-        detector=DriftDetector(sandbox_root=sandbox),
-        baseline_path=baseline_path,
-        interval=float(getattr(args, "interval", 2.0)),
-        max_cycles=getattr(args, "max_cycles", None),
-        on_report=on_report,
-        audit=bool(getattr(args, "audit", False)),
-    )
-    watcher.run()
+    try:
+        watcher = ContinuousWatcher(
+            detector=DriftDetector(sandbox_root=sandbox),
+            baseline_path=baseline_path,
+            interval=float(getattr(args, "interval", 2.0)),
+            max_cycles=getattr(args, "max_cycles", None),
+            on_report=on_report,
+            audit=bool(getattr(args, "audit", False)),
+        )
+        watcher.run()
+    except (ValueError, OSError) as exc:
+        print(f"Drift watch failed: {exc}", file=sys.stderr)
+        return 1
     if output and buffered:
         Path(output).write_text("\n".join(buffered) + "\n", encoding="utf-8")
     return 2 if any_drift else 0

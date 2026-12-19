@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,11 @@ from verity.drift.models import (
     DriftEventType,
     DriftReport,
     DriftSnapshot,
+)
+from verity.scanner.credential_patterns import (
+    CREDENTIAL_VALUE_PATTERNS,
+    PEM_PRIVATE_KEY_BLOCK_PATTERN,
+    is_placeholder_value,
 )
 
 _RISKY_FLAGS = frozenset(
@@ -40,6 +46,43 @@ _SEVERITY_RANK = {
 
 def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
+
+
+def _contains_embedded_secret(text: str) -> bool:
+    """Return True if *text* embeds a recognizable raw credential."""
+    if not text:
+        return False
+    if PEM_PRIVATE_KEY_BLOCK_PATTERN.search(text):
+        return True
+    if any(pattern.search(text) for pattern in CREDENTIAL_VALUE_PATTERNS):
+        return True
+    dsn_match = MultiClientConfigScanner.DSN_CREDENTIAL_PATTERN.search(text)
+    if dsn_match:
+        password = dsn_match.group(1)
+        if (
+            password
+            and not password.startswith("$")
+            and not is_placeholder_value(password)
+        ):
+            return True
+    return False
+
+
+def _redact_arg(value: str) -> str:
+    """Redact a command argument if it embeds a raw credential."""
+    if value and _contains_embedded_secret(value):
+        return "[REDACTED]"
+    return value
+
+
+def _redact_url(url: str | None) -> str | None:
+    """Strip URL userinfo and embedded credentials before storing."""
+    if not url:
+        return url
+    sanitized = re.sub(r"(://)[^/\s]+@", r"\1[REDACTED]@", url)
+    if _contains_embedded_secret(sanitized):
+        return "[REDACTED]"
+    return sanitized
 
 
 def _enum_value(value: Any) -> str:
@@ -164,12 +207,19 @@ class DriftDetector:
         if not isinstance(raw_headers, dict):
             raw_headers = getattr(config, "headers", {}) or {}
 
+        raw_env_map = {str(k): raw_env[k] for k in raw_env}
+        raw_header_map = {str(k): raw_headers[k] for k in raw_headers}
+
         env_out: dict[str, str] = {}
         env_secret_keys: list[str] = []
-        for key in sorted(str(k) for k in raw_env):
-            value = raw_env.get(key)
+        for key in sorted(raw_env_map):
+            value = raw_env_map[key]
             text = "" if value is None else str(value)
-            if MultiClientConfigScanner.is_secret_env_entry(key, text):
+            redact = bool(
+                MultiClientConfigScanner.is_secret_env_entry(key, text)
+                or (text and _contains_embedded_secret(text))
+            )
+            if redact:
                 env_out[key] = "[REDACTED]"
                 env_secret_keys.append(key)
             else:
@@ -177,10 +227,14 @@ class DriftDetector:
 
         headers_out: dict[str, str] = {}
         header_secret_keys: list[str] = []
-        for key in sorted(str(k) for k in raw_headers):
-            value = raw_headers.get(key)
+        for key in sorted(raw_header_map):
+            value = raw_header_map[key]
             text = "" if value is None else str(value)
-            if MultiClientConfigScanner.is_secret_header_entry(key, text):
+            redact = bool(
+                MultiClientConfigScanner.is_secret_header_entry(key, text)
+                or (text and _contains_embedded_secret(text))
+            )
+            if redact:
                 headers_out[key] = "[REDACTED]"
                 header_secret_keys.append(key)
             else:
@@ -188,25 +242,29 @@ class DriftDetector:
 
         fingerprints: dict[str, str] = {}
         for key in env_secret_keys:
-            value = raw_env.get(key)
+            value = raw_env_map.get(key)
             text = "" if value is None else str(value)
             fingerprints[f"env::{key}"] = hashlib.sha256(
                 text.encode("utf-8")
             ).hexdigest()
         for key in header_secret_keys:
-            value = raw_headers.get(key)
+            value = raw_header_map.get(key)
             text = "" if value is None else str(value)
             fingerprints[f"header::{key}"] = hashlib.sha256(
                 text.encode("utf-8")
             ).hexdigest()
 
-        args = [str(a) for a in (getattr(config, "args", ()) or ())]
+        args = [_redact_arg(str(a)) for a in (getattr(config, "args", ()) or ())]
+        raw_command = getattr(config, "command", None)
+        command: str | None = (
+            _redact_arg(str(raw_command)) if raw_command else None
+        )
         return {
             "client": _enum_value(getattr(config, "client_type", "")),
             "server_name": str(getattr(config, "server_name", "") or ""),
-            "command": getattr(config, "command", None),
+            "command": command,
             "args": args,
-            "url": getattr(config, "url", None),
+            "url": _redact_url(getattr(config, "url", None)),
             "transport": _enum_value(getattr(config, "transport_type", "")),
             "config_path": str(getattr(config, "config_path", "") or ""),
             "is_disabled": bool(getattr(config, "is_disabled", False)),

@@ -24,6 +24,10 @@ class ContinuousWatcher:
         on_report: Callable[[DriftReport], None] | None = None,
         audit: bool = False,
     ) -> None:
+        if interval <= 0:
+            raise ValueError("interval must be greater than 0")
+        if max_cycles is not None and max_cycles <= 0:
+            raise ValueError("max_cycles must be >= 1 when provided")
         self.detector = detector
         self.baseline_path = Path(baseline_path)
         self.interval = interval
