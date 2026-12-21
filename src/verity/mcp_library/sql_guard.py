@@ -195,34 +195,12 @@ class SqlSecurityGuard:
         try:
             stmts = [s for s in sqlglot.parse(clean_query, read=dialect) if s is not None]
         except Exception as e:
-            stmts = []
             try:
                 stmts = [
                     s for s in sqlglot.parse(decommented_spaced, read=dialect) if s is not None
                 ]
             except Exception:
-                stmts = []
-            if not stmts:
-                # Dialect-specific syntax may be unparseable by sqlglot; fall back
-                # to another dialect solely for AST-based security inspection.
-                for fallback_dialect in SUPPORTED_DIALECTS:
-                    if fallback_dialect == dialect:
-                        continue
-                    try:
-                        fallback_stmts = [
-                            s
-                            for s in sqlglot.parse(clean_query, read=fallback_dialect)
-                            if s is not None
-                        ]
-                    except Exception:
-                        continue
-                    if fallback_stmts:
-                        stmts = fallback_stmts
-                        break
-                if not stmts:
-                    raise SqlSecurityError(
-                        f"Malformed or unparseable SQL statement: {e}", rule_id=None
-                    ) from e
+                raise SqlSecurityError(f"Malformed or unparseable SQL statement: {e}") from e
 
         if not stmts:
             raise SqlSecurityError("SQL query must contain at least one valid statement.")

@@ -79,7 +79,7 @@ DANGEROUS_STRUCTURAL_QUERIES = (
         id="nested_subquery_order_by_case",
     ),
     pytest.param(
-        "SELECT id FROM a UNION SELECT id FROM b ORDER BY (SELECT 1)",
+        "SELECT id FROM a UNION ALL SELECT id FROM b ORDER BY (SELECT 1)",
         id="union_order_by_subquery",
     ),
     pytest.param(
@@ -154,6 +154,16 @@ def test_dangerous_structural_order_by_blocked(dialect: str, query: str) -> None
 @pytest.mark.parametrize("query", BENIGN_ORDER_BY_QUERIES)
 def test_benign_order_by_queries_allowed(dialect: str, query: str) -> None:
     SqlSecurityGuard.validate_single_select_statement(query, dialect=dialect)
+
+
+def test_bigquery_bare_union_fails_closed() -> None:
+    with pytest.raises(SqlSecurityError) as exc_info:
+        SqlSecurityGuard.validate_single_select_statement(
+            "SELECT id FROM a UNION SELECT id FROM b ORDER BY (SELECT 1)",
+            dialect="bigquery",
+        )
+    assert "Malformed or unparseable SQL statement" in str(exc_info.value)
+    assert exc_info.value.rule_id is None
 
 
 class _Handler(DatabaseGuardHandlerMixin):
