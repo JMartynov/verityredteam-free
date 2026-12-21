@@ -63,7 +63,15 @@ dispatcher.set_explain_provider(my_explain_provider)   # verity scan --explain
 With no provider registered, `verity_remediation_ops` answers
 `synthesize_verified_patch` and `explain_finding_context` with the same
 `PRO_FEATURE_REQUIRED` payload, and `--autofix` / `--explain` exit with code 2
-without writing any partial output.
+without writing any partial output. `verity scan --explain` reuses `--llm-provider`
+and `--llm-model` (the same flags as `--llm-assist`) and, when `verity-pro` is
+installed, delegates to Pro's `ExplainTriageAdvisor` via
+`verity_remediation_ops(action="explain_finding_context", ...)`, rendering a
+non-normative `AI Triage (non-normative)` section in Markdown/terminal output
+without altering deterministic severities or verdicts. `verity-redteam-core` keeps
+zero LLM dependencies, so Free still fails closed with `PRO_FEATURE_REQUIRED` and
+`verity-scan-action` supports opt-in `explain: "true"` when `verity-pro` is
+included in `extra-packages`.
 
 ## Choosing an extension point
 

@@ -127,10 +127,10 @@ Statically audits discovered MCP/LLM configuration files (across 17 clients with
 | `--toxic-flows` | flag | off | Analyze tool profiles (`--schema-file` or `--live-probe`) for `VERITY-TOXIC-FLOW-LETHAL-TRIFECTA` and `VERITY-TOXIC-FLOW-POISONED-EXFIL` |
 | `--visualize-ansi-codes` | flag | off | Escape raw `\x1b`, `\r`, BiDi controls, and Unicode Tag characters into visible `[ESC]`, `[CR]`, `[U+202E]`, and `[TAG:U+...]` tokens in `terminal`, `markdown`, and `html` reports |
 | `--llm-assist` | flag | off | Enable the opt-in LLM semantic alignment analyzer. Without it, `verity scan` makes zero HTTP/LLM calls and stays 100% deterministic offline |
-| `--llm-provider` | enum | `ollama` | `ollama`, `deepseek`, `openai`, `anthropic`, or `gemini` for `--llm-assist` |
-| `--llm-model` | string | provider default | Override the provider's default model identifier for `--llm-assist` |
+| `--llm-provider` | enum | `ollama` | `ollama`, `deepseek`, `openai`, `anthropic`, or `gemini` for `--llm-assist`; also reused by `[Pro]` `--explain` |
+| `--llm-model` | string | provider default | Override the provider's default model identifier for `--llm-assist`; also reused by `[Pro]` `--explain` |
 | `--fail-on-advisory` | flag | off | Exit `1` when any `ADVISORY_LLM_ASSIST` finding is present |
-| `--explain` | flag | off | Explain finding context (`[Pro]`; requires `verity-pro`, returns `PRO_FEATURE_REQUIRED` exit code `2` when absent) |
+| `--explain` | flag | off | Explain finding context (`[Pro]`; requires `verity-pro`). Delegates to Pro's `ExplainTriageAdvisor` via `verity_remediation_ops(action="explain_finding_context", ...)`, renders `AI Triage (non-normative)` in Markdown/terminal output without altering deterministic severities or verdicts, and fails closed with `PRO_FEATURE_REQUIRED` (exit code `2`) when `verity-pro` is absent; Free keeps zero LLM dependencies |
 
 ### Constraints
 
@@ -201,6 +201,7 @@ verity scan --min-reputation-score 60 --live-probe
 - Findings are emitted as `VERITY-SEMANTIC-ASSIST-ADVISORY` (`provenance: ADVISORY_LLM_ASSIST`, severity `INFO`) only after exact `evidence_span` substring verification.
 - `--llm-provider` accepts `ollama` (default), `deepseek`, `openai`, `anthropic`, or `gemini`; `--llm-model` overrides the provider default.
 - `--fail-on-advisory` returns exit `1` when any `ADVISORY_LLM_ASSIST` finding is present.
+- `[Pro]` `--explain` reuses `--llm-provider` / `--llm-model`, delegates to Pro's `ExplainTriageAdvisor`, renders a non-normative `AI Triage (non-normative)` section without altering deterministic severities or verdicts, and is also exposed as opt-in `explain: "true"` on `verity-scan-action` when `verity-pro` is included in `extra-packages`.
 - `ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)` routes non-empty `live_cap.tools` through `DualPathRouter.route_server(...)` for UCP Path B classification.
 - `--min-reputation-score` enables `ReputationScorer` Path B scoring (`REPUTATION-LOW-SCORE`, `REPUTATION-TYPOSQUAT-SUSPECT`); `VERITY_OFFLINE=1` / `--offline` returns a neutral `50` fallback with zero network I/O.
 
@@ -533,7 +534,7 @@ VERITY_TRANSPORT=stdio verity serve
 - `verity_database_guard` exposes `action="validate_role_assignment"` (with `options["role"]`, `options["persona"]`, `options["allowed_role"]`, `options["provider"]` defaulting to `"snowflake"`, and `options["policy_file"]`). Without `verity-pro`, it returns `PRO_FEATURE_REQUIRED` (`"verdict": "PRO_REQUIRED"`); with `[Pro]`, it delegates to `CloudWarehousePolicyEngine` (`src/verity/mcp_library/cloud_guard.py`) to evaluate `.agents/policies.yaml` `cloud_warehouse_governance` glob-based RBAC rules (`snowflake.restricted_roles`, `snowflake.persona_role_grants`, and `databricks.restricted_service_principals`) and return `policy_rule`, `matched_pattern`, `threat`, `persona`, and `violations`.
 - `verity_database_oracle`'s unified schema exposes `verify_physical_database` (`[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
 - `verity_remediation_ops`'s unified schema exposes `generate_safe_parameterized_query` honoring `options["dialect"]` (default `"postgres"`, `[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
-- `verity_remediation_ops` also exposes `synthesize_verified_patch` (options: `source_files`, `target_url`, `condition_id`, `exploit_call`, `baseline_call`, `max_attempts`, `provider`, `model`) and `explain_finding_context` (`options["finding"]` and `options["snippet"]`), delegating to `set_autofix_provider` / `set_explain_provider` when registered and returning `PRO_FEATURE_REQUIRED` when `verity-pro` is absent.
+- `verity_remediation_ops` also exposes `synthesize_verified_patch` (options: `source_files`, `target_url`, `condition_id`, `exploit_call`, `baseline_call`, `max_attempts`, `provider`, `model`) and `explain_finding_context` (`options["finding"]`, `options["snippet"]`, `options["provider"]`, `options["model"]`). It delegates to Pro's `ExplainTriageAdvisor` via `set_explain_provider` to produce non-normative `AI Triage (non-normative)` triage output without altering deterministic severities or verdicts, and returns `PRO_FEATURE_REQUIRED` when `verity-pro` is absent.
 
 ### Exit codes
 

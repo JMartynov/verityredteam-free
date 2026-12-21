@@ -295,7 +295,7 @@ and remediation tools rather than new transport endpoints.
 | `generate_wrapper_config` | `verity_remediation_ops` | Produce hardening config for the failing client. |
 | `check_canary_proof` | `verity_database_oracle` | Verify that a canary proves the fix holds. |
 | `synthesize_verified_patch` | `verity_remediation_ops` | Synthesize a verified autofix patch (`verity fix --autofix`). |
-| `explain_finding_context` | `verity_remediation_ops` | Explain finding context for triage (`verity scan --explain`). |
+| `explain_finding_context` | `verity_remediation_ops` | Explain finding context for triage (`verity scan --explain`, non-normative `AI Triage`). |
 
 ```bash
 verity serve --transport stdio
@@ -360,6 +360,16 @@ same gate covers `synthesize_verified_patch` (`verity fix --autofix`) and
 `explain_finding_context` (`verity scan --explain`), which delegate to the
 `VerityToolDispatcher.set_autofix_provider` / `set_explain_provider` hooks
 (`AutofixProviderProtocol` / `ExplainProviderProtocol`).
+
+`verity scan --explain` reuses `--llm-provider` and `--llm-model` and delegates
+to Pro's `ExplainTriageAdvisor` through
+`verity_remediation_ops(action="explain_finding_context", ...)` when
+`verity-pro` is installed. It renders non-normative
+`AI Triage (non-normative)` sections in Markdown and terminal output without
+altering deterministic severities or verdicts. When `verity-pro` is absent it
+fails closed with `PRO_FEATURE_REQUIRED` (exit code `2`), and
+`verity-redteam-core` has zero LLM dependencies. `verity-scan-action` supports
+opt-in `explain: "true"` when `verity-pro` is included in `extra-packages`.
 
 ```python
 from verity.mcp_server.tools import VerityToolDispatcher
