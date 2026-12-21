@@ -1,4 +1,4 @@
-# Task Changelog (M01 - M76)
+# Task Changelog (M01 - M77)
 
 This changelog is generated from `TASK_BOARD.md` and
 `docs/tasks/*.md` by `scripts/build_docs_portal.py`. It merges the
@@ -7,7 +7,7 @@ any behaviour back to a milestone and a verification command.
 
 Discovered task specifications with frontmatter `task_id`:
 
-`M30`, `M31`, `M32`, `M33`, `M34`, `M35`, `M36`, `M37`, `TASK-94`, `M39`, `M40`, `M41`, `M42`, `M43`, `M44`, `M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`, `M55`, `M56`, `M57`, `M58`, `M59`, `M60`, `M61`, `M62`, `M63`, `M64`, `M65`, `M66`, `M67`, `M68`, `M69`, `M70`, `M71`, `M72`, `M73`, `M74`, `M75`, `M76`
+`M30`, `M31`, `M32`, `M33`, `M34`, `M35`, `M36`, `M37`, `TASK-94`, `M39`, `M40`, `M41`, `M42`, `M43`, `M44`, `M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`, `M55`, `M56`, `M57`, `M58`, `M59`, `M60`, `M61`, `M62`, `M63`, `M64`, `M65`, `M66`, `M67`, `M68`, `M69`, `M70`, `M71`, `M72`, `M73`, `M74`, `M75`, `M76`, `M77`
 
 ## Release Notes
 
@@ -256,7 +256,7 @@ documentation updates for unified MCP server mode and Pro skill workflows:
   (Local Repo Coding & PR Hardening) workflows across `README.md`,
   `docs/mcp/server-and-ides.md`, and `docs/pro/enterprise_features.md`.
 
-### Continuous Engineering Ledger (M12-M76)
+### Continuous Engineering Ledger (M12-M77)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
 
@@ -325,6 +325,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M74** — Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs (`TASK-131-FREE`) (Done)
 - **M75** — OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`) (Not Done)
 - **M76** — 15-Client MCP Config Parity & Zed Command Unwrapping (`TASK-133-FREE`) (Done)
+- **M77** — SqlSecurityGuard ORDER BY Subquery, Conditional & Sleep AST Guard (`TASK-134-FREE`) (Done)
 
 ## Task Verification Matrix
 
@@ -406,6 +407,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-131, TASK-125 | M74 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-132 | M75 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-133 | M76 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-134 | M77 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 
 ## Detailed Engineering Notes
 
@@ -1015,6 +1017,14 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **Status:** Done
 - **Scope:** Unwrap nested `command` dicts for Zed (`path`/`args`/`env`) & VS Code/Copilot (`command`/`args`/`env`), add Linux Claude Desktop + Windows Zed/Goose paths, include `<cwd>/.cursor/mcp.json` under `ClientType.CURSOR`, add `tests/unit/test_config_scanner_parity.py`
 - **Task references:** TASK-133
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M77 — SqlSecurityGuard ORDER BY Subquery, Conditional & Sleep AST Guard (`TASK-134-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** Done
+- **Scope:** Block `exp.Subquery`, `exp.Select`, `exp.Case`, `exp.If`, and `SLEEP`/`PG_SLEEP`/`BENCHMARK` inside `exp.Order` clauses across all 7 SQL dialects (`rule_id=DISALLOW_ORDER_BY_SUBQUERY`), merged at `99ae9b6`, add `tests/unit/test_sql_guard_order_by.py`
+- **Task references:** TASK-134
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
 ## Customer Upgrade Guide

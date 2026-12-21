@@ -380,7 +380,8 @@ rows = [SqlSecurityGuard.apply_projection(row, allowlist={"id", "amount"}) for r
 ```
 
 **How It Solves Your Pain Point:** The `SqlSecurityGuard` parses SQL with `sqlglot`,
-rejects stacked statements, comment-split keywords, DDL/DML, and internal catalogs
+rejects stacked statements, comment-split keywords, DDL/DML, subqueries/conditional/time-delay
+expressions in `ORDER BY` (`DISALLOW_ORDER_BY_SUBQUERY`), and internal catalogs
 (`pg_shadow`, `pg_authid`, `information_schema`), while `enforce_tenant_filter` and
 `apply_projection` bind tenant scope and mask non-allowlisted columns.
 

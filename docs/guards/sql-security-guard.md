@@ -76,9 +76,9 @@ same input can be allowed twice and rejected once. Regulators and security revie
 
 ## 2. Deterministic Architecture
 
-`validate_single_select_statement(query, dialect="postgres")` performs six sequential, independent
+`validate_single_select_statement(query, dialect="postgres")` performs seven sequential, independent
 checks. Any failure raises `SqlSecurityError` with a stable message; whitelisting happens only when
-all six pass.
+all seven pass.
 
 ```mermaid
 flowchart TD
@@ -98,7 +98,9 @@ flowchart TD
     H -->|Drop/Delete/Insert/Create/Alter/<br/>TruncateTable/Command/Commit/Rollback/Grant/Revoke| X
     H --> I[6b. System catalog scan]
     I -->|pg_catalog, information_schema,<br/>mysql.user, performance_schema, sys.schema| X
-    I --> J[ALLOW]
+    I --> K[7. ORDER BY AST inspection]
+    K -->|Subquery/Select/Case/If/<br/>SLEEP/PG_SLEEP/BENCHMARK| X
+    K --> J[ALLOW]
 ```
 
 ### 2.1 0% LLM
@@ -156,7 +158,20 @@ MYSQL.USER, MYSQL.DB, PERFORMANCE_SCHEMA, SYS.SCHEMA
 Matching is case-insensitive and substring-aware, so `pg_catalog.pg_class`,
 `information_schema.tables`, and `performance_schema.events_statements_history` are all rejected.
 
-### 2.6 Tenant isolation
+### 2.6 `ORDER BY` expression hardening (`DISALLOW_ORDER_BY_SUBQUERY`)
+
+The 7th sequential check walks every `exp.Order` node across the full AST — including top-level
+queries, CTEs, subqueries, `UNION` branches, and window specifications — and rejects blind
+exfiltration or time-delay expressions with `rule_id="DISALLOW_ORDER_BY_SUBQUERY"`:
+
+* Subqueries and nested selects: `exp.Subquery`, `exp.Select`
+* Conditional expressions: `exp.Case`, `exp.If`
+* Time-delay functions (`DISALLOWED_ORDER_BY_FUNCTIONS`): `SLEEP`, `PG_SLEEP`, `BENCHMARK`
+
+Benign `ORDER BY` clauses (column names, aliases, positional integers, `ASC`/`DESC`,
+`NULLS FIRST`/`LAST`) remain allowed.
+
+### 2.7 Tenant isolation
 
 Tenant scoping cannot be inferred from SQL text, so it is enforced at the parameter layer:
 
