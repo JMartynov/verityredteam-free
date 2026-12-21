@@ -2241,6 +2241,26 @@ def _run_autofix(args: argparse.Namespace) -> int:
 
 
 def _cmd_fix(args: argparse.Namespace) -> int:
+    rollback_path = getattr(args, "rollback", None)
+    if rollback_path:
+        from verity.onboarding.backup import AtomicBackupManager
+
+        config_file = getattr(args, "config_file", None)
+        if not config_file:
+            print(
+                "--config-file is required for --rollback.", file=sys.stderr
+            )
+            return 2
+        try:
+            AtomicBackupManager().restore_backup(
+                Path(rollback_path), Path(config_file)
+            )
+        except FileNotFoundError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(f"Restored {config_file} from {rollback_path}.")
+        return 0
+
     if getattr(args, "autofix", False) and not _pro_plugin_available():
         _print_pro_message(
             "synthesize_verified_patch",
@@ -2342,8 +2362,14 @@ def _cmd_fix(args: argparse.Namespace) -> int:
         return 2
 
     write = bool(getattr(args, "write", False))
+    env_file_arg = getattr(args, "env_file", None)
+    env_file = Path(env_file_arg) if env_file_arg else None
     updated, applied = apply_strategies(
-        data, strategies, workspace=Path.cwd(), write=write
+        data,
+        strategies,
+        workspace=Path.cwd(),
+        write=write,
+        env_file=env_file,
     )
 
     if not write:
@@ -2353,8 +2379,12 @@ def _cmd_fix(args: argparse.Namespace) -> int:
         )
         return 0
 
+    from verity.onboarding.backup import AtomicBackupManager
+
+    backup_path = AtomicBackupManager().create_backup(config_path)
     config_path.write_text(serialize_config(updated), encoding="utf-8")
     print(f"Applied strategies: {', '.join(applied)}.")
+    print(f"Backup saved to {backup_path}.")
     return 0
 
 
@@ -2973,6 +3003,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--config-file",
         default=None,
         help="MCP configuration file to remediate.",
+    )
+    fix.add_argument(
+        "--env-file",
+        default=None,
+        help="Path to the env file used by externalize-secrets.",
+    )
+    fix.add_argument(
+        "--rollback",
+        default=None,
+        help="Restore a configuration file from a Verity backup.",
     )
     fix.add_argument(
         "--strategy",

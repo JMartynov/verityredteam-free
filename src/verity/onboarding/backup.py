@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 
 from verity.discovery.models import (
@@ -22,6 +23,31 @@ __all__ = ["AtomicBackupManager"]
 
 class AtomicBackupManager:
     """Apply a config patch with a preflight handshake and byte-for-byte rollback."""
+
+    def create_backup(self, config_path: Path | str) -> Path:
+        """Create a persistent sibling backup of ``config_path``."""
+        path = Path(config_path)
+        original_bytes = path.read_bytes()
+        timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        backup_path = path.with_name(f"{path.name}.verity.bak.{timestamp}")
+        counter = 1
+        while backup_path.exists():
+            backup_path = path.with_name(
+                f"{path.name}.verity.bak.{timestamp}.{counter}"
+            )
+            counter += 1
+        backup_path.write_bytes(original_bytes)
+        return backup_path
+
+    def restore_backup(
+        self, backup_path: Path | str, target_path: Path | str
+    ) -> None:
+        """Restore ``target_path`` byte-for-byte from ``backup_path``."""
+        backup = Path(backup_path)
+        target = Path(target_path)
+        if not backup.is_file():
+            raise FileNotFoundError(f"Backup file not found: {backup}")
+        _atomic_write_bytes(target, backup.read_bytes())
 
     def apply_with_preflight(
         self,

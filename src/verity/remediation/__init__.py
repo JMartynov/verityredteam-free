@@ -46,8 +46,6 @@ _KNOWN_PACKAGE_VERSIONS: dict[str, str] = {
     "@modelcontextprotocol/server-sequential-thinking": "0.6.2",
 }
 
-_DEFAULT_PINNED_VERSION = "0.6.2"
-
 _PACKAGE_ARG_RE = re.compile(r"^(@[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$")
 
 _SECRET_KEY_RE = re.compile(
@@ -97,9 +95,34 @@ def _pin_arg(arg: Any) -> Any:
     if not isinstance(arg, str):
         return arg
     if _PACKAGE_ARG_RE.match(arg):
-        version = _KNOWN_PACKAGE_VERSIONS.get(arg, _DEFAULT_PINNED_VERSION)
+        version = _KNOWN_PACKAGE_VERSIONS.get(arg)
+        if version is None:
+            return arg
         return f"{arg}@{version}"
     return arg
+
+
+def _unpinned_scoped_packages(data: dict[str, Any]) -> list[str]:
+    servers = data.get("mcpServers")
+    if not isinstance(servers, dict):
+        return []
+    unpinned: list[str] = []
+    for server in servers.values():
+        if not isinstance(server, dict):
+            continue
+        args = server.get("args")
+        if not isinstance(args, list):
+            continue
+        for arg in args:
+            if not isinstance(arg, str):
+                continue
+            if not _PACKAGE_ARG_RE.match(arg):
+                continue
+            if arg in _KNOWN_PACKAGE_VERSIONS:
+                continue
+            if arg not in unpinned:
+                unpinned.append(arg)
+    return unpinned
 
 
 def externalize_secrets(
@@ -167,24 +190,53 @@ def append_env_file(path: Path, secrets: dict[str, str]) -> None:
         os.chmod(path, 0o600)
 
 
+def _relative_env_entry(workspace: Path, env_file: Path) -> str:
+    try:
+        rel = env_file.resolve().relative_to(workspace.resolve())
+    except (OSError, ValueError):
+        return env_file.name
+    return rel.as_posix()
+
+
+def _append_gitignore(workspace: Path, env_file: Path) -> None:
+    entry = _relative_env_entry(workspace, env_file)
+    gitignore = workspace / ".gitignore"
+    lines: list[str] = []
+    if gitignore.exists():
+        lines = gitignore.read_text(encoding="utf-8").splitlines()
+    existing = {line.strip() for line in lines}
+    if entry in existing or env_file.name in existing:
+        return
+    new_lines = [*lines, entry]
+    gitignore.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+
+
 def apply_strategies(
     data: dict[str, Any],
     strategies: Sequence[str],
     *,
     workspace: Path,
     write: bool = True,
+    env_file: Path | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     applied: list[str] = []
+    notes: list[str] = []
     for name in strategies:
         if name == "pin-versions":
             pin_versions(data)
+            for pkg in _unpinned_scoped_packages(data):
+                notes.append(
+                    f"UNPINNED (offline: exact safe version unknown): {pkg}"
+                )
             applied.append(name)
         elif name == "externalize-secrets":
             _, secrets = externalize_secrets(data)
             if write and secrets:
-                append_env_file(workspace / ".env.verity", secrets)
+                target_env = env_file or (workspace / ".env.verity")
+                append_env_file(target_env, secrets)
+                _append_gitignore(workspace, target_env)
             applied.append(name)
         elif name == "harden-config":
             harden_config(data)
             applied.append(name)
-    return data, applied
+    return data, [*applied, *notes]
