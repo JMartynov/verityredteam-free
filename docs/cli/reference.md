@@ -615,7 +615,7 @@ verity init --all-clients --workspace --non-interactive -y --register-mcp --auto
 
 ~~~text
 verity fix --config-file PATH [--strategy STRATEGY ...] [--path PATH]
-           [--write] [--output PATH] [--autofix]
+           [--write] [--verify] [--output PATH] [--autofix]
            [--finding-file PATH] [--dialect DIALECT] [--target-url URL]
            [--condition-id ID] [--llm-provider PROVIDER] [--llm-model MODEL]
            [--max-attempts INT] [--json]
@@ -639,13 +639,14 @@ plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
 | `--output` | path | stdout | Write the remediation report to this path |
 | `--autofix` | flag | off | Synthesize verified autofix patches (`[Pro]`; requires `verity-pro`, returns `PRO_FEATURE_REQUIRED` exit code `2` when absent) |
 | `--finding-file` | path | — | Path to a JSON finding payload for `--autofix` |
-| `--dialect` | enum | — | SQL dialect for `--autofix` (`postgres`, `mysql`, `sqlite`, `duckdb`, `tsql`, `bigquery`, or `snowflake`) |
+| `--dialect` | enum | — | SQL dialect for `--autofix` and Pro AST strategies (`postgres`, `mysql`, `sqlite`, `duckdb`, `tsql`, `bigquery`, or `snowflake`) |
 | `--target-url` | URL | — | Target MCP endpoint URL for `--autofix` verification |
 | `--condition-id` | string | — | Vulnerability condition identifier for `--autofix` |
 | `--llm-provider` | string | — | LLM provider for `--autofix` synthesis |
 | `--llm-model` | string | — | LLM model for `--autofix` synthesis |
 | `--max-attempts` | integer | — | Maximum `--autofix` synthesis attempts |
 | `--json` | flag | off | Emit the `--autofix` result as JSON |
+| `--verify` | flag | off | Verify applied Pro remediation (requires the `verity-pro` plugin) |
 
 ### Free strategies
 
@@ -656,7 +657,7 @@ plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
 ### Constraints
 
 - `--config-file` is required unless `--autofix` is passed; a missing or unreadable file exits `2`.
-- `--strategy ast-sql`, `--strategy ast-guard`, `--strategy remediate-pr`, `--path`, or `--autofix` require `verity-pro`; without it Free fails closed with `PRO_FEATURE_REQUIRED` (exit code `2`).
+- `--strategy ast-sql`, `--strategy ast-guard`, `--strategy remediate-pr`, `--path`, or `--autofix` require `verity-pro`; without it Free fails closed with `PRO_FEATURE_REQUIRED` (exit code `2`). When `verity-pro` is installed, `verity fix --path <file.py> --strategy ast-sql|ast-guard|remediate-pr --dialect <dialect> --write --verify --json` dispatches directly to `verity_pro.remediation_pro` via the `verity.plugins` hook (`_remediation_cli_provider` on `VerityToolDispatcher`), and `--verify` confirms the applied remediation.
 - Plaintext secrets are masked in all dry-run previews; dry-run preview is the default unless `--write` is passed (matching upstream `mcp-vulnerabilities >= 1.7.85` `handle_fix()` parity).
 
 ### Examples
@@ -666,6 +667,7 @@ verity fix --config-file .mcp.json
 verity fix --config-file .mcp.json --strategy pin-versions --strategy externalize-secrets --strategy harden-config --write
 verity fix --config-file .mcp.json --strategy ast-sql
 verity fix --config-file .mcp.json --autofix
+verity fix --path server.py --strategy ast-sql --dialect postgres --write --verify --json
 verity fix --autofix --finding-file finding.json --target-url http://127.0.0.1:8000/sse --max-attempts 3 --write --json
 ~~~
 
