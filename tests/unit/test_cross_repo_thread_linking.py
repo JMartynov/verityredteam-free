@@ -103,7 +103,7 @@ def test_check_cross_refs_cap_closing_keywords_and_api_check() -> None:
 
 
 def test_check_cross_refs_workflow_hygiene() -> None:
-    """AC-69.3: check-cross-refs.yml pins v5/v6 and avoids raw PR body shell interpolation."""
+    """AC-69.3: check-cross-refs.yml pins v5/v7 and avoids raw PR body shell interpolation."""
     assert CHECK_CROSS_REFS_WF.is_file(), f"Missing {CHECK_CROSS_REFS_WF}"
     raw = CHECK_CROSS_REFS_WF.read_text(encoding="utf-8")
     wf = yaml.safe_load(raw)
@@ -115,7 +115,7 @@ def test_check_cross_refs_workflow_hygiene() -> None:
     assert "pull_request_target" not in on_section
 
     assert "actions/checkout@v5" in raw
-    assert "astral-sh/setup-uv@v6" in raw
+    assert "astral-sh/setup-uv@v7" in raw
     assert "scripts/check_cross_refs.py" in raw
 
     # Ensure PR body is passed via env (never raw interpolated into run shell lines)

@@ -205,7 +205,7 @@ def test_release_workflow_matrix_and_pyapp_config() -> None:
     steps = _iter_job_steps(workflow)
     uses_refs = [step.get("uses", "") for step in steps if isinstance(step.get("uses"), str)]
     assert "actions/checkout@v5" in uses_refs
-    assert "astral-sh/setup-uv@v6" in uses_refs
+    assert "astral-sh/setup-uv@v7" in uses_refs
 
     env_vars = _collect_env_vars(workflow)
     expected_pyapp_env = {

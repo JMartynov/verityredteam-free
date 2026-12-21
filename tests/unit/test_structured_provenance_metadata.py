@@ -301,7 +301,7 @@ def test_git_trailers_and_provenance_workflow_guard(tmp_path: Path) -> None:
     wf = yaml.safe_load(wf_raw)
     assert isinstance(wf, dict)
     assert "actions/checkout@v5" in wf_raw
-    assert "astral-sh/setup-uv@v6" in wf_raw
+    assert "astral-sh/setup-uv@v7" in wf_raw
     assert "scripts/check_git_trailers.py" in wf_raw
     assert "${{ github.event.pull_request.body }}" not in wf_raw.split("run:")[-1] or "PR_BODY:" in wf_raw
 

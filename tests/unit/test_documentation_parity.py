@@ -764,7 +764,7 @@ def test_task_spec_and_board_parity() -> None:
     assert _PAGES_WORKFLOW_PATH.is_file(), ".github/workflows/pages.yml must exist"
     pages_text = _PAGES_WORKFLOW_PATH.read_text(encoding="utf-8")
     assert "actions/checkout@v5" in pages_text
-    assert "astral-sh/setup-uv@v6" in pages_text
+    assert "astral-sh/setup-uv@v7" in pages_text
     assert "mike deploy" in pages_text
     assert "mike set-default" in pages_text
     assert "lycheeverse/lychee-action" in pages_text

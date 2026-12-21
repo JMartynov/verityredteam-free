@@ -41,10 +41,10 @@ SETUP_UV_ACTION = "astral-sh/setup-uv"
 CACHE_ACTION = "actions/cache"
 UPLOAD_SARIF_ACTION = "github/codeql-action/upload-sarif"
 EXPECTED_CHECKOUT_REF = f"{CHECKOUT_ACTION}@v5"
-EXPECTED_SETUP_UV_REF = f"{SETUP_UV_ACTION}@v6"
+EXPECTED_SETUP_UV_REF = f"{SETUP_UV_ACTION}@v7"
 EXPECTED_CACHE_REF = f"{CACHE_ACTION}@v4"
 EXPECTED_UPLOAD_SARIF_REF = f"{UPLOAD_SARIF_ACTION}@v3"
-FORBIDDEN_ACTION_FRAGMENTS = ("checkout@v4", "setup-uv@v4", "setup-uv@v5")
+FORBIDDEN_ACTION_FRAGMENTS = ("checkout@v4", "setup-uv@v4", "setup-uv@v5", "setup-uv@v6")
 EXPECTED_JOB_NAMES = {
     "test-and-build",
     "full-tests",
@@ -381,6 +381,57 @@ def test_e2e_containers_runs_container_suite() -> None:
     ), "container E2E suite must run with INSTALL_SOURCE=wheel"
 
 
+def test_e2e_containers_pypi_wait_and_pip_retry() -> None:
+    """Assert PyPI e2e waits for the Simple API and the workstation image retries pip."""
+    workflow = load_workflow(E2E_CONTAINERS_WORKFLOW_PATH)
+    jobs = workflow.get("jobs")
+    assert isinstance(jobs, dict), "e2e-containers must define jobs"
+    job = jobs.get("e2e-containers")
+    assert isinstance(job, dict), "e2e-containers job must exist"
+    steps = job.get("steps")
+    assert isinstance(steps, list), "e2e-containers job must define steps"
+
+    wait_index = next(
+        (
+            idx
+            for idx, step in enumerate(steps)
+            if isinstance(step, dict)
+            and "https://pypi.org/simple/verity-redteam-core/"
+            in str(step.get("run", ""))
+        ),
+        None,
+    )
+    assert wait_index is not None, "expected a PyPI Simple API wait step"
+    wait_step = steps[wait_index]
+    assert isinstance(wait_step, dict)
+    assert wait_step.get("if") == "${{ inputs.install_source == 'pypi' }}"
+    pypi_run_index = next(
+        idx
+        for idx, step in enumerate(steps)
+        if isinstance(step, dict)
+        and step.get("name") == "Run container E2E verification (PyPI)"
+    )
+    assert wait_index < pypi_run_index, (
+        "PyPI wait step must precede the PyPI container E2E run"
+    )
+
+    workstation = (
+        WORKFLOWS_DIR.parents[1]
+        / "tests"
+        / "e2e_containers"
+        / "Dockerfile.customer-workstation"
+    )
+    assert workstation.is_file(), f"Missing {workstation}"
+    dockerfile = workstation.read_text(encoding="utf-8")
+    assert "for attempt in 1 2 3 4 5 6" in dockerfile
+    assert "sleep 15" in dockerfile
+    assert (
+        '/opt/verity-venv/bin/pip install --no-cache-dir '
+        '"verity-redteam-core==${VERITY_VERSION}"'
+        in dockerfile
+    )
+
+
 def _iter_uses(workflow: dict[str, Any]) -> list[str]:
     """Return every ``uses:`` reference declared across all workflow jobs."""
     jobs = workflow.get("jobs")
@@ -437,8 +488,8 @@ def test_checkout_pin_is_v5(workflow_path: Path) -> None:
 
 
 @pytest.mark.parametrize("workflow_path", ALL_WORKFLOW_PATHS, ids=lambda p: p.name)
-def test_setup_uv_pin_is_v6(workflow_path: Path) -> None:
-    """Assert every setup-uv use in each workflow is pinned to v6."""
+def test_setup_uv_pin_is_v7(workflow_path: Path) -> None:
+    """Assert every setup-uv use in each workflow is pinned to v7."""
     refs = _references(SETUP_UV_ACTION, load_workflow(workflow_path))
     assert refs, f"{workflow_path.name} must use {SETUP_UV_ACTION}"
     assert all(ref == EXPECTED_SETUP_UV_REF for ref in refs), refs

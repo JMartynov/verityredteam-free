@@ -21,7 +21,17 @@ ENV PATH="/opt/verity-venv/bin:$PATH"
 COPY .build_dist /tmp/dist
 
 RUN if [ "$INSTALL_SOURCE" = "pypi" ]; then \
-        /opt/verity-venv/bin/pip install --no-cache-dir "verity-redteam-core==${VERITY_VERSION}"; \
+        for attempt in 1 2 3 4 5 6; do \
+            if /opt/verity-venv/bin/pip install --no-cache-dir "verity-redteam-core==${VERITY_VERSION}"; then \
+                break; \
+            fi; \
+            if [ "$attempt" = "6" ]; then \
+                echo "pip install failed after 6 attempts" >&2; \
+                exit 1; \
+            fi; \
+            echo "pip install attempt ${attempt} failed; retrying in 15s..." >&2; \
+            sleep 15; \
+        done; \
     else \
         /opt/verity-venv/bin/pip install --no-cache-dir /tmp/dist/*.whl; \
     fi
