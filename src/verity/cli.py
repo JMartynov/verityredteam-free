@@ -1414,6 +1414,9 @@ def _cmd_scan(args: argparse.Namespace) -> int:
             active, standard=args.compliance
         )
 
+    if getattr(args, "explain", False) and _pro_plugin_available():
+        _run_explain(report, args)
+
     if args.format == "sarif":
         rc = _export_sarif(report, args.output)
         if rc != 0:
@@ -2238,6 +2241,66 @@ def _run_autofix(args: argparse.Namespace) -> int:
         print(str(result.get("error") or "Autofix failed."), file=sys.stderr)
 
     return 0 if (ok and verified) else 1
+
+
+def _run_explain(report: dict[str, Any], args: argparse.Namespace) -> None:
+    """Attach non-normative Pro explanations to report findings in place."""
+    from verity.fingerprint.matcher import FingerprintMatcher
+    from verity.lookup.engine import VulnerabilityLookupEngine
+    from verity.mcp_server.bootstrap import ServerContext
+    from verity.mcp_server.tools import VerityToolDispatcher
+
+    findings = report.get("findings") or []
+    if not findings:
+        return
+
+    dispatcher = VerityToolDispatcher(
+        ServerContext(FingerprintMatcher(), VulnerabilityLookupEngine())
+    )
+    provider = getattr(args, "llm_provider", None)
+    model = getattr(args, "llm_model", None)
+
+    for finding in findings:
+        if not isinstance(finding, dict):
+            continue
+        options: dict[str, Any] = {
+            "finding": finding,
+            "snippet": str(finding.get("snippet") or ""),
+            "provider": provider,
+            "model": model,
+        }
+        try:
+            result = dispatcher.execute_tool(
+                "verity_remediation_ops",
+                {
+                    "action": "explain_finding_context",
+                    "options": options,
+                },
+            )
+        except Exception:  # pragma: no cover - defensive
+            continue
+        if not isinstance(result, dict) or not result.get("ok"):
+            continue
+
+        explanation = result.get("explanation")
+        ai_triage = result.get("ai_triage")
+
+        has_explanation = isinstance(explanation, str) and bool(
+            explanation.strip()
+        )
+        has_triage = isinstance(ai_triage, dict) and bool(ai_triage)
+
+        if has_explanation:
+            finding["explanation"] = explanation
+        if has_triage:
+            finding["ai_triage"] = {"non_normative": True, **ai_triage}
+        if not has_explanation and not has_triage:
+            summary = result.get("summary")
+            if isinstance(summary, str) and summary.strip():
+                finding["ai_triage"] = {
+                    "non_normative": True,
+                    "summary": summary,
+                }
 
 
 def _cmd_fix(args: argparse.Namespace) -> int:

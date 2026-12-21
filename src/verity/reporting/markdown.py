@@ -27,6 +27,61 @@ def _field(record: dict[str, Any], *keys: str, default: str = "-") -> str:
     return default
 
 
+def _triage_entries(findings: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Extract advisory explanation/triage text for each finding, if any."""
+    entries: list[dict[str, str]] = []
+    for finding in findings:
+        explanation = finding.get("explanation")
+        triage = finding.get("ai_triage")
+        summary = ""
+        detail = ""
+        has_explanation = False
+
+        if isinstance(explanation, str) and explanation.strip():
+            has_explanation = True
+            detail = explanation.strip()
+        elif isinstance(explanation, dict) and explanation:
+            exp_summary = str(explanation.get("summary") or "").strip()
+            exp_detail = str(
+                explanation.get("explanation")
+                or explanation.get("detail")
+                or ""
+            ).strip()
+            if exp_summary or exp_detail:
+                has_explanation = True
+                summary = exp_summary
+                detail = exp_detail
+
+        has_triage = isinstance(triage, dict) and bool(triage)
+        if has_triage:
+            triage_summary = str(triage.get("summary") or "").strip()
+            triage_detail = str(
+                triage.get("explanation") or triage.get("detail") or ""
+            ).strip()
+            if triage_summary:
+                summary = summary or triage_summary
+            if triage_detail:
+                detail = detail or triage_detail
+
+        if not has_explanation and not has_triage:
+            continue
+        if not summary and not detail:
+            continue
+
+        entries.append(
+            {
+                "rule": _field(finding, "rule_id"),
+                "location": (
+                    f"{_field(finding, 'file_path', 'target_name')}:"
+                    f"{_field(finding, 'line_number')}"
+                ),
+                "summary": summary,
+                "detail": detail,
+            }
+        )
+    return entries
+
+
 def render_scan_markdown(
     report_data: dict[str, Any], visualize_ansi_codes: bool = False
 ) -> str:
@@ -68,6 +123,30 @@ def render_scan_markdown(
             )
     else:
         lines.append("_No findings detected._")
+
+    triage_entries = _triage_entries(findings)
+    if triage_entries:
+        lines.extend(["", "## AI Triage (non-normative)", ""])
+        lines.append(
+            "_Advisory, non-normative explanation text. It does not affect "
+            "findings or verdicts._"
+        )
+        for entry in triage_entries:
+            lines.extend(
+                [
+                    "",
+                    f"### {_cell(entry['rule'])} ({_cell(entry['location'])})",
+                    "",
+                ]
+            )
+            if entry["summary"]:
+                lines.append(
+                    f"**AI Triage summary:** {_cell(entry['summary'])}"
+                )
+                lines.append("")
+            if entry["detail"]:
+                lines.append(f"**Explanation:** {_cell(entry['detail'])}")
+                lines.append("")
 
     suppressed_counts = summary.get("suppressed_counts") or {}
     suppressed_findings = report_data.get("suppressed_findings") or []

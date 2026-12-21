@@ -50,6 +50,61 @@ def _field(record: dict[str, Any], *keys: str, default: str = "-") -> str:
     return default
 
 
+def _triage_entries(findings: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Extract advisory explanation/triage text for each finding, if any."""
+    entries: list[dict[str, str]] = []
+    for finding in findings:
+        explanation = finding.get("explanation")
+        triage = finding.get("ai_triage")
+        summary = ""
+        detail = ""
+        has_explanation = False
+
+        if isinstance(explanation, str) and explanation.strip():
+            has_explanation = True
+            detail = explanation.strip()
+        elif isinstance(explanation, dict) and explanation:
+            exp_summary = str(explanation.get("summary") or "").strip()
+            exp_detail = str(
+                explanation.get("explanation")
+                or explanation.get("detail")
+                or ""
+            ).strip()
+            if exp_summary or exp_detail:
+                has_explanation = True
+                summary = exp_summary
+                detail = exp_detail
+
+        has_triage = isinstance(triage, dict) and bool(triage)
+        if has_triage:
+            triage_summary = str(triage.get("summary") or "").strip()
+            triage_detail = str(
+                triage.get("explanation") or triage.get("detail") or ""
+            ).strip()
+            if triage_summary:
+                summary = summary or triage_summary
+            if triage_detail:
+                detail = detail or triage_detail
+
+        if not has_explanation and not has_triage:
+            continue
+        if not summary and not detail:
+            continue
+
+        entries.append(
+            {
+                "rule": _field(finding, "rule_id"),
+                "location": (
+                    f"{_field(finding, 'file_path', 'target_name')}:"
+                    f"{_field(finding, 'line_number')}"
+                ),
+                "summary": summary,
+                "detail": detail,
+            }
+        )
+    return entries
+
+
 def _new_console() -> Console:
     return Console(record=True, width=100, file=io.StringIO())
 
@@ -98,6 +153,26 @@ def render_scan_terminal(
         table.add_row("-", "-", "No findings detected.", "-")
 
     console.print(table)
+
+    triage_entries = _triage_entries(findings)
+    if triage_entries:
+        console.print("[bold]AI Triage (non-normative)[/bold]")
+        console.print(
+            "[italic]Advisory, non-normative explanations; they do not "
+            "affect findings or verdicts.[/italic]"
+        )
+        for entry in triage_entries:
+            header = escape(f"{entry['rule']} ({entry['location']})")
+            if entry["summary"]:
+                console.print(
+                    f"[bold]{header}[/bold]: {escape(entry['summary'])}"
+                )
+                if entry["detail"]:
+                    console.print(f"  {escape(entry['detail'])}")
+            elif entry["detail"]:
+                console.print(
+                    f"[bold]{header}[/bold]: {escape(entry['detail'])}"
+                )
 
     suppressed_counts = summary.get("suppressed_counts") or {}
     suppressed_findings = report_data.get("suppressed_findings") or []
