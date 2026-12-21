@@ -615,6 +615,7 @@ verity init --all-clients --workspace --non-interactive -y --register-mcp --auto
 
 ~~~text
 verity fix --config-file PATH [--strategy STRATEGY ...] [--path PATH]
+           [--env-file PATH] [--rollback PATH]
            [--write] [--verify] [--output PATH] [--autofix]
            [--finding-file PATH] [--dialect DIALECT] [--target-url URL]
            [--condition-id ID] [--llm-provider PROVIDER] [--llm-model MODEL]
@@ -635,6 +636,8 @@ plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
 | `--config-file` | path | — | MCP configuration file to remediate (required unless `--autofix` is used) |
 | `--strategy` | string (repeatable) | all Free strategies | `pin-versions`, `externalize-secrets`, `harden-config`, `ast-sql`, `ast-guard`, or `remediate-pr` |
 | `--path` | path | — | Source path for `[Pro]` AST strategies |
+| `--env-file` | path | `.env.verity` | Env file written by `externalize-secrets` (`0o600`); idempotently appended to `.gitignore` |
+| `--rollback` | path | — | Restore `--config-file` byte-for-byte from a Verity backup (requires `--config-file`) |
 | `--write` | flag | off | Write changes to disk (default is dry-run) |
 | `--output` | path | stdout | Write the remediation report to this path |
 | `--autofix` | flag | off | Synthesize verified autofix patches (`[Pro]`; requires `verity-pro`, returns `PRO_FEATURE_REQUIRED` exit code `2` when absent) |
@@ -650,13 +653,15 @@ plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
 
 ### Free strategies
 
-- `pin-versions` — pins unpinned `npx`/`uvx` package arguments to an explicit version.
-- `externalize-secrets` — rewrites plaintext secrets to `${KEY}` references and writes them to a `0o600` `.env.verity` file.
+- `pin-versions` — pins known `npx`/`uvx` scoped package arguments to an explicit version; leaves unknown `@scope/pkg` packages unpinned with an informational note (`UNPINNED (offline: exact safe version unknown): <pkg>`) instead of falling back to a hardcoded version (`AC-84.7`).
+- `externalize-secrets` — rewrites plaintext secrets to `${KEY}` references, writes them to a `0o600` env file (`--env-file`, default `.env.verity`), and idempotently appends the path to `.gitignore`.
 - `harden-config` — rewrites insecure `http://` endpoint URLs to `https://`.
 
 ### Constraints
 
 - `--config-file` is required unless `--autofix` is passed; a missing or unreadable file exits `2`.
+- `--write` creates a persistent timestamped sibling backup (`<config>.verity.bak.<UTC_TIMESTAMP>`, printing `Backup saved to <path>.`) before overwriting the config file.
+- `--rollback <BACKUP>` requires `--config-file <PATH>` (exits `2` if missing, `1` if the backup file is not found) and restores the file byte-for-byte.
 - `--strategy ast-sql`, `--strategy ast-guard`, `--strategy remediate-pr`, `--path`, or `--autofix` require `verity-pro`; without it Free fails closed with `PRO_FEATURE_REQUIRED` (exit code `2`). When `verity-pro` is installed, `verity fix --path <file.py> --strategy ast-sql|ast-guard|remediate-pr --dialect <dialect> --write --verify --json` dispatches directly to `verity_pro.remediation_pro` via the `verity.plugins` hook (`_remediation_cli_provider` on `VerityToolDispatcher`), and `--verify` confirms the applied remediation.
 - Plaintext secrets are masked in all dry-run previews; dry-run preview is the default unless `--write` is passed (matching upstream `mcp-vulnerabilities >= 1.7.85` `handle_fix()` parity).
 
@@ -665,6 +670,8 @@ plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
 ~~~bash
 verity fix --config-file .mcp.json
 verity fix --config-file .mcp.json --strategy pin-versions --strategy externalize-secrets --strategy harden-config --write
+verity fix --config-file .mcp.json --strategy pin-versions --strategy externalize-secrets --strategy harden-config --env-file .env.verity --write
+verity fix --config-file .mcp.json --rollback .mcp.json.verity.bak.20260101T000000Z
 verity fix --config-file .mcp.json --strategy ast-sql
 verity fix --config-file .mcp.json --autofix
 verity fix --path server.py --strategy ast-sql --dialect postgres --write --verify --json
