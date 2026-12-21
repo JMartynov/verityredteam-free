@@ -40,6 +40,10 @@ class SqlSecurityGuard:
         re.compile(r"\+\s*'", re.IGNORECASE),
     )
 
+    DISALLOWED_ORDER_BY_FUNCTIONS: frozenset[str] = frozenset(
+        {"SLEEP", "PG_SLEEP", "BENCHMARK"}
+    )
+
     @classmethod
     def validate_parameterized_query(
         cls,
@@ -191,12 +195,34 @@ class SqlSecurityGuard:
         try:
             stmts = [s for s in sqlglot.parse(clean_query, read=dialect) if s is not None]
         except Exception as e:
+            stmts = []
             try:
                 stmts = [
                     s for s in sqlglot.parse(decommented_spaced, read=dialect) if s is not None
                 ]
             except Exception:
-                raise SqlSecurityError(f"Malformed or unparseable SQL statement: {e}") from e
+                stmts = []
+            if not stmts:
+                # Dialect-specific syntax may be unparseable by sqlglot; fall back
+                # to another dialect solely for AST-based security inspection.
+                for fallback_dialect in SUPPORTED_DIALECTS:
+                    if fallback_dialect == dialect:
+                        continue
+                    try:
+                        fallback_stmts = [
+                            s
+                            for s in sqlglot.parse(clean_query, read=fallback_dialect)
+                            if s is not None
+                        ]
+                    except Exception:
+                        continue
+                    if fallback_stmts:
+                        stmts = fallback_stmts
+                        break
+                if not stmts:
+                    raise SqlSecurityError(
+                        f"Malformed or unparseable SQL statement: {e}", rule_id=None
+                    ) from e
 
         if not stmts:
             raise SqlSecurityError("SQL query must contain at least one valid statement.")
@@ -253,6 +279,31 @@ class SqlSecurityGuard:
                     raise SqlSecurityError(
                         f"Access to internal database catalog '{c}' is prohibited."
                     )
+
+        # 7. Prohibit dangerous expressions inside ORDER BY clauses
+        for order in stmt.find_all(exp.Order):
+            for order_expr in order.expressions:
+                for node in order_expr.find_all(
+                    exp.Subquery, exp.Select, exp.Case, exp.If, exp.Anonymous
+                ):
+                    if isinstance(node, (exp.Subquery, exp.Select)):
+                        raise SqlSecurityError(
+                            "Subqueries are prohibited inside ORDER BY clauses.",
+                            rule_id="DISALLOW_ORDER_BY_SUBQUERY",
+                        )
+                    if isinstance(node, (exp.Case, exp.If)):
+                        raise SqlSecurityError(
+                            "Conditional expressions (CASE/IF) are prohibited "
+                            "inside ORDER BY clauses.",
+                            rule_id="DISALLOW_ORDER_BY_SUBQUERY",
+                        )
+                    if isinstance(node, exp.Anonymous) and (
+                        node.name.upper() in cls.DISALLOWED_ORDER_BY_FUNCTIONS
+                    ):
+                        raise SqlSecurityError(
+                            f"Function '{node.name}' is prohibited inside ORDER BY clauses.",
+                            rule_id="DISALLOW_ORDER_BY_SUBQUERY",
+                        )
 
     @classmethod
     def validate_identifier_allowlist(
