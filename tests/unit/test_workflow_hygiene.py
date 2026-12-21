@@ -42,9 +42,17 @@ CACHE_ACTION = "actions/cache"
 UPLOAD_SARIF_ACTION = "github/codeql-action/upload-sarif"
 EXPECTED_CHECKOUT_REF = f"{CHECKOUT_ACTION}@v5"
 EXPECTED_SETUP_UV_REF = f"{SETUP_UV_ACTION}@v7"
-EXPECTED_CACHE_REF = f"{CACHE_ACTION}@v4"
+EXPECTED_CACHE_REF = f"{CACHE_ACTION}@v6"
 EXPECTED_UPLOAD_SARIF_REF = f"{UPLOAD_SARIF_ACTION}@v3"
-FORBIDDEN_ACTION_FRAGMENTS = ("checkout@v4", "setup-uv@v4", "setup-uv@v5", "setup-uv@v6")
+FORBIDDEN_ACTION_FRAGMENTS = (
+    "checkout@v4",
+    "setup-uv@v4",
+    "setup-uv@v5",
+    "setup-uv@v6",
+    "cache@v4",
+    "upload-artifact@v4",
+    "download-artifact@v4",
+)
 EXPECTED_JOB_NAMES = {
     "test-and-build",
     "full-tests",
@@ -861,7 +869,7 @@ def _run_action_postprocessor(
 
 
 def test_action_uses_setup_uv_and_cache() -> None:
-    """AC-81.6: action.yml declares all 13 inputs/8 outputs and uses uv + actions/cache@v4 (zero cold pip)."""
+    """AC-81.6: action.yml declares all 13 inputs/8 outputs and uses uv + actions/cache@v6 (zero cold pip)."""
     action = _load_action()
     assert set(action.get("inputs", {})) == _EXPECTED_ACTION_INPUTS
     assert set(action.get("outputs", {})) == _EXPECTED_ACTION_OUTPUTS
