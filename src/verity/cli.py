@@ -2269,10 +2269,48 @@ def _cmd_fix(args: argparse.Namespace) -> int:
         _emit_pro_feature_required("fix")
         return 2
 
-    if target_path and not requested and not _pro_plugin_available():
-        # `--path` implies a Pro AST scan; fail closed without a strategy.
-        _emit_pro_feature_required("fix")
-        return 2
+    if pro_requested:
+        from verity.fingerprint.matcher import FingerprintMatcher
+        from verity.lookup.engine import VulnerabilityLookupEngine
+        from verity.mcp_server.bootstrap import ServerContext
+        from verity.mcp_server.tools import VerityToolDispatcher
+
+        dispatcher = VerityToolDispatcher(
+            ServerContext(FingerprintMatcher(), VulnerabilityLookupEngine())
+        )
+        provider = getattr(dispatcher, "_remediation_cli_provider", None)
+        if provider is None:
+            _emit_pro_feature_required("fix")
+            return 2
+
+        options = {
+            "path": target_path,
+            "strategies": [
+                strategy for strategy in requested if strategy in PRO_STRATEGIES
+            ],
+            "write": bool(getattr(args, "write", False)),
+            "verify": bool(getattr(args, "verify", False)),
+            "dialect": getattr(args, "dialect", None),
+            "config_file": getattr(args, "config_file", None),
+            "output": getattr(args, "output", None),
+            "json": bool(getattr(args, "json", False)),
+        }
+        result = provider(options)
+
+        if getattr(args, "json", False):
+            print(json.dumps(result, indent=2))
+        elif result.get("summary"):
+            print(result["summary"])
+        if (
+            not result.get("ok")
+            and result.get("error")
+            and not getattr(args, "json", False)
+        ):
+            print(result["error"], file=sys.stderr)
+
+        if "exit_code" in result:
+            return int(result["exit_code"])
+        return 0 if result.get("ok") else 1
 
     free_requested = [s for s in requested if s in FREE_STRATEGIES]
     if requested:
@@ -2955,6 +2993,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--write",
         action="store_true",
         help="Write changes to disk (default is dry-run).",
+    )
+    fix.add_argument(
+        "--verify",
+        action="store_true",
+        help="Verify applied Pro remediation (requires the verity-pro plugin).",
     )
     fix.add_argument(
         "--output",
