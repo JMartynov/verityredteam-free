@@ -144,8 +144,8 @@ def test_target_slug_benign_control() -> None:
 
 
 def test_mcp_tool_names_parity() -> None:
-    """AC-104.4: Agent-Native MCP Server section uses only the four live MCP_TOOL_NAMES."""
-    assert len(MCP_TOOL_NAMES) == 4
+    """AC-104.4: Agent-Native MCP Server section uses only the five live MCP_TOOL_NAMES."""
+    assert len(MCP_TOOL_NAMES) == 5
     index_text = _read("docs/index.md")
     section = _slice_section(index_text, "## Agent-Native MCP Server")
     tokens = _extract_mcp_tool_tokens(section)

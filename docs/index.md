@@ -255,7 +255,7 @@ Pass `--toxic-flows` with `--schema-file` or run `verity scan --live-probe` to e
 | MongoDB NoSQL Target | CWE-943 | Detect NoSQL operator injection |
 | MCP Code Execution Target | CWE-94 | Demonstrate unsafe eval/exec through tool input |
 
-### `verity serve` MCP tools (4)
+### `verity serve` MCP tools (5)
 
 | Tool | Purpose |
 |---|---|
@@ -263,12 +263,13 @@ Pass `--toxic-flows` with `--schema-file` or run `verity scan --live-probe` to e
 | `verity_database_guard` | Validate SQL for a selected dialect |
 | `verity_database_oracle` | Compare vulnerable and patched behavior |
 | `verity_remediation_ops` | Return prioritized fixes with evidence |
+| `verity_remediate_apply` | Closed-loop worktree source remediation (`TASK-124-PRO`). `[Pro]`; returns `PRO_FEATURE_REQUIRED` in Free. `readOnlyHint: false`, `destructiveHint: true`; requires `repo_root`, `patch`, normalized LF `patch_sha256`, and `user_confirmed: true` (optional `dry_run`). |
 
 ---
 
 ## Agent-Native MCP Server
 
-`verity serve` speaks stdio or SSE JSON-RPC and exposes four canonical tools.
+`verity serve` speaks stdio or SSE JSON-RPC and exposes five canonical tools.
 Each one accepts the same evidence shapes the CLI already produces, so an
 assistant never has to reimplement a check.
 
@@ -278,8 +279,9 @@ assistant never has to reimplement a check.
 | `verity_database_guard` | Validate a statement or filter document for a selected dialect. |
 | `verity_database_oracle` | Compare vulnerable and patched behaviour to prove a fix. |
 | `verity_remediation_ops` | Return prioritised fixes, patches, and wrapper configuration. |
+| `verity_remediate_apply` | 5th standalone MCP tool. `[Pro]` closed-loop worktree source remediation (`TASK-124-PRO`); returns `PRO_FEATURE_REQUIRED` in Free. `readOnlyHint: false`, `destructiveHint: true`; requires `repo_root`, `patch`, normalized LF `patch_sha256`, and `user_confirmed: true` (optional `dry_run`). |
 
-Pass `--unified-only` to expose only the 4 unified `UNIFIED_TOOL_DEFINITIONS` tools on
+Pass `--unified-only` to expose only the 5 unified `UNIFIED_TOOL_DEFINITIONS` tools on
 `tools/list` and `/health`. `verity_security_scan` with `action="full_audit"` runs
 `DualPathRouter.classify_server(...)` and returns `routing_classification` plus
 `ReadOnlySafetyGuard`-safe `next_recommended_actions` (`UnknownCapabilityProfiler`
