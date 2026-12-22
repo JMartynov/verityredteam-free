@@ -33,19 +33,22 @@ The supported unified tools are:
 | `verity_security_scan` | Run MCP/security scans such as server fingerprinting and environment audits. |
 | `verity_database_guard` | Validate SQL and block dangerous database operations. |
 | `verity_database_oracle` | Verify database claims and query results against a trusted oracle. |
+| `verity_remediate_apply` | Apply a Pro-gated, user-confirmed source patch (`[Pro]`; requires `verity-pro`). |
 | `verity_remediation_ops` | Produce and apply remediation guidance for findings. |
 
 The authoritative input schema for every tool is returned by `tools/list`. IDE assistants should always read that schema before constructing tool arguments. Examples in this document are illustrative and use the argument shapes supported by the dispatcher.
 
+`verity_remediate_apply` is `[Pro]`-gated: it returns `PRO_FEATURE_REQUIRED` when `verity-pro` is not installed. Its MCP annotations are `readOnlyHint: false` and `destructiveHint: true` because it mutates repository files. Required arguments are `repo_root`, `patch`, `patch_sha256`, and `user_confirmed`; `dry_run` is optional and validates the patch without writing files. Note that `TASK-124-PRO` (Pro patch application) is distinct from `TASK-124-FREE`/`M67` (Free remediation scaffolding).
+
 ### 1.1 Unified-Only Surface (`verity serve --unified-only`)
 
-By default, `verity serve` exposes both the four unified tools above and backward-compatible legacy tools. Pass `--unified-only` to restrict `tools/list` and `/health` strictly to the four unified `UNIFIED_TOOL_DEFINITIONS` tools:
+By default, `verity serve` exposes both the five unified tools above and backward-compatible legacy tools. Pass `--unified-only` to restrict `tools/list` and `/health` strictly to the five unified `UNIFIED_TOOL_DEFINITIONS` tools:
 
 ~~~bash
 verity serve --transport stdio --unified-only
 ~~~
 
-Keeping `tools/list` scoped to the four unified dispatchers reduces prompt tool-schema overhead in IDE assistants while retaining full access to every action under `verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, and `verity_remediation_ops`.
+Keeping `tools/list` scoped to the five unified dispatchers reduces prompt tool-schema overhead in IDE assistants while retaining full access to every action under `verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, `verity_remediate_apply`, and `verity_remediation_ops`.
 
 ### 1.2 Pro `mcp-security-audit` Skill (Mode A and Mode B)
 
@@ -68,7 +71,7 @@ If a request spans both (hardening a local repository and then auditing a deploy
 verity serve --enable-workflow-fsm
 ~~~
 
-The gatekeeper is **off by default** so the standard `verity serve` 4/9 tool surface is preserved (no extra tool definitions or prompt/tool-schema token overhead for IDE agents that do not need workflow gating). Enabling the flag registers four additional `verity_workflow_*` tools:
+The gatekeeper is **off by default** so the standard `verity serve` 5/10 tool surface is preserved (no extra tool definitions or prompt/tool-schema token overhead for IDE agents that do not need workflow gating). Enabling the flag registers four additional `verity_workflow_*` tools:
 
 | Tool | Purpose |
 | --- | --- |
@@ -191,7 +194,7 @@ Variant B:
 }
 ~~~
 
-After saving, reload the MCP servers in Antigravity and confirm that `verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, and `verity_remediation_ops` appear in the tool list.
+After saving, reload the MCP servers in Antigravity and confirm that `verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, `verity_remediate_apply`, and `verity_remediation_ops` appear in the tool list.
 
 ### 4.2 Claude Desktop
 
@@ -258,7 +261,7 @@ Variant B:
 }
 ~~~
 
-Reload the Cursor window or use the MCP panel to restart the server. Cursor should show four tools after the handshake completes.
+Reload the Cursor window or use the MCP panel to restart the server. Cursor should show five tools after the handshake completes.
 
 ### 4.4 Windsurf
 
@@ -488,6 +491,13 @@ The response contains the authoritative tool definitions. It is abbreviated here
       {
         "name": "verity_database_oracle",
         "description": "Verify database claims and query results.",
+        "inputSchema": {
+          "type": "object"
+        }
+      },
+      {
+        "name": "verity_remediate_apply",
+        "description": "Apply a Pro-gated, user-confirmed source patch.",
         "inputSchema": {
           "type": "object"
         }
@@ -948,4 +958,5 @@ Supported unified tools:
 - `verity_security_scan`
 - `verity_database_guard`
 - `verity_database_oracle`
+- `verity_remediate_apply`
 - `verity_remediation_ops`

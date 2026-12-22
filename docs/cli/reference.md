@@ -505,8 +505,8 @@ Exposes the scanner as a long-running process using a transport suitable for MCP
 | `--transport` | enum | `stdio` | `stdio`, `sse`, or `http` |
 | `--host` | string | `127.0.0.1` | Bind host for network transports |
 | `--port` | integer | `8765` | Bind port for network transports |
-| `--unified-only` | flag | off | Expose only the 4 unified `UNIFIED_TOOL_DEFINITIONS` tools on `tools/list` and `/health` |
-| `--enable-workflow-fsm` | flag | off | Opt-in FSM workflow gatekeeper (off by default): registers the 4 `verity_workflow_*` tools (`verity_workflow_start`, `verity_workflow_submit_step`, `verity_workflow_get_state`, `verity_workflow_reset`) without expanding the default 4/9 tool surface |
+| `--unified-only` | flag | off | Expose only the 5 unified `UNIFIED_TOOL_DEFINITIONS` tools on `tools/list` and `/health` |
+| `--enable-workflow-fsm` | flag | off | Opt-in FSM workflow gatekeeper (off by default): registers the 4 `verity_workflow_*` tools (`verity_workflow_start`, `verity_workflow_submit_step`, `verity_workflow_get_state`, `verity_workflow_reset`) without expanding the default 5/10 tool surface |
 
 ### Transport behavior
 
@@ -534,6 +534,7 @@ VERITY_TRANSPORT=stdio verity serve
 - `verity_security_scan` with `action="scan_workstation_bundle"` (`options["sandbox_root"]`, `options["include_standard_paths"]`) performs a recursive single-pass workstation client config scan emitting redacted secrets, `canary_marker` tags, octal `file_permissions`, and `SEC-CONFIG-PERMISSIVE-FILE-MODE` findings.
 - `verity_database_guard` exposes `action="validate_role_assignment"` (with `options["role"]`, `options["persona"]`, `options["allowed_role"]`, `options["provider"]` defaulting to `"snowflake"`, and `options["policy_file"]`). Without `verity-pro`, it returns `PRO_FEATURE_REQUIRED` (`"verdict": "PRO_REQUIRED"`); with `[Pro]`, it delegates to `CloudWarehousePolicyEngine` (`src/verity/mcp_library/cloud_guard.py`) to evaluate `.agents/policies.yaml` `cloud_warehouse_governance` glob-based RBAC rules (`snowflake.restricted_roles`, `snowflake.persona_role_grants`, and `databricks.restricted_service_principals`) and return `policy_rule`, `matched_pattern`, `threat`, `persona`, and `violations`.
 - `verity_database_oracle`'s unified schema exposes `verify_physical_database` (`[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
+- `verity_remediate_apply` is the fifth unified tool (`[Pro]`-gated; returns `PRO_FEATURE_REQUIRED` without `verity-pro`). It requires `repo_root`, `patch`, `patch_sha256`, and `user_confirmed`, with optional `dry_run`, and is annotated `readOnlyHint: false` and `destructiveHint: true`.
 - `verity_remediation_ops`'s unified schema exposes `generate_safe_parameterized_query` honoring `options["dialect"]` (default `"postgres"`, `[Pro]`; returns `PRO_FEATURE_REQUIRED` without `verity-pro`).
 - `verity_remediation_ops` also exposes `synthesize_verified_patch` (options: `source_files`, `target_url`, `condition_id`, `exploit_call`, `baseline_call`, `max_attempts`, `provider`, `model`) and `explain_finding_context` (`options["finding"]`, `options["snippet"]`, `options["provider"]`, `options["model"]`). It delegates to Pro's `ExplainTriageAdvisor` via `set_explain_provider` to produce non-normative `AI Triage (non-normative)` triage output without altering deterministic severities or verdicts, and returns `PRO_FEATURE_REQUIRED` when `verity-pro` is absent.
 
@@ -618,7 +619,7 @@ verity init --all-clients --workspace --non-interactive -y --register-mcp --auto
 ~~~text
 verity fix --config-file PATH [--strategy STRATEGY ...] [--path PATH]
            [--env-file PATH] [--rollback PATH]
-           [--write] [--verify] [--output PATH] [--autofix]
+           [--write] [--code] [--dry-run | --apply] [--verify] [--output PATH] [--autofix]
            [--finding-file PATH] [--dialect DIALECT] [--target-url URL]
            [--condition-id ID] [--llm-provider PROVIDER] [--llm-model MODEL]
            [--max-attempts INT] [--json]
@@ -629,7 +630,8 @@ verity fix --autofix [--path PATH] [--finding-file PATH] [--dialect DIALECT]
 ~~~
 
 Remediates an MCP configuration file. Dry-run by default: no files are modified and
-plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
+plaintext secrets are masked in the preview. Pass `--apply` (or the backwards-compatible
+`--write`) to mutate disk; `--dry-run` and `--apply` are mutually exclusive.
 
 ### Option table
 
@@ -640,7 +642,10 @@ plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
 | `--path` | path | — | Source path for `[Pro]` AST strategies |
 | `--env-file` | path | `.env.verity` | Env file written by `externalize-secrets` (`0o600`); idempotently appended to `.gitignore` |
 | `--rollback` | path | — | Restore `--config-file` byte-for-byte from a Verity backup (requires `--config-file`) |
-| `--write` | flag | off | Write changes to disk (default is dry-run) |
+| `--write` | flag | off | Write changes to disk (backwards-compatible spelling; default is dry-run) |
+| `--dry-run` | flag | on | Preview remediation without changing files (default; mutually exclusive with `--apply`) |
+| `--apply` | flag | off | Apply remediation changes to disk (mutually exclusive with `--dry-run`) |
+| `--code` | flag | off | Select the code-level remediation patch path (`[Pro]`; requires `verity-pro`) |
 | `--output` | path | stdout | Write the remediation report to this path |
 | `--autofix` | flag | off | Synthesize verified autofix patches (`[Pro]`; requires `verity-pro`, returns `PRO_FEATURE_REQUIRED` exit code `2` when absent) |
 | `--finding-file` | path | — | Path to a JSON finding payload for `--autofix` |
@@ -662,7 +667,9 @@ plaintext secrets are masked in the preview. Pass `--write` to mutate disk.
 ### Constraints
 
 - `--config-file` is required unless `--autofix` is passed; a missing or unreadable file exits `2`.
-- `--write` creates a persistent timestamped sibling backup (`<config>.verity.bak.<UTC_TIMESTAMP>`, printing `Backup saved to <path>.`) before overwriting the config file.
+- `--write` remains supported as a backwards-compatible alias for `--apply` and creates a persistent timestamped sibling backup (`<config>.verity.bak.<UTC_TIMESTAMP>`, printing `Backup saved to <path>.`) before overwriting the config file.
+- `--dry-run` is the default and is mutually exclusive with `--apply` (`exit 2` when both are passed).
+- `--code` selects the code-level remediation patch path for source files and follows the same `[Pro]` gating rules as the AST strategies.
 - `--rollback <BACKUP>` requires `--config-file <PATH>` (exits `2` if missing, `1` if the backup file is not found) and restores the file byte-for-byte.
 - `--strategy ast-sql`, `--strategy ast-guard`, `--strategy remediate-pr`, `--path`, or `--autofix` require `verity-pro`; without it Free fails closed with `PRO_FEATURE_REQUIRED` (exit code `2`). When `verity-pro` is installed, `verity fix --path <file.py> --strategy ast-sql|ast-guard|remediate-pr --dialect <dialect> --write --verify --json` dispatches directly to `verity_pro.remediation_pro` via the `verity.plugins` hook (`_remediation_cli_provider` on `VerityToolDispatcher`), and `--verify` confirms the applied remediation.
 - Plaintext secrets are masked in all dry-run previews; dry-run preview is the default unless `--write` is passed (matching upstream `mcp-vulnerabilities >= 1.7.85` `handle_fix()` parity).

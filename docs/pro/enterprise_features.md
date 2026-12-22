@@ -408,6 +408,42 @@ flowchart LR
     W --> REVIEW
 ```
 
+### Pro `verity_remediate_apply` & `verity fix --code`
+
+**Threat and purpose.** Advisory remediation leaves the vulnerable code path in place. Pro closes the loop by applying a verified unified-diff patch through `verity_remediate_apply` (MCP) or `verity fix [--dry-run|--apply] --code` (CLI) only after an explicit user confirmation.
+
+**Free vs. Pro delta.** In Free, `verity_remediate_apply` and `verity fix --code` fail closed with `PRO_FEATURE_REQUIRED` (exit code 2) and never write files. In Pro, both require `verity-pro`, verify `patch_sha256`, and mutate repository files only when `user_confirmed` is true.
+
+```python
+from verity.mcp_server.tools import VerityToolDispatcher
+
+dispatcher = VerityToolDispatcher(context=None)
+result = dispatcher.execute_tool(
+    "verity_remediate_apply",
+    {
+        "repo_root": "/path/to/repo",
+        "patch": open("verity.patch").read(),
+        "patch_sha256": "<sha256>",
+        "user_confirmed": True,
+    },
+)
+```
+
+```bash
+# Preview a code-level remediation patch (dry-run is the default)
+verity fix --dry-run --code
+# Apply the patch after explicit confirmation
+verity fix --apply --code
+```
+
+```mermaid
+flowchart LR
+    PATCH[Verified patch] --> GATE{verity-pro + user confirmation}
+    GATE -- no --> ERR[PRO_FEATURE_REQUIRED exit 2]
+    GATE -- yes --> APPLY[verity_remediate_apply / verity fix --code]
+    APPLY --> WRITE[Write repository files]
+```
+
 ## Adversarial Verification & Red-Teaming
 
 Static rules catch patterns; adversarial verification proves whether a server
