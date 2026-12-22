@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12, <3.15"
 
 [[package]]
@@ -537,7 +537,7 @@ wheels = [
 
 [[package]]
 name = "mcp-vulnerabilities"
-version = "1.8.17"
+version = "1.8.18"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -546,9 +546,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/dd/06/a13e0fc93ae3773412fa2810bbdf7024ce982427fdd66e7aed7f05e9b805/mcp_vulnerabilities-1.8.17.tar.gz", hash = "sha256:d8ed61b8598e9a189e50250f7365c9b9587a3985401fb02299fad3e36d67a555", size = 479026, upload-time = "2026-12-21T11:58:41.544Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4a/90/1b664253b94f5a9129631918a7b61bb7f9a9215596f82eca4022819e718f/mcp_vulnerabilities-1.8.18.tar.gz", hash = "sha256:e2a613ddf414d7d20e6266a6541afc17c314437a1d4aac1a85500bf3f8441bd1", size = 479013, upload-time = "2026-12-22T10:33:33.883Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b3/5e/7c7b7a8587f6d88391be4807401282dd83b67106914bd088511f0b576e14/mcp_vulnerabilities-1.8.17-py3-none-any.whl", hash = "sha256:fc7cad92cb9f4e8ceec721af6c571bffc8343cb98d237a454bb185b38f497949", size = 341701, upload-time = "2026-12-21T11:58:40.213Z" },
+    { url = "https://files.pythonhosted.org/packages/a9/10/46273bfb291a3a2a7499aec8ea4bfdae829625b8d154ac1ebe6c1f00396a/mcp_vulnerabilities-1.8.18-py3-none-any.whl", hash = "sha256:4992b0eafb935cdbe7b76840b621156a78b7251c0cc4c2027e7e3226a48f9ed2", size = 341701, upload-time = "2026-12-22T10:33:32.063Z" },
 ]
 
 [[package]]
