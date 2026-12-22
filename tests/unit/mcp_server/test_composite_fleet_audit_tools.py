@@ -99,9 +99,9 @@ def _risky_tools() -> tuple[dict[str, Any], ...]:
 
 
 def test_unified_tool_count_and_security_scan_schema_contracts() -> None:
-    """Tool counts remain invariant (4 unified / 9 total) and composite schema fields exist."""
-    assert len(UNIFIED_TOOL_DEFINITIONS) == 4
-    assert len(TOOL_DEFINITIONS) == 9
+    """Tool counts remain invariant (5 unified / 10 total) and composite schema fields exist."""
+    assert len(UNIFIED_TOOL_DEFINITIONS) == 5
+    assert len(TOOL_DEFINITIONS) == 10
 
     schema = _get_tool_schema("verity_security_scan")
     description = str(schema["description"])

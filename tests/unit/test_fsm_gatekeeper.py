@@ -507,8 +507,8 @@ def test_server_default_hides_workflow_tools() -> None:
     assert resp is not None
     names = {tool["name"] for tool in resp["result"]["tools"]}
     assert not any(name.startswith("verity_workflow_") for name in names)
-    assert len(UNIFIED_TOOL_DEFINITIONS) == 4
-    assert len(TOOL_DEFINITIONS) == 9
+    assert len(UNIFIED_TOOL_DEFINITIONS) == 5
+    assert len(TOOL_DEFINITIONS) == 10
 
 
 def test_server_opt_in_workflow_tools_end_to_end() -> None:

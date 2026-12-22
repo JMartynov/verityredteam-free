@@ -234,6 +234,7 @@ def test_unified_tool_definitions_contains_all_tools() -> None:
         "verity_database_guard",
         "verity_database_oracle",
         "verity_remediation_ops",
+        "verity_remediate_apply",
     }
 
 
@@ -241,4 +242,12 @@ def test_unified_tool_definitions_have_action_contract() -> None:
     for tool in UNIFIED_TOOL_DEFINITIONS:
         schema = tool["inputSchema"]
         assert schema["type"] == "object"
+        if tool["name"] == "verity_remediate_apply":
+            assert set(schema["required"]) == {
+                "repo_root",
+                "patch",
+                "patch_sha256",
+                "user_confirmed",
+            }
+            continue
         assert "action" in schema["required"]

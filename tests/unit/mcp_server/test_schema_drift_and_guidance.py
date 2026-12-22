@@ -386,9 +386,9 @@ def test_serve_unified_only() -> None:
     )
     assert unified_list is not None
     unified_tools = unified_list["result"]["tools"]
-    assert len(unified_tools) == 4
+    assert len(unified_tools) == 5
     assert [t["name"] for t in unified_tools] == [t["name"] for t in UNIFIED_TOOL_DEFINITIONS]
-    assert _fetch_health_tools_count(unified_server) == 4
+    assert _fetch_health_tools_count(unified_server) == 5
 
     # Default (unified_only=False) preserves legacy tools alongside unified tools
     default_server = VerityDiscoveryMcpServer(_make_context())
