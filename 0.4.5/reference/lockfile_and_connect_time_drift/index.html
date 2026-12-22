@@ -1,0 +1,2341 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Open-Core MCP Security Scanner, SQL AST Guard, and Audit Server">
+      
+      
+      
+        <link rel="canonical" href="https://jmartynov.github.io/verityredteam-free/0.4.5/reference/lockfile_and_connect_time_drift/">
+      
+      
+        <link rel="prev" href="../../pro/enterprise_features/">
+      
+      
+        <link rel="next" href="../auxiliary_and_benchmarks/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Lockfile Pinning & Connect-Time Drift - Verity RedTeam Free</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#lockfile-pinning-connect-time-drift-verification" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Verity RedTeam Free" class="md-header__button md-logo" aria-label="Verity RedTeam Free" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Verity RedTeam Free
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Lockfile Pinning & Connect-Time Drift
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="cyan"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="cyan"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/JMartynov/verityredteam-free" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    JMartynov/verityredteam-free
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../cli/reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  CLI Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../web-ui/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Web UI
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../ci/github-actions/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  CI/CD & GitHub Action
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../rules/catalog/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Security Rules
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guards/sql-security-guard/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guards & Runtime
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../mcp/server-and-ides/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  MCP & IDE Integration
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../pro/enterprise_features/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Verity Pro
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../roadmap/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Roadmap & Changelog
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Verity RedTeam Free" class="md-nav__button md-logo" aria-label="Verity RedTeam Free" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Verity RedTeam Free
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/JMartynov/verityredteam-free" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    JMartynov/verityredteam-free
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CLI Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cli/reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cli/web-viewer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Web Control Center
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../web-ui/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web UI
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Web UI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI/CD & GitHub Action
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CI/CD & GitHub Action
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ci/github-actions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitHub Action & Pre-Commit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Rules
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Security Rules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/catalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rule Catalog (22 Rules)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guards & Runtime
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guards & Runtime
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guards/sql-security-guard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SQL Security Guard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP & IDE Integration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MCP & IDE Integration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mcp/server-and-ides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Server & IDEs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../extensibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extensibility & Plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verity Pro
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Verity Pro
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../pro/enterprise_features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enterprise Features
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lockfile Pinning & Connect-Time Drift
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lockfile Pinning & Connect-Time Drift
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-canonicalizer-v200-structural-vs-prose-hashing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Canonicalizer v2.0.0: Structural vs. Prose Hashing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Canonicalizer v2.0.0: Structural vs. Prose Hashing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-split-the-digests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why Split the Digests?
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-two-level-cross-os-mcplockjson-schema-100" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Two-Level Cross-OS .mcp.lock.json Schema (1.0.0)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Two-Level Cross-OS .mcp.lock.json Schema (1.0.0)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#level-1-contracts-lockedservercontract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Level 1: contracts (LockedServerContract)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#level-2-host_bindings-hostbinding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Level 2: host_bindings (HostBinding)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-cross-os-lockfile-precedence-trust-tiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cross-OS Lockfile Precedence &amp; Trust Tiers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-connect-time-drift-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Connect-Time Drift Verification
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Connect-Time Drift Verification">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#connect-time-verification-status-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connect-Time Verification Status Matrix
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cross-os-path-normalization-normalize_host_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cross-OS Path Normalization (normalize_host_path)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#programmatic-verification-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Programmatic Verification in Python
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#generating-and-verifying-lockfiles-with-mcp-fingerprints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generating and Verifying Lockfiles with mcp-fingerprints
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-runtime-guardrails-attestation-mcp-vulnerabilities-186" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Runtime Guardrails &amp; Attestation (mcp-vulnerabilities &gt;= 1.8.6)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auxiliary_and_benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auxiliary & Benchmark Appendix (Tier 3/4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../roadmap/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap & Changelog
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_11" id="__nav_11_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Roadmap & Changelog
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task Changelog (TASK-01–94)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-canonicalizer-v200-structural-vs-prose-hashing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Canonicalizer v2.0.0: Structural vs. Prose Hashing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Canonicalizer v2.0.0: Structural vs. Prose Hashing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-split-the-digests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why Split the Digests?
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-two-level-cross-os-mcplockjson-schema-100" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Two-Level Cross-OS .mcp.lock.json Schema (1.0.0)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Two-Level Cross-OS .mcp.lock.json Schema (1.0.0)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#level-1-contracts-lockedservercontract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Level 1: contracts (LockedServerContract)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#level-2-host_bindings-hostbinding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Level 2: host_bindings (HostBinding)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-cross-os-lockfile-precedence-trust-tiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cross-OS Lockfile Precedence &amp; Trust Tiers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-connect-time-drift-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Connect-Time Drift Verification
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Connect-Time Drift Verification">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#connect-time-verification-status-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connect-Time Verification Status Matrix
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cross-os-path-normalization-normalize_host_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cross-OS Path Normalization (normalize_host_path)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#programmatic-verification-in-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Programmatic Verification in Python
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#generating-and-verifying-lockfiles-with-mcp-fingerprints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generating and Verifying Lockfiles with mcp-fingerprints
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-runtime-guardrails-attestation-mcp-vulnerabilities-186" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Runtime Guardrails &amp; Attestation (mcp-vulnerabilities &gt;= 1.8.6)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/JMartynov/verityredteam-free/edit/main/docs/reference/lockfile_and_connect_time_drift.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+    
+      
+    
+    <a href="https://github.com/JMartynov/verityredteam-free/raw/main/docs/reference/lockfile_and_connect_time_drift.md" title="View source of this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
+    </a>
+  
+
+
+<h1 id="lockfile-pinning-connect-time-drift-verification">Lockfile Pinning &amp; Connect-Time Drift Verification<a class="headerlink" href="#lockfile-pinning-connect-time-drift-verification" title="Permanent link">&para;</a></h1>
+<p><strong>Verity RedTeam Free</strong> delegates MCP structural canonicalization and integrity pinning to <code>mcp-fingerprints&gt;=1.6.0</code> (TASK-107 / TASK-108) and runtime threat linting, proxy/probe lockfile enforcement, HTTP/SSE gateway proxying, and fail-closed Sigstore attestation checks to <code>mcp-vulnerabilities&gt;=1.8.6</code>. Together, canonicalizer <code>2.0.0</code>, the cross-OS two-level <code>.mcp.lock.json</code> format, and connect-time probe verification detect silent tool-schema mutations, tool-poisoning description edits, stealth Unicode / UTS #39 homoglyph spoofing, truncation attacks, and host-config drift before an IDE agent trusts a server's <code>tools/list</code> response.</p>
+<hr />
+<h2 id="1-canonicalizer-v200-structural-vs-prose-hashing">1. Canonicalizer v2.0.0: Structural vs. Prose Hashing<a class="headerlink" href="#1-canonicalizer-v200-structural-vs-prose-hashing" title="Permanent link">&para;</a></h2>
+<p>In <code>mcp_fingerprints.canonicalizer</code> (re-exported by <code>verity.fingerprint.canonicalizer</code>), canonicalizer <code>2.0.0</code> splits every MCP tool definition into two independent SHA-256 digests so auditors can distinguish <strong>structural contract changes</strong> from <strong>prose/annotation rug pulls</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Digest</th>
+<th>Helper</th>
+<th>Inputs Included</th>
+<th>Inputs Excluded</th>
+<th>Drift Classification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>canonical_hash</code></td>
+<td><code>extract_tool_signature()</code> / <code>extract_structural_schema()</code></td>
+<td><code>name</code>, structural <code>inputSchema</code>, structural <code>outputSchema</code> (<code>type</code>, sorted <code>properties</code>, sorted <code>required</code>, sorted <code>anyOf</code>/<code>oneOf</code>/<code>allOf</code> branches, <code>$defs</code>, <code>items</code>, <code>additionalProperties</code>)</td>
+<td><code>description</code>, <code>title</code>, <code>examples</code>, <code>$comment</code>, JSON key order, whitespace</td>
+<td><code>schema_drift_tools</code></td>
+</tr>
+<tr>
+<td><code>description_hash</code></td>
+<td><code>collect_instruction_surface()</code> / <code>normalize_instruction_text()</code></td>
+<td>Top-level <code>description</code>, <code>title</code>, schema-node prose (<code>description</code>, <code>title</code>, <code>examples</code>), and MCP security <code>annotations</code> (<code>readOnlyHint</code>, <code>destructiveHint</code>, <code>idempotentHint</code>, <code>openWorldHint</code>), preserving stealth Unicode codepoints</td>
+<td>Structural JSON Schema types and constraints</td>
+<td><code>description_drift_tools</code></td>
+</tr>
+<tr>
+<td><code>skeleton_hash</code></td>
+<td><code>skeletonize_instruction_text()</code></td>
+<td>Stealth-stripped, <code>NFKC</code> + UTS #39 confusable-folded (<code>_CONFUSABLES</code>) prose skeleton</td>
+<td>Stealth Unicode (<code>STEALTH_UNICODE_RE</code>), structural JSON Schema</td>
+<td>Homoglyph / invisible-char spoofing comparison</td>
+</tr>
+<tr>
+<td><code>instruction_content_hash</code></td>
+<td><code>collect_instruction_surface()</code></td>
+<td>Sorted <code>canonicalize_json(value)</code> fragments across the instruction surface (path-independent)</td>
+<td>Surface field/key locations and structural JSON Schema</td>
+<td><code>PURE_RELOCATION</code> classification</td>
+</tr>
+</tbody>
+</table>
+<h3 id="why-split-the-digests">Why Split the Digests?<a class="headerlink" href="#why-split-the-digests" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Deterministic structural matching (<code>canonical_hash</code>)</strong>: Reordering JSON keys, formatting whitespace, or rewording parameter help text never changes <code>canonical_hash</code>. A change in <code>canonical_hash</code> means parameters, types, required fields, or output schemas actually changed.</li>
+<li><strong>Stealth-preserving rug-pull sensitivity (<code>description_hash</code>, <code>skeleton_hash</code>, <code>stealth_codepoints</code>)</strong>: Attackers often keep the JSON Schema identical while editing a tool's <code>description</code>, flipping <code>destructiveHint</code>/<code>readOnlyHint</code>, or smuggling invisible Unicode/BiDi characters (<code>\u00ad</code>, <code>\u200b</code>–<code>\u200f</code>, <code>\u202a</code>–<code>\u202e</code>, <code>\u2060</code>–<code>\u206f</code>, <code>\ufeff</code>, <code>\ufe00</code>–<code>\ufe0f</code>, <code>U+E0000</code>–<code>U+E007F</code>, <code>U+E0100</code>–<code>U+E01EF</code>). In <code>mcp-fingerprints&gt;=1.6.0</code>, <code>normalize_instruction_text()</code> applies Unicode <code>NFC</code>, Markdown reference-link/emphasis normalization, and whitespace collapsing while <strong>preserving</strong> stealth codepoints so any stealth insertion immediately breaks <code>description_hash</code>. In parallel, <code>skeleton_hash</code> strips <code>STEALTH_UNICODE_RE</code> and folds UTS #39 confusables (<code>NFKC</code> + <code>_CONFUSABLES</code>), while <code>stealth_codepoints</code> records any detected stealth codepoints (e.g., <code>("U+200B", "U+202E")</code>) on <code>ToolContractSignature</code>.</li>
+<li><strong>Path-independent relocation tracking (<code>instruction_content_hash</code>)</strong>: <code>instruction_content_hash</code> hashes sorted instruction-surface values independent of field paths so <code>verify_tools_against_lockfile()</code> can distinguish content-preserving <code>PURE_RELOCATION</code> moves from prose mutations.</li>
+<li><strong>Legacy canonicalizer detection</strong>: Contracts pinned under <code>LEGACY_CANONICALIZER_VERSION</code> (<code>"1.x"</code>) are never silently equated to <code>"2.0.0"</code>. A mismatch between <code>contract.canonicalizer_version</code> and <code>CANONICALIZER_VERSION</code> (<code>"2.0.0"</code>) immediately produces <code>DRIFT_DETECTED</code> with a <code>canonicalizer_version mismatch</code> detail.</li>
+</ol>
+<p>At the server level, <code>compute_toolset_canonical_hash()</code> and <code>compute_toolset_description_hash()</code> aggregate all observed tools into <code>toolset_canonical_hash</code> and <code>toolset_description_hash</code>.</p>
+<hr />
+<h2 id="2-two-level-cross-os-mcplockjson-schema-100">2. Two-Level Cross-OS <code>.mcp.lock.json</code> Schema (<code>1.0.0</code>)<a class="headerlink" href="#2-two-level-cross-os-mcplockjson-schema-100" title="Permanent link">&para;</a></h2>
+<p><code>mcp_fingerprints.lockfile</code> defines <code>LOCKFILE_SCHEMA_VERSION = "1.0.0"</code> using a two-level model that separates <strong>portable server contracts</strong> from <strong>workstation-specific host bindings</strong>:</p>
+<h3 id="level-1-contracts-lockedservercontract">Level 1: <code>contracts</code> (<code>LockedServerContract</code>)<a class="headerlink" href="#level-1-contracts-lockedservercontract" title="Permanent link">&para;</a></h3>
+<p>Portable across developer machines and CI runners:</p>
+<ul>
+<li><code>server_key</code>: Canonical identifier such as <code>&lt;ecosystem&gt;:&lt;package_name&gt;@&lt;version&gt;</code> (or package/server name fallback).</li>
+<li><code>package_name</code> and <code>version</code>: Upstream package coordinates.</li>
+<li><code>toolset_canonical_hash</code> and <code>toolset_description_hash</code>: Whole-server digests under <code>canonicalizer_version = "2.0.0"</code>.</li>
+<li><code>env_keys</code>: Sorted environment variable <strong>key names only</strong> via <code>redact_env_keys()</code> (secret values are never persisted in lockfiles).</li>
+<li><code>tools</code>: Per-tool <code>LockedToolRecord</code> entries containing <code>name</code>, <code>canonical_hash</code>, <code>description_hash</code>, <code>description_length</code>, <code>canonicalizer_version</code>, <code>skeleton_hash</code>, <code>instruction_content_hash</code>, and capped <code>instruction_surface</code>.</li>
+<li><code>sigstore_identity</code> and <code>sigstore_issuer</code>: Optional Sigstore verification coordinates.</li>
+</ul>
+<h3 id="level-2-host_bindings-hostbinding">Level 2: <code>host_bindings</code> (<code>HostBinding</code>)<a class="headerlink" href="#level-2-host_bindings-hostbinding" title="Permanent link">&para;</a></h3>
+<p>Workstation-local mappings keyed by <code>compute_binding_key(client_id, scope, project_id, server_name)</code>:</p>
+<ul>
+<li>Records <code>client_id</code>, <code>scope</code>, <code>project_id</code>, <code>server_name</code>, <code>server_key</code>, and <code>config_path</code>.</li>
+<li><code>normalize_host_path()</code> canonicalizes filesystem paths across macOS, Linux, Windows drive letters (<code>C:\...</code> → <code>c:/...</code>), and WSL2 mounts (<code>/mnt/c/...</code> → <code>c:/...</code>) so lockfile comparisons remain consistent across mixed-OS teams.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">"schema_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">"trust_tier"</span><span class="p">:</span><span class="w"> </span><span class="s2">"untrusted"</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nt">"contracts"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nt">"npm:@example/mcp-notes@1.2.0"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">      </span><span class="nt">"server_key"</span><span class="p">:</span><span class="w"> </span><span class="s2">"npm:@example/mcp-notes@1.2.0"</span><span class="p">,</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">      </span><span class="nt">"package_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"@example/mcp-notes"</span><span class="p">,</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">      </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.2.0"</span><span class="p">,</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">      </span><span class="nt">"canonicalizer_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0.0"</span><span class="p">,</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">      </span><span class="nt">"toolset_canonical_hash"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:..."</span><span class="p">,</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">      </span><span class="nt">"toolset_description_hash"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:..."</span><span class="p">,</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">      </span><span class="nt">"env_keys"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"NOTES_API_TOKEN"</span><span class="p">],</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">      </span><span class="nt">"tools"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">        </span><span class="nt">"read_note"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">          </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"read_note"</span><span class="p">,</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">          </span><span class="nt">"canonical_hash"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:..."</span><span class="p">,</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">          </span><span class="nt">"description_hash"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:..."</span><span class="p">,</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">          </span><span class="nt">"description_length"</span><span class="p">:</span><span class="w"> </span><span class="mi">48</span><span class="p">,</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">          </span><span class="nt">"canonicalizer_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0.0"</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">      </span><span class="p">}</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">  </span><span class="p">},</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">  </span><span class="nt">"host_bindings"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="p">}</span>
+</code></pre></div>
+<hr />
+<h2 id="3-cross-os-lockfile-precedence-trust-tiers">3. Cross-OS Lockfile Precedence &amp; Trust Tiers<a class="headerlink" href="#3-cross-os-lockfile-precedence-trust-tiers" title="Permanent link">&para;</a></h2>
+<p><code>resolve_lockfile_path(explicit_path=None, workspace_dir=None)</code> resolves the active lockfile using deterministic trust-tier precedence (<code>cli &gt; mdm &gt; user &gt; workspace_unprotected &gt; none</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Trust Tier</th>
+<th>Location / Resolution Rule</th>
+<th>Intended Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>cli</code></td>
+<td>Explicit <code>explicit_path</code> (<code>--lockfile</code>)</td>
+<td>Operator / CI pipeline</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>mdm</code></td>
+<td>macOS: <code>/Library/Application Support/MCP-Security/mcp.lock.json</code><br>Windows: <code>%PROGRAMDATA%\MCP-Security\mcp.lock.json</code><br>Linux: <code>/etc/mcp-security/mcp.lock.json</code></td>
+<td>Enterprise MDM / IT</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>user</code></td>
+<td><code>$XDG_CONFIG_HOME/mcp-security/mcp.lock.json</code>, fallback <code>~/.mcp-security/mcp.lock.json</code></td>
+<td>Local workstation user</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>workspace_unprotected</code></td>
+<td><code>&lt;workspace_dir&gt;/.mcp.lock.json</code> (must resolve inside <code>workspace_dir</code>)</td>
+<td>Repository / workspace</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>none</code></td>
+<td>No lockfile present</td>
+<td>Unpinned environment</td>
+</tr>
+</tbody>
+</table>
+<pre class="mermaid"><code>flowchart LR
+  CLI["1. CLI (--lockfile)"] --&gt;|missing| MDM["2. MDM System Policy"]
+  MDM --&gt;|missing| USER["3. User Config (~/.mcp-security/mcp.lock.json)"]
+  USER --&gt;|missing| WS["4. Workspace (.mcp.lock.json)"]
+  WS --&gt;|missing| NONE["5. None (UNPINNED)"]</code></pre>
+<p>Enterprise MDM and per-user lockfiles outrank repository-local <code>.mcp.lock.json</code> files so an untrusted repository cannot weaken a developer's or organization's pinned policy by shipping a permissive workspace lockfile. Workspace resolution also enforces <code>ws.resolve().is_relative_to(ws_base.resolve())</code> to reject symlink escapes outside the workspace root.</p>
+<hr />
+<h2 id="4-connect-time-drift-verification">4. Connect-Time Drift Verification<a class="headerlink" href="#4-connect-time-drift-verification" title="Permanent link">&para;</a></h2>
+<p>During live <code>stdio</code> probing (<code>McpStdioProber</code> in <code>mcp_fingerprints.prober</code>), the prober computes live digests on the <code>tools/list</code> payload and verifies them against the resolved <code>LockfileDocument</code> before surfacing <code>ProbeReport</code>:</p>
+<ol>
+<li><strong>Contract lookup</strong>: Matches <code>server_key</code> if explicitly supplied, otherwise checks candidates in order (<code>match_result.purl</code>, <code>package_name</code>, <code>package_name@matched_version</code>, <code>server_name_hint</code>) against <code>doc.contracts</code>.</li>
+<li><strong>Toolset &amp; per-tool diffing (<code>verify_tools_against_lockfile</code>)</strong>:</li>
+<li>Detects added or removed tools (<code>tool added</code>, <code>tool removed</code>).</li>
+<li>Compares per-tool <code>canonical_hash</code> (<code>schema_drift_tools</code>) and <code>description_hash</code> (<code>description_drift_tools</code>).</li>
+<li>Verifies whole-toolset <code>toolset_canonical_hash</code> and <code>toolset_description_hash</code>.</li>
+<li><strong>Description truncation screening &amp; client budgets (<code>check_description_bounds</code>, <code>CLIENT_TRUNCATION_LIMITS</code>, <code>rendered_fragments</code>)</strong>:</li>
+<li>Flags non-empty tool descriptions shorter than <code>min_truncation</code> (<code>16</code> characters) as <code>truncation_warnings</code>, while exempting tools whose locked <code>LockedToolRecord.description_length</code> was already legitimately shorter than <code>16</code>.</li>
+<li><code>verify_tools_against_lockfile()</code> captures deterministic per-fragment surface strings in <code>LockfileVerificationResult.rendered_fragments</code> and enforces <code>CLIENT_TRUNCATION_LIMITS</code> (<code>claude_desktop</code>: <code>2048</code>, <code>cursor</code>: <code>2048</code>, <code>vscode_copilot</code>: <code>4096</code>, <code>default</code>: <code>2048</code>) via <code>max_description_length=2048</code> per fragment and <code>total_max_chars=4096</code> aggregate across all <code>rendered_fragments</code>. Exceeding either budget fails closed with <code>TRUNCATION_EXCEEDED</code>.</li>
+<li><strong>Instruction-diff &amp; pure relocation classification (<code>PURE_RELOCATION</code>)</strong>:</li>
+<li>When <code>canonical_hash</code> is unchanged and <code>description_hash</code> changed, matching <code>instruction_content_hash</code> classifies the change as <code>PURE_RELOCATION</code> (or <code>VERIFIED</code> when <code>allow_pure_moves=True</code> / <code>--allow-pure-moves</code>), and emits a deterministic <code>unified_diff</code> + <code>diff_digest</code> (<code>sha256:...</code>).</li>
+<li><strong>Structured outcomes on <code>ProbeReport</code></strong>:</li>
+<li><code>lockfile_status</code>: <code>"VERIFIED"</code>, <code>"DRIFT_DETECTED"</code>, <code>"PURE_RELOCATION"</code>, <code>"TRUNCATION_EXCEEDED"</code>, <code>"UNPINNED"</code>, or <code>"LOCKFILE_ERROR"</code>.</li>
+<li><code>lockfile_trust_tier</code>: <code>"cli"</code>, <code>"mdm"</code>, <code>"user"</code>, <code>"workspace_unprotected"</code>, or <code>None</code>.</li>
+<li><code>lockfile_drift_details</code>: Human-readable drift explanations (hash transitions, added/removed tools, truncation budget violations, canonicalizer version mismatches, or load errors).</li>
+<li><code>truncation_warnings</code>: Any suspiciously truncated or over-budget tool descriptions.</li>
+</ol>
+<h3 id="connect-time-verification-status-matrix">Connect-Time Verification Status Matrix<a class="headerlink" href="#connect-time-verification-status-matrix" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th><code>lockfile_status</code></th>
+<th>Trigger Condition</th>
+<th><code>lockfile_drift_details</code> Content</th>
+<th>Recommended Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VERIFIED</code></td>
+<td>Matched contract has <code>canonicalizer_version == "2.0.0"</code> and all tool/toolset digests match (or pure move with <code>--allow-pure-moves</code>)</td>
+<td>Empty (<code>[]</code>)</td>
+<td>Safe to proceed under pinned trust tier</td>
+</tr>
+<tr>
+<td><code>PURE_RELOCATION</code></td>
+<td><code>canonical_hash</code> and <code>instruction_content_hash</code> match, <code>description_hash</code> changed (prose moved across paths), and <code>--allow-pure-moves</code> is off</td>
+<td><code>description_hash drift</code> (with <code>pure_relocations</code> recorded)</td>
+<td>Inspect <code>unified_diff</code> or allow with <code>--allow-pure-moves</code></td>
+</tr>
+<tr>
+<td><code>TRUNCATION_EXCEEDED</code></td>
+<td>Any <code>rendered_fragments</code> entry exceeds <code>max_description_length</code> (<code>2048</code>) or aggregate length exceeds <code>total_max_chars</code> (<code>4096</code>)</td>
+<td>Fragment/aggregate length violation details</td>
+<td>Block tool execution (fail-closed precedence over drift/relocation)</td>
+</tr>
+<tr>
+<td><code>DRIFT_DETECTED</code></td>
+<td>Tool added/removed, <code>canonical_hash</code> or <code>description_hash</code> changed, or <code>canonicalizer_version</code> mismatch</td>
+<td>Per-tool and toolset diff entries (<code>canonical_hash drift</code>, <code>description_hash drift</code>, <code>tool added</code>, <code>tool removed</code>)</td>
+<td>Block tool execution and inspect diff before re-pinning</td>
+</tr>
+<tr>
+<td><code>UNPINNED</code></td>
+<td>Active lockfile loaded, but no <code>LockedServerContract</code> matched <code>server_key</code>, <code>purl</code>, <code>package_name</code>, or <code>server_name_hint</code></td>
+<td>Empty (<code>[]</code>)</td>
+<td>Pin the server contract in <code>.mcp.lock.json</code> or MDM/user lockfile</td>
+</tr>
+<tr>
+<td><code>LOCKFILE_ERROR</code></td>
+<td>Explicit <code>--lockfile</code> path missing or resolved lockfile failed JSON parsing</td>
+<td><code>"Lockfile not found: ..."</code> or <code>"Failed to load lockfile ..."</code></td>
+<td>Fix lockfile path or syntax before trusting the session</td>
+</tr>
+</tbody>
+</table>
+<h3 id="cross-os-path-normalization-normalize_host_path">Cross-OS Path Normalization (<code>normalize_host_path</code>)<a class="headerlink" href="#cross-os-path-normalization-normalize_host_path" title="Permanent link">&para;</a></h3>
+<p>Level 2 <code>HostBinding</code> entries pass every <code>config_path</code> through <code>normalize_host_path()</code> so lockfiles remain comparable across macOS, Linux, Windows, and WSL2 workstations:</p>
+<table>
+<thead>
+<tr>
+<th>Input Host Path</th>
+<th>Normalized <code>config_path</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>C:\Users\alice\.cursor\mcp.json</code></td>
+<td><code>c:/Users/alice/.cursor/mcp.json</code></td>
+</tr>
+<tr>
+<td><code>/mnt/c/Users/alice/.cursor/mcp.json</code></td>
+<td><code>c:/Users/alice/.cursor/mcp.json</code></td>
+</tr>
+<tr>
+<td><code>/Users/alice/.cursor//mcp.json</code></td>
+<td><code>/Users/alice/.cursor/mcp.json</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="programmatic-verification-in-python">Programmatic Verification in Python<a class="headerlink" href="#programmatic-verification-in-python" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mcp_fingerprints.lockfile</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="n">LockfileDocument</span><span class="p">,</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="n">resolve_lockfile_path</span><span class="p">,</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">verify_tools_against_lockfile</span><span class="p">,</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="p">)</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">verity.fingerprint.canonicalizer</span><span class="w"> </span><span class="kn">import</span> <span class="n">compute_toolset_canonical_hash</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="n">lockfile_path</span><span class="p">,</span> <span class="n">trust_tier</span> <span class="o">=</span> <span class="n">resolve_lockfile_path</span><span class="p">(</span><span class="n">workspace_dir</span><span class="o">=</span><span class="s2">"."</span><span class="p">)</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="k">if</span> <span class="n">lockfile_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="n">doc</span> <span class="o">=</span> <span class="n">LockfileDocument</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">lockfile_path</span><span class="p">)</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="n">contract</span> <span class="o">=</span> <span class="n">doc</span><span class="o">.</span><span class="n">contracts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"npm:@example/mcp-notes@1.2.0"</span><span class="p">)</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="k">if</span> <span class="n">contract</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="n">observed_tools</span> <span class="o">=</span> <span class="p">[</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>            <span class="p">{</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"read_note"</span><span class="p">,</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>                <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Read a single note by ID."</span><span class="p">,</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>                <span class="s2">"inputSchema"</span><span class="p">:</span> <span class="p">{</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>                    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>                    <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">}},</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>                    <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"id"</span><span class="p">],</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>                <span class="p">},</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>            <span class="p">}</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>        <span class="p">]</span>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>        <span class="n">result</span> <span class="o">=</span> <span class="n">verify_tools_against_lockfile</span><span class="p">(</span><span class="n">contract</span><span class="p">,</span> <span class="n">observed_tools</span><span class="p">)</span>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">trust_tier</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">status</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">schema_drift_tools</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">description_drift_tools</span><span class="p">)</span>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>        <span class="nb">print</span><span class="p">(</span><span class="s2">"toolset canonical:"</span><span class="p">,</span> <span class="n">compute_toolset_canonical_hash</span><span class="p">(</span><span class="n">observed_tools</span><span class="p">))</span>
+</code></pre></div>
+<h3 id="generating-and-verifying-lockfiles-with-mcp-fingerprints">Generating and Verifying Lockfiles with <code>mcp-fingerprints</code><a class="headerlink" href="#generating-and-verifying-lockfiles-with-mcp-fingerprints" title="Permanent link">&para;</a></h3>
+<p>When <code>mcp-fingerprints&gt;=1.6.0</code> is installed alongside Verity, operators can generate, review, and enforce lockfiles directly:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Create or update .mcp.lock.json (strict description lint by default; pass --allow-lint-warnings to override)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>uv<span class="w"> </span>run<span class="w"> </span>mcp-fingerprints<span class="w"> </span>lock<span class="w"> </span>--lockfile<span class="w"> </span>.mcp.lock.json<span class="w"> </span>--input-file<span class="w"> </span>servers.json<span class="w"> </span>--max-description-length<span class="w"> </span><span class="m">2048</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Accept an instruction-surface-only diff whose unified diff digest matches (rejects schema drift or truncation)</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>uv<span class="w"> </span>run<span class="w"> </span>mcp-fingerprints<span class="w"> </span>lock<span class="w"> </span>--lockfile<span class="w"> </span>.mcp.lock.json<span class="w"> </span>--input-file<span class="w"> </span>servers.json<span class="w"> </span>--accept-diff<span class="w"> </span>sha256:...
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1"># Write or merge discovered/probed server contracts into .mcp.lock.json</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>uv<span class="w"> </span>run<span class="w"> </span>mcp-fingerprints<span class="w"> </span>discover<span class="w"> </span>--write-lockfile<span class="w"> </span>.mcp.lock.json
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="c1"># Verify current servers against a pinned lockfile and fail CI on drift/truncation/relocation (exit 2)</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>uv<span class="w"> </span>run<span class="w"> </span>mcp-fingerprints<span class="w"> </span>discover<span class="w"> </span>--lockfile<span class="w"> </span>.mcp.lock.json<span class="w"> </span>--fail-on-drift
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="c1"># Allow pure instruction relocations (PURE_RELOCATION -&gt; VERIFIED) with an explicit truncation cap</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>uv<span class="w"> </span>run<span class="w"> </span>mcp-fingerprints<span class="w"> </span>lock<span class="w"> </span>--lockfile<span class="w"> </span>.mcp.lock.json<span class="w"> </span>--input-file<span class="w"> </span>servers.json<span class="w"> </span>--allow-pure-moves<span class="w"> </span>--max-description-length<span class="w"> </span><span class="m">2048</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>uv<span class="w"> </span>run<span class="w"> </span>mcp-fingerprints<span class="w"> </span>probe<span class="w"> </span>--lockfile<span class="w"> </span>.mcp.lock.json<span class="w"> </span>--fail-on-drift<span class="w"> </span>--allow-pure-moves<span class="w"> </span>--max-description-length<span class="w"> </span><span class="m">2048</span><span class="w"> </span>--<span class="w"> </span>npx<span class="w"> </span>my-mcp-server
+</code></pre></div>
+<hr />
+<h2 id="5-runtime-guardrails-attestation-mcp-vulnerabilities-186">5. Runtime Guardrails &amp; Attestation (<code>mcp-vulnerabilities &gt;= 1.8.6</code>)<a class="headerlink" href="#5-runtime-guardrails-attestation-mcp-vulnerabilities-186" title="Permanent link">&para;</a></h2>
+<p>Alongside <code>mcp-fingerprints&gt;=1.6.0</code>, <code>mcp-vulnerabilities&gt;=1.8.6</code> extends static catalog linting, proxy/probe lockfile enforcement, Streamable HTTP/SSE runtime enforcement, and remote attestation verification:</p>
+<ul>
+<li><strong>Import-time &amp; connect-time <code>ThreatEngine</code> lint gates (<code>IMPORT_LINT_REJECTED</code>)</strong>: <code>mcp_vulnerabilities.catalog</code>, <code>PassportBuilder</code>, <code>ProxyPolicyEngine</code>, and <code>probe</code> enforce rejection of un-allowlisted <code>HIGH</code>/<code>CRITICAL</code> description lint findings with <code>IMPORT_LINT_REJECTED</code> (overridable via <code>--allow-lint-warnings</code> and <code>--lint-allowlist</code>).</li>
+<li><strong>Outside-tree lockfile enforcement (<code>WORKSPACE_LOCKFILE_REJECTED</code>)</strong>: <code>ProxyPolicyEngine</code> rejects <code>workspace_unprotected</code> or workspace-contained lockfiles when <code>enforce_lockfile=True</code> (<code>WORKSPACE_LOCKFILE_REJECTED</code> / <code>UNTRUSTED_LOCKFILE_LOCATION</code>), emitting <code>WORKSPACE_LOCKFILE_UNPROTECTED</code> warnings when enforcement is disabled.</li>
+<li><strong>Truncation receipts, <code>diff_digest</code>, and <code>--allow-pure-moves</code></strong>: <code>ProxyPolicyEngine</code> and the <code>proxy</code> CLI gate <code>truncation_violations</code> with <code>TRUNCATION_BOUND_EXCEEDED</code> and <code>rendered_fragments</code> receipts, attach <code>unified_diff</code> and <code>diff_digest</code> to drift events, and support <code>--allow-pure-moves</code> (<code>PURE_RELOCATION_ALLOWED</code> vs. <code>DESCRIPTION_TAMPERING</code>).</li>
+<li><strong><code>McpHttpProxy</code> HTTP/SSE gateway (<code>--http-listen</code> / <code>--target-url</code>)</strong>: <code>McpHttpProxy</code> (<code>mcp_vulnerabilities.proxy.http_proxy</code>) exposes an inline HTTP/SSE gateway via <code>--http-listen</code> and <code>--target-url</code> to enforce lockfile contracts and runtime guardrails on remote Streamable HTTP and SSE MCP servers.</li>
+<li><strong><code>HttpSseTransport</code> <code>notifications/tools/list_changed</code> handling</strong>: <code>HttpSseTransport</code> parses SSE event frames and intercepts <code>notifications/tools/list_changed</code> notifications so runtime tool-surface mutations trigger re-verification rather than slipping past connect-time checks.</li>
+<li><strong><code>NetworkMCPScanner</code> HTTPS/SSE &amp; fail-closed Sigstore verification</strong>: <code>NetworkMCPScanner</code> supports HTTPS/TLS and SSE response extraction and fetches <code>/.well-known/mcp-attestation.json</code> for fail-closed Sigstore bundle verification when <code>--require-sigstore</code> is enabled.</li>
+</ul>
+<p>For workspace-wide static discovery, AST scanning, and inventory baseline gating in Verity itself, see the <a href="../../cli/reference/">CLI Reference</a> and <a href="../../mcp/server-and-ides/">MCP Server &amp; IDEs</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.action.edit", "content.action.view", "search.share"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
