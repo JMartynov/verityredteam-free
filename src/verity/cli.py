@@ -2344,8 +2344,13 @@ def _cmd_fix(args: argparse.Namespace) -> int:
 
     requested = list(getattr(args, "strategy", None) or [])
     target_path = getattr(args, "path", None)
-    pro_requested = bool(target_path) or any(
-        strategy in PRO_STRATEGIES for strategy in requested
+    code_requested = bool(getattr(args, "code", False))
+    dry_run_flag = bool(getattr(args, "dry_run", False))
+    apply_flag = bool(getattr(args, "apply", False))
+    pro_requested = (
+        bool(target_path)
+        or code_requested
+        or any(strategy in PRO_STRATEGIES for strategy in requested)
     )
 
     if pro_requested and not _pro_plugin_available():
@@ -2378,6 +2383,10 @@ def _cmd_fix(args: argparse.Namespace) -> int:
             "output": getattr(args, "output", None),
             "json": bool(getattr(args, "json", False)),
         }
+        if code_requested or dry_run_flag or apply_flag:
+            options["code"] = code_requested
+            options["dry_run"] = not apply_flag
+            options["apply"] = apply_flag
         result = provider(options)
 
         if getattr(args, "json", False):
@@ -3096,6 +3105,22 @@ def build_parser() -> argparse.ArgumentParser:
         "--write",
         action="store_true",
         help="Write changes to disk (default is dry-run).",
+    )
+    fix.add_argument(
+        "--code",
+        action="store_true",
+        help="Apply gated source-code remediation (requires the verity-pro plugin).",
+    )
+    fix_mode = fix.add_mutually_exclusive_group()
+    fix_mode.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Report remediation actions without writing changes (default).",
+    )
+    fix_mode.add_argument(
+        "--apply",
+        action="store_true",
+        help="Apply gated source-code remediation changes (requires Pro).",
     )
     fix.add_argument(
         "--verify",

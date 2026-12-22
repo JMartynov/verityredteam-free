@@ -428,6 +428,43 @@ UNIFIED_TOOL_DEFINITIONS = [
         },
     },
     {
+        "name": "verity_remediate_apply",
+        "description": (
+            "Gated source-code patch application. Requires the Verity Pro plugin "
+            "and explicit user confirmation before mutating repository files."
+        ),
+        "annotations": {
+            "readOnlyHint": False,
+            "destructiveHint": True,
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "repo_root": {
+                    "type": "string",
+                    "description": "Repository root directory the patch applies to.",
+                },
+                "patch": {
+                    "type": "string",
+                    "description": "Unified diff patch content to apply.",
+                },
+                "patch_sha256": {
+                    "type": "string",
+                    "description": "SHA-256 digest of the patch for integrity verification.",
+                },
+                "user_confirmed": {
+                    "type": "boolean",
+                    "description": "Explicit user confirmation to apply the patch.",
+                },
+                "dry_run": {
+                    "type": "boolean",
+                    "description": "When true, validate the patch without writing files.",
+                },
+            },
+            "required": ["repo_root", "patch", "patch_sha256", "user_confirmed"],
+        },
+    },
+    {
         "name": "verity_remediation_ops",
         "description": (
             "Generates verified remediation patches, safe projection configs, "

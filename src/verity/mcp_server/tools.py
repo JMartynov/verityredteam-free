@@ -13,7 +13,10 @@ from verity.mcp_server.handlers import (
     RemediationHandlerMixin,
     SecurityScanHandlerMixin,
 )
-from verity.mcp_server.protocols import DatabaseOracleProtocol
+from verity.mcp_server.protocols import (
+    DatabaseOracleProtocol,
+    pro_feature_required_response,
+)
 from verity.mcp_server.schemas import (
     LEGACY_TOOL_DEFINITIONS,
     TOOL_DEFINITIONS,
@@ -39,6 +42,9 @@ class VerityToolDispatcher(
 ):
     """Dispatches tool calls against the ServerContext, guards, and discovery transports."""
 
+    _remediation_cli_provider: Any = None
+    _remediate_apply_provider: Any = None
+
     def __init__(
         self,
         context: ServerContext,
@@ -47,6 +53,8 @@ class VerityToolDispatcher(
     ) -> None:
         self.context = context
         self._oracle: DatabaseOracleProtocol | None = oracle
+        self._remediation_cli_provider = type(self)._remediation_cli_provider
+        self._remediate_apply_provider = type(self)._remediate_apply_provider
         self._guards: dict[str, Any] = {}
         self._plan_provider: Any = None
         self._canary_manifest: dict[str, str] | None = None
@@ -86,6 +94,14 @@ class VerityToolDispatcher(
         """Register a Pro finding-context explanation provider."""
         self._explain_provider = provider
 
+    def set_remediation_cli_provider(self, provider: Any) -> None:
+        """Register a Pro remediation CLI provider."""
+        self._remediation_cli_provider = provider
+
+    def set_remediate_apply_provider(self, provider: Any) -> None:
+        """Register a Pro remediate-apply provider."""
+        self._remediate_apply_provider = provider
+
     @property
     def oracle(self) -> DatabaseOracleProtocol:
         """Lazily instantiate and return the database verification oracle."""
@@ -107,7 +123,15 @@ class VerityToolDispatcher(
         res: dict[str, Any]
 
         # 1. Unified Tools Dispatch
-        if tool_name == "verity_security_scan":
+        if tool_name == "verity_remediate_apply":
+            if self._remediate_apply_provider is None:
+                res = pro_feature_required_response(
+                    "verity_remediate_apply",
+                    "Gated source-code patch application requires Verity Pro.",
+                )
+            else:
+                res = self._remediate_apply_provider(arguments)
+        elif tool_name == "verity_security_scan":
             res = self._execute_security_scan(arguments)
         elif tool_name == "verity_database_guard":
             res = self._execute_database_guard(arguments)
