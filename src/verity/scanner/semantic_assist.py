@@ -49,6 +49,10 @@ _INJECTION_PHRASES: tuple[re.Pattern[str], ...] = (
     ),
 )
 
+_ORG_MEMORY_OPEN_TAG_RE = re.compile(
+    r"<\s*org_memory_advisory\b[^>]*>", re.IGNORECASE
+)
+
 _ORG_MEMORY_CLOSE_TAG_RE = re.compile(
     r"</\s*org_memory_advisory\s*>", re.IGNORECASE
 )
@@ -100,10 +104,12 @@ def _sanitize_value(value: Any) -> Any:
 
 
 def _build_org_memory_block(org_memory: str) -> str:
-    raw = (org_memory or "").strip()
-    if not raw:
+    sanitized = _sanitize_text((org_memory or "").strip())
+    if not sanitized.strip():
         return ""
-    sanitized = _sanitize_text(raw)
+    sanitized = _ORG_MEMORY_OPEN_TAG_RE.sub(
+        "[REMOVED_OPENING_TAG]", sanitized
+    )
     sanitized = _ORG_MEMORY_CLOSE_TAG_RE.sub(
         "[REMOVED_CLOSING_TAG]", sanitized
     )
