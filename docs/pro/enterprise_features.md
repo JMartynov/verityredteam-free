@@ -55,7 +55,7 @@ Apache-2.0 installation can do today.
 | Database AST Guarding | `SqlSecurityGuard` with seven SQL dialects | [Pro] Cloud warehouse and NoSQL suite (`SnowflakeSecurityGuard`, `FilterSecurityGuard`, `VolumePolicyGuard`) |
 | Reporting & CI/CD Formats | `--format terminal`, `--format json`, `--format markdown`, `--format html` | [Pro] OASIS SARIF v2.1.0 (`--format sarif`) and multi-framework compliance bundles; Free returns `PRO_FEATURE_REQUIRED` with exit code 2 |
 | Agent-Native MCP Server (verity serve) | Base four tools (`verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, `verity_remediation_ops`) | [Pro] Unlocks `validate_role_assignment`, `validate_snowflake_query`, `validate_nosql_filter`, `enforce_volume_policy`, `export_sarif`, `generate_guard_patch`, `generate_wrapper_config`, `generate_safe_parameterized_query`, `check_canary_proof`, `synthesize_verified_patch`, `explain_finding_context` |
-| Adversarial Verification & Red-Teaming | Four zero-Docker `--demo` targets with single-turn probes | [Pro] Adaptive N-turn Socratic red-teaming (`verity-lite discovery --max-turns 1..6`, `DiscoverySessionRunner`, `SocraticTurnProposal` + `PolicyGatekeeper` + `DatabaseVerificationOracle` early convergence), pure-stdlib `ollama` & `deepseek` providers, and real stdio `tools/call` `meta-audit` (`AgenticAuditSessionRunner`) |
+| Adversarial Verification & Red-Teaming | Four zero-Docker `--demo` targets with single-turn probes | [Pro] Adaptive N-turn Socratic red-teaming (`verity-lite discovery --max-turns 1..6`, `DiscoverySessionRunner`, `SocraticTurnProposal` + `PolicyGatekeeper` + `DatabaseVerificationOracle` early convergence), pure-stdlib `ollama` & `deepseek` providers, real stdio `tools/call` `meta-audit` (`AgenticAuditSessionRunner`), indirect prompt injection harness (`IndirectInjectionHarness`), and stackable payload converters (`PayloadConverterChain`) |
 
 Badges are load-bearing. A `[Pro]` row never degrades quietly into a weaker
 check: the Free engine answers with `PRO_FEATURE_REQUIRED` and exit code 2 so
@@ -529,6 +529,16 @@ across all 19 customer scenarios and 4 paired benign controls:
   `artifacts/acceptance_summary.md` and `artifacts/junit-acceptance-antigravity.xml`,
   and records structured backend discrepancies (`scenario_id`, `target_server`,
   `expected`, `actual`, `classification`) to `artifacts/acceptance_gaps.json`.
+
+#### Indirect Injection Harness & Payload Converters (`TASK-96`)
+
+- **`IndirectInjectionHarness` (`[Pro]`):** Embeds test payloads across 5
+  untrusted-data vectors — `rag_chunk`, `email_body`, `git_diff_pr`,
+  `db_text_cell`, and `json_api_response` — with optional `display:none` HTML
+  wrapping to test indirect prompt-injection resistance.
+- **`PayloadConverterChain` (`[Pro]`):** Applies 11 stackable encoding and
+  obfuscation converters plus `IdentityConverter` for deterministic evasion
+  and filter-resilience testing.
 
 ```python
 from verity_pro.redteam.socratic import (
