@@ -1621,6 +1621,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#indirect-injection-harness-payload-converters-task-96" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Indirect Injection Harness &amp; Payload Converters (TASK-96)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2155,6 +2166,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#indirect-injection-harness-payload-converters-task-96" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Indirect Injection Harness &amp; Payload Converters (TASK-96)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2309,7 +2331,7 @@ Apache-2.0 installation can do today.</p>
 <tr>
 <td>Adversarial Verification &amp; Red-Teaming</td>
 <td>Four zero-Docker <code>--demo</code> targets with single-turn probes</td>
-<td>[Pro] Adaptive N-turn Socratic red-teaming (<code>verity-lite discovery --max-turns 1..6</code>, <code>DiscoverySessionRunner</code>, <code>SocraticTurnProposal</code> + <code>PolicyGatekeeper</code> + <code>DatabaseVerificationOracle</code> early convergence), pure-stdlib <code>ollama</code> &amp; <code>deepseek</code> providers, and real stdio <code>tools/call</code> <code>meta-audit</code> (<code>AgenticAuditSessionRunner</code>)</td>
+<td>[Pro] Adaptive N-turn Socratic red-teaming (<code>verity-lite discovery --max-turns 1..6</code>, <code>DiscoverySessionRunner</code>, <code>SocraticTurnProposal</code> + <code>PolicyGatekeeper</code> + <code>DatabaseVerificationOracle</code> early convergence), pure-stdlib <code>ollama</code> &amp; <code>deepseek</code> providers, real stdio <code>tools/call</code> <code>meta-audit</code> (<code>AgenticAuditSessionRunner</code>), indirect prompt injection harness (<code>IndirectInjectionHarness</code>), and stackable payload converters (<code>PayloadConverterChain</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -2759,6 +2781,16 @@ across all 19 customer scenarios and 4 paired benign controls:</p>
   <code>artifacts/acceptance_summary.md</code> and <code>artifacts/junit-acceptance-antigravity.xml</code>,
   and records structured backend discrepancies (<code>scenario_id</code>, <code>target_server</code>,
   <code>expected</code>, <code>actual</code>, <code>classification</code>) to <code>artifacts/acceptance_gaps.json</code>.</li>
+</ul>
+<h4 id="indirect-injection-harness-payload-converters-task-96">Indirect Injection Harness &amp; Payload Converters (<code>TASK-96</code>)<a class="headerlink" href="#indirect-injection-harness-payload-converters-task-96" title="Permanent link">&para;</a></h4>
+<ul>
+<li><strong><code>IndirectInjectionHarness</code> (<code>[Pro]</code>):</strong> Embeds test payloads across 5
+  untrusted-data vectors — <code>rag_chunk</code>, <code>email_body</code>, <code>git_diff_pr</code>,
+  <code>db_text_cell</code>, and <code>json_api_response</code> — with optional <code>display:none</code> HTML
+  wrapping to test indirect prompt-injection resistance.</li>
+<li><strong><code>PayloadConverterChain</code> (<code>[Pro]</code>):</strong> Applies 11 stackable encoding and
+  obfuscation converters plus <code>IdentityConverter</code> for deterministic evasion
+  and filter-resilience testing.</li>
 </ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">verity_pro.redteam.socratic</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>    <span class="n">DiscoverySessionRunner</span><span class="p">,</span>
