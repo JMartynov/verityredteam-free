@@ -239,7 +239,7 @@ def test_release_workflow_matrix_and_pyapp_config() -> None:
         "PYAPP_PROJECT_NAME": "verity-mcp",
         "PYAPP_EXEC_SPEC": "verity.entrypoint:main",
         "PYAPP_DISTRIBUTION_EMBED": "true",
-        "PYAPP_SKIP_INSTALL": "true",
+        "PYAPP_SKIP_INSTALL": "false",
     }
     for key, value in expected_pyapp_env.items():
         assert env_vars.get(key) == value, f"Expected env {key}={value!r}, got {env_vars.get(key)!r}"

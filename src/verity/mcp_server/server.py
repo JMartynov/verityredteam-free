@@ -393,7 +393,7 @@ def health_check() -> dict[str, Any]:
     return {
         "status": "healthy",
         "service": "verity-mcp-auditor",
-        "version": "1.0.0",
+        "version": __version__,
         "capabilities": [
             "verity_scan_environment",
             "verity_audit_target",
