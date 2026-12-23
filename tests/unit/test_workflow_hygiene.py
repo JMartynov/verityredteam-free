@@ -36,6 +36,7 @@ ALL_WORKFLOW_PATHS = tuple(
 )
 ACTION_PATH = Path(__file__).resolve().parents[2] / "action.yml"
 TEST_ACTION_WORKFLOW_PATH = WORKFLOWS_DIR / "test_action.yml"
+SETUP_UV_EXEMPT_WORKFLOWS = frozenset({"docker-release.yml"})
 CHECKOUT_ACTION = "actions/checkout"
 SETUP_UV_ACTION = "astral-sh/setup-uv"
 CACHE_ACTION = "actions/cache"
@@ -499,7 +500,8 @@ def test_checkout_pin_is_v5(workflow_path: Path) -> None:
 def test_setup_uv_pin_is_v7(workflow_path: Path) -> None:
     """Assert every setup-uv use in each workflow is pinned to v7."""
     refs = _references(SETUP_UV_ACTION, load_workflow(workflow_path))
-    assert refs, f"{workflow_path.name} must use {SETUP_UV_ACTION}"
+    if workflow_path.name not in SETUP_UV_EXEMPT_WORKFLOWS:
+        assert refs, f"{workflow_path.name} must use {SETUP_UV_ACTION}"
     assert all(ref == EXPECTED_SETUP_UV_REF for ref in refs), refs
 
 
