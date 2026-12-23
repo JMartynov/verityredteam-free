@@ -1,0 +1,43 @@
+# syntax=docker/dockerfile:1
+
+FROM python:3.12-slim AS builder
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+WORKDIR /build
+
+RUN python -m venv /opt/venv
+
+COPY pyproject.toml README.md ./
+COPY src ./src
+
+RUN /opt/venv/bin/pip install --no-cache-dir .
+
+FROM python:3.12-slim AS runtime
+
+LABEL org.opencontainers.image.source="https://github.com/JMartynov/verityredteam-free" \
+      org.opencontainers.image.description="Verity RedTeam Free — offline MCP security scanner, SQL AST guard, and audit server" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
+ENV PATH="/opt/venv/bin:${PATH}" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN groupadd --system --gid 10001 verity \
+    && useradd --system --uid 10001 --gid verity --no-create-home --shell /usr/sbin/nologin verity \
+    && mkdir -p /workspace \
+    && chown -R verity:verity /workspace
+
+COPY --from=builder /opt/venv /opt/venv
+
+WORKDIR /workspace
+
+USER verity
+
+ENTRYPOINT ["verity"]
+CMD ["--version"]
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+    CMD ["verity", "--version"]
