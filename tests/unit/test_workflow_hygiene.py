@@ -762,6 +762,7 @@ _EXPECTED_ACTION_INPUTS = {
     "fail-on-severity",
     "offline",
     "live-probe",
+    "explain",
     "upload-sarif",
     "sarif-category",
     "diff-pr",
@@ -871,7 +872,7 @@ def _run_action_postprocessor(
 
 
 def test_action_uses_setup_uv_and_cache() -> None:
-    """AC-81.6: action.yml declares all 13 inputs/8 outputs and uses uv + actions/cache@v6 (zero cold pip)."""
+    """AC-81.6: action.yml declares all 14 inputs/8 outputs and uses uv + actions/cache@v6 (zero cold pip)."""
     action = _load_action()
     assert set(action.get("inputs", {})) == _EXPECTED_ACTION_INPUTS
     assert set(action.get("outputs", {})) == _EXPECTED_ACTION_OUTPUTS

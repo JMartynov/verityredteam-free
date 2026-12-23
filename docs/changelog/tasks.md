@@ -304,11 +304,11 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M53** — Pre-Boot Maintainer & Package Reputation Scoring (0-100) (`TASK-97-FREE`) (Done)
 - **M54** — GitHub Pipeline Publishing, Homebrew Tap, GitHub Releases & Upstream Sync Automation (`TASK-111-FREE`) (Done)
 - **M55** — CI Workflow Hygiene, Dynamic E2E Container Version Parity & Static Security Gates (`TASK-112-FREE`) (Done)
-- **M56** — Free SARIF v2.1.0 Export in `verity-redteam-core` (`TASK-113-FREE`) (Not Done)
+- **M56** — Free SARIF v2.1.0 Export in `verity-redteam-core` (`TASK-113-FREE`) (Partially Done)
 - **M57** — Default ANSI/Unicode Sanitization & Nonce-Framed Untrusted Evidence (`TASK-114-FREE`) (Not Done)
 - **M58** — LLM-Safe JSON Envelope, Structured Error Codes & Compliance Control Matrix (`TASK-115-FREE`) (Not Done)
 - **M59** — Collapse Default `verity serve` MCP Surface to 3 Core Tools & Omit Unlicensed Pro Actions (`TASK-116-FREE`) (Not Done)
-- **M60** — JSONC-Safe `verity mcp install`, `AtomicBackupManager` & Durable Command Resolution (`TASK-117-FREE`) (Not Done)
+- **M60** — JSONC-Safe `verity mcp install`, `AtomicBackupManager` & Durable Command Resolution (`TASK-117-FREE`) (Partially Done)
 - **M61** — Zero-Init `verity scan .` (Project-Scoped Default) & Dev Loopback Noise Tuning (`TASK-118-FREE`) (Not Done)
 - **M62** — Injection-Safe `SKILL.md` & Non-TTY Safe `verity init` (`TASK-119-FREE`) (Not Done)
 - **M63** — `verity doctor [--format json] [--smoke]` Health & Spawnability Diagnostics (`TASK-120-FREE`) (Not Done)
@@ -321,7 +321,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M70** — Upstream Sync Delta Chaining & Cross-Repo Concurrency Hardening (`TASK-127-FREE`) (Done)
 - **M71** — Targeted Upstream Disclosure & Embargo Guard (`TASK-128-FREE`) (Not Done)
 - **M72** — Dedicated Mention Linter, Comment Scanning & Maintainer Bypass (`TASK-129-FREE`) (Not Done)
-- **M73** — External Curated List & OSV.dev Feed Submissions (`TASK-130-FREE`) (Not Done)
+- **M73** — External Curated List & OSV.dev Feed Submissions (`TASK-130-FREE`) (Partially Done)
 - **M74** — Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs (`TASK-131-FREE`) (Done)
 - **M75** — OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`) (Not Done)
 - **M76** — 15-Client MCP Config Parity & Zed Command Unwrapping (`TASK-133-FREE`) (Done)
@@ -386,11 +386,11 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-97 | M53 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-111 | M54 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-112 | M55 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-113 | M56 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-113 | M56 | Partially Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-114 | M57 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-115 | M58 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-116 | M59 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-117 | M60 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-117 | M60 | Partially Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-118 | M61 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-119 | M62 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-120 | M63 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -403,7 +403,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-127 | M70 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-128 | M71 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-129 | M72 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-130 | M73 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-130 | M73 | Partially Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-131, TASK-125 | M74 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-132 | M75 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-133 | M76 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -854,7 +854,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M56 — Free SARIF v2.1.0 Export in `verity-redteam-core` (`TASK-113-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Not Done
+- **Status:** Partially Done
 - **Scope:** Remove SARIF Pro gate in `cli.py`, `viewer/actions.py`, `findings.js`, `action.yml`; preserve `artifactLocation.uri`, `region.startLine`, `verity.__version__`
 - **Task references:** TASK-113
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
@@ -886,7 +886,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M60 — JSONC-Safe `verity mcp install`, `AtomicBackupManager` & Durable Command Resolution (`TASK-117-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Not Done
+- **Status:** Partially Done
 - **Scope:** `verity mcp install`/`rollback`, `--scope project`/`user`, `tokenize_jsonc` + `AtomicBackupManager`, `resolve_durable_mcp_command`, client-aware `--dry-run`-default `verity fix`
 - **Task references:** TASK-117
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
@@ -990,7 +990,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M73 — External Curated List & OSV.dev Feed Submissions (`TASK-130-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Not Done
+- **Status:** Partially Done
 - **Scope:** One-time external PRs/registrations to `awesome-mcp-servers` and public OSV.dev feed aggregators per `docs/ecosystem/curated_lists.md` & `scripts/package_osv_feed.py::validate_curated_list_submission`
 - **Task references:** TASK-130
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
