@@ -31,6 +31,10 @@ inputs:
     description: "Actively probe configured MCP servers (opt-in)."
     required: false
     default: 'false'
+  explain:
+    description: "Opt-in plain-English finding triage rationale via verity scan --explain (requires verity-pro in extra-packages)."
+    required: false
+    default: 'false'
   upload-sarif:
     description: "Upload SARIF to GitHub Code Scanning (requires Pro SARIF exporter)."
     required: false
@@ -137,6 +141,7 @@ runs:
         INPUT_SCHEMA_FILE: ${{ inputs.schema-file }}
         INPUT_OFFLINE: ${{ inputs.offline }}
         INPUT_LIVE_PROBE: ${{ inputs.live-probe }}
+        INPUT_EXPLAIN: ${{ inputs.explain }}
         INPUT_FAIL_ON_SEVERITY: ${{ inputs.fail-on-severity }}
         INPUT_UPLOAD_SARIF: ${{ inputs.upload-sarif }}
         INPUT_DIFF_PR: ${{ inputs.diff-pr }}
@@ -165,6 +170,9 @@ runs:
         fi
         if [ "${INPUT_LIVE_PROBE:-false}" = "true" ]; then
           SCAN_ARGS+=(--live-probe)
+        fi
+        if [ "${INPUT_EXPLAIN:-false}" = "true" ]; then
+          SCAN_ARGS+=(--explain)
         fi
 
         set +e

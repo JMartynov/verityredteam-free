@@ -184,6 +184,7 @@ Scan multiple directories, MCP client configs, and exported tool JSON schemas in
 
 - **`version` options**: Use `"latest"` (default) for the newest `verity-redteam-core` PyPI release, an exact version like `"0.2.8"` for reproducible builds, or `"local"` to install from `${{ github.action_path }}` when testing a fork.
 - **`live-probe: "true"`**: Opt-in active probing of configured MCP servers (disabled by default to avoid unexpected runner egress).
+- **`explain: "true"`**: Appends `--explain` to the `verity scan` invocation for plain-English triage rationale per finding (requires `verity-pro`, e.g., `extra-packages: "verity-pro"`).
 
 ### 5. Consuming Step Outputs in Downstream Jobs & PR Gates
 
@@ -266,7 +267,7 @@ jobs:
 
 ## Complete Action Inputs Reference
 
-All 13 inputs defined in [`action.yml`](https://github.com/JMartynov/verityredteam-free/blob/main/action.yml) are optional (`required: false`):
+All 14 inputs defined in [`action.yml`](https://github.com/JMartynov/verityredteam-free/blob/main/action.yml) are optional (`required: false`):
 
 | Input | Default | Required | Description |
 | --- | --- | --- | --- |
@@ -276,6 +277,7 @@ All 13 inputs defined in [`action.yml`](https://github.com/JMartynov/verityredte
 | `fail-on-severity` | `'HIGH'` | `false` | Return non-zero when a finding meets or exceeds this severity (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `INFO`, or `NONE` to report-only). |
 | `offline` | `'false'` | `false` | Run in offline mode (use cached snapshots only). |
 | `live-probe` | `'false'` | `false` | Actively probe configured MCP servers (opt-in). |
+| `explain` | `'false'` | `false` | Opt-in plain-English finding triage rationale via `verity scan --explain` (requires `verity-pro` in `extra-packages`). |
 | `upload-sarif` | `'true'` | `false` | Upload SARIF to GitHub Code Scanning (requires Pro SARIF exporter). |
 | `sarif-category` | `'verity-mcp-scan'` | `false` | SARIF category label passed to `github/codeql-action/upload-sarif@v3`. |
 | `diff-pr` | `'false'` | `false` | Only report findings introduced by this PR (requires `fetch-depth: 0`). |
