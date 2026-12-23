@@ -42,6 +42,7 @@ from verity.scanner.credential_patterns import (
     PEM_PRIVATE_KEY_BLOCK_PATTERN,
     is_placeholder_value,
 )
+from verity.telemetry.spans import ATTR_COMMAND, ATTR_STATUS_CODE
 
 _SEVERITY_ORDER = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO")
 _SEVERITY_RANK = {sev: idx for idx, sev in enumerate(_SEVERITY_ORDER)}
@@ -297,6 +298,42 @@ def _should_canonicalize(
     except OSError:
         pass
     return False
+
+
+def _telemetry_requested(args: argparse.Namespace) -> bool:
+    return bool(
+        getattr(args, "enable_telemetry", False)
+        or getattr(args, "otel_endpoint", None)
+    )
+
+
+def _init_telemetry(args: argparse.Namespace) -> Any:
+    from verity.telemetry.tracer import configure_tracer
+
+    return configure_tracer(
+        enabled=True,
+        otel_endpoint=getattr(args, "otel_endpoint", None),
+    )
+
+
+def _add_telemetry_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--enable-telemetry",
+        action="store_true",
+        default=False,
+        help=(
+            "Enable local W3C OpenTelemetry-compatible JSONL trace export "
+            "(artifacts/traces.jsonl)."
+        ),
+    )
+    parser.add_argument(
+        "--otel-endpoint",
+        default=None,
+        help=(
+            "Optional OTLP/HTTP endpoint URL "
+            "(requires verity-redteam-core[otel])."
+        ),
+    )
 
 
 def _config_source_path(config: Any) -> str:
@@ -1149,7 +1186,7 @@ def _collect_semantic_assist_findings(
     return advisories
 
 
-def _cmd_scan(args: argparse.Namespace) -> int:
+def _cmd_scan_impl(args: argparse.Namespace) -> int:
     if getattr(args, "explain", False) and not _pro_plugin_available():
         _print_pro_message(
             "explain_finding_context",
@@ -1490,6 +1527,19 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_scan(args: argparse.Namespace) -> int:
+    if not _telemetry_requested(args):
+        return _cmd_scan_impl(args)
+    tracer = _init_telemetry(args)
+    with tracer.start_span(
+        "verity.scan", attributes={ATTR_COMMAND: "scan"}
+    ) as span:
+        rc = _cmd_scan_impl(args)
+        if span is not None:
+            span.set_attribute(ATTR_STATUS_CODE, rc)
+        return rc
+
+
 def _probe_config(config: Any, transport: Any, name: str) -> dict[str, Any]:
     from verity.scanner.static_rules import StaticRuleEvaluator
 
@@ -1783,7 +1833,7 @@ def _run_bait_and_switch_probe(
     return 0
 
 
-def _cmd_test(args: argparse.Namespace) -> int:
+def _cmd_test_impl(args: argparse.Namespace) -> int:
     results: list[dict[str, Any]] = []
     rc_override = 0
 
@@ -2010,7 +2060,20 @@ def _cmd_test(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_serve(args: argparse.Namespace) -> int:
+def _cmd_test(args: argparse.Namespace) -> int:
+    if not _telemetry_requested(args):
+        return _cmd_test_impl(args)
+    tracer = _init_telemetry(args)
+    with tracer.start_span(
+        "verity.test", attributes={ATTR_COMMAND: "test"}
+    ) as span:
+        rc = _cmd_test_impl(args)
+        if span is not None:
+            span.set_attribute(ATTR_STATUS_CODE, rc)
+        return rc
+
+
+def _cmd_serve_impl(args: argparse.Namespace) -> int:
     from verity.mcp_server.server import run_server
 
     run_server(
@@ -2021,6 +2084,19 @@ def _cmd_serve(args: argparse.Namespace) -> int:
         enable_workflow_fsm=getattr(args, "enable_workflow_fsm", False),
     )
     return 0
+
+
+def _cmd_serve(args: argparse.Namespace) -> int:
+    if not _telemetry_requested(args):
+        return _cmd_serve_impl(args)
+    tracer = _init_telemetry(args)
+    with tracer.start_span(
+        "verity.serve", attributes={ATTR_COMMAND: "serve"}
+    ) as span:
+        rc = _cmd_serve_impl(args)
+        if span is not None:
+            span.set_attribute(ATTR_STATUS_CODE, rc)
+        return rc
 
 
 def _cmd_view(args: argparse.Namespace) -> int:
@@ -2880,6 +2956,7 @@ def build_parser() -> argparse.ArgumentParser:
             "(merged with --path)."
         ),
     )
+    _add_telemetry_args(scan)
     scan.set_defaults(func=_cmd_scan)
 
     test = subparsers.add_parser("test", help="Run defensive probes and checks.")
@@ -2959,6 +3036,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Escape raw ANSI/Unicode control characters into visible tokens.",
     )
+    _add_telemetry_args(test)
     test.set_defaults(func=_cmd_test)
 
     serve = subparsers.add_parser("serve", help="Serve the Verity MCP server.")
@@ -2983,6 +3061,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=False,
         help="Expose opt-in verity_workflow_* FSM gatekeeper tools on tools/list.",
     )
+    _add_telemetry_args(serve)
     serve.set_defaults(func=_cmd_serve)
 
     view = subparsers.add_parser(
