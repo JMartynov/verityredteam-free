@@ -7,10 +7,14 @@ from typing import Any
 
 import pytest
 
+from verity import __version__
 from verity.fingerprint.matcher import FingerprintMatcher
 from verity.lookup.engine import VulnerabilityLookupEngine
 from verity.mcp_server.bootstrap import ServerContext
-from verity.mcp_server.server import VerityDiscoveryMcpServer
+from verity.mcp_server.server import (
+    VerityDiscoveryMcpServer,
+    handle_jsonrpc_request,
+)
 from verity.mcp_server.tools import VerityToolDispatcher
 
 
@@ -36,6 +40,13 @@ def test_initialize(server: VerityDiscoveryMcpServer) -> None:
     assert resp["id"] == 1
     assert "result" in resp
     assert resp["result"]["serverInfo"]["name"] == "verity-discovery-security-mcp-server"
+    assert resp["result"]["serverInfo"]["version"] == __version__
+
+
+def test_handle_jsonrpc_initialize_uses_package_version() -> None:
+    resp = handle_jsonrpc_request({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+    assert resp is not None
+    assert resp["result"]["serverInfo"]["version"] == __version__
 
 
 def test_tools_list(server: VerityDiscoveryMcpServer) -> None:

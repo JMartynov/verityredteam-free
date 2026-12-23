@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 import verity.cli
+from verity import __version__
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
@@ -92,6 +93,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="verity-mcp",
         description="Verity MCP Security Scanner standalone launcher.",
+    )
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+        help="Show the Verity version and exit.",
     )
     subparsers = parser.add_subparsers(dest="command")
 

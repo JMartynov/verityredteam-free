@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from http.server import ThreadingHTTPServer
 
+from verity import __version__
 from verity.discovery.auditor import ConsolidatedSecurityAuditor
 from verity.discovery.models import ClientType, DiscoveredServerConfig, TransportType
 from verity.discovery.transports.stdio import StdioDiscoveryTransport
@@ -73,7 +74,7 @@ class VerityDiscoveryMcpServer:
                     "capabilities": {"tools": {"listChanged": False}},
                     "serverInfo": {
                         "name": "verity-discovery-security-mcp-server",
-                        "version": "1.0.0",
+                        "version": __version__,
                     },
                 },
             }
@@ -422,7 +423,7 @@ def handle_jsonrpc_request(request: dict[str, Any]) -> dict[str, Any] | None:
                 "capabilities": {"tools": {"listChanged": False}},
                 "serverInfo": {
                     "name": "verity-mcp-auditor",
-                    "version": "1.0.0",
+                    "version": __version__,
                 },
             },
         }

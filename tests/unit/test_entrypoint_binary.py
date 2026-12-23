@@ -13,6 +13,7 @@ import pytest
 import yaml
 
 import verity.cli
+from verity import __version__
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PYPROJECT_PATH = REPO_ROOT / "pyproject.toml"
@@ -107,6 +108,31 @@ def test_entrypoint_routes_stdio_and_default_to_cli_serve(
     assert exit_code == 0
     assert os.environ.get("PYTHONUNBUFFERED") == "1"
     assert captured_argv == ["serve", "--transport", "stdio"]
+
+
+@pytest.mark.parametrize("flag", ["-V", "--version"])
+def test_entrypoint_version_flag(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    flag: str,
+) -> None:
+    """AC-49.1: ``-V``/``--version`` prints the version and exits without calling CLI."""
+    entrypoint = importlib.import_module("verity.entrypoint")
+    cli_called = False
+
+    def _fake_cli_main(argv: list[str] | None = None) -> int:
+        nonlocal cli_called
+        cli_called = True
+        return 0
+
+    monkeypatch.setattr(verity.cli, "main", _fake_cli_main)
+
+    with pytest.raises(SystemExit) as exc_info:
+        entrypoint.main([flag])
+
+    assert exc_info.value.code == 0
+    assert __version__ in capsys.readouterr().out
+    assert cli_called is False
 
 
 def test_entrypoint_routes_http_with_host_and_port(
