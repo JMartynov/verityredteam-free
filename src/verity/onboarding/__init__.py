@@ -3,6 +3,11 @@
 from __future__ import annotations
 
 from verity.onboarding.backup import AtomicBackupManager
+from verity.onboarding.claude_desktop import (
+    ClaudeDesktopPatcher,
+    ClaudeDesktopPatchResult,
+    default_claude_desktop_config_path,
+)
 from verity.onboarding.config_scanner import StaticConfigScanner
 from verity.onboarding.controller import OnboardingController
 from verity.onboarding.jsonc_patcher import JsoncPatcher
@@ -13,10 +18,17 @@ from verity.onboarding.models import (
     McpSurfaceAssessment,
     OnboardingState,
 )
+from verity.onboarding.vscode_copilot import (
+    VsCodeCopilotPatcher,
+    VsCodeCopilotPatchResult,
+    VsCodePatchFileResult,
+)
 from verity.onboarding.wizard import run_init
 
 __all__ = [
     "AtomicBackupManager",
+    "ClaudeDesktopPatchResult",
+    "ClaudeDesktopPatcher",
     "ConfigAssessmentReport",
     "ConfigSecurityFinding",
     "ConnectionAndPolicyProfile",
@@ -25,5 +37,9 @@ __all__ = [
     "OnboardingController",
     "OnboardingState",
     "StaticConfigScanner",
+    "VsCodeCopilotPatchResult",
+    "VsCodeCopilotPatcher",
+    "VsCodePatchFileResult",
+    "default_claude_desktop_config_path",
     "run_init",
 ]
