@@ -117,6 +117,7 @@ flowchart TD
   - `05a5e92`: `src/verity/entrypoint.py` `-V`/`--version` support + `src/verity/mcp_server/server.py` dynamic `__version__`.
   - `1f7cb67`: `src/verity/mcp_server/server.py` replace hardcoded `"1.0.0"` in `health_check` with `__version__`.
 - **Additional Post-`v0.5.0` Fix**: Wired `explain` input / `--explain` flag into `action.yml` and `docs/ci/github-actions.md`.
+- **`v0.5.2`**: Added `SCAN_RC` capture and missing `verity-results.json` fail-fast guard in `action.yml` for `--explain` (exits `2` with `::error::` citing `verity-pro` instead of raising `FileNotFoundError`), bash-level regression tests in `tests/unit/test_workflow_hygiene.py`, and updated `docs/ci/github-actions.md`.
 
 ### High Priority (`P0`) Focus Queue (`Not Done` / `Partially Done`)
 

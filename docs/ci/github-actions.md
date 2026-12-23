@@ -184,7 +184,7 @@ Scan multiple directories, MCP client configs, and exported tool JSON schemas in
 
 - **`version` options**: Use `"latest"` (default) for the newest `verity-redteam-core` PyPI release, an exact version like `"0.2.8"` for reproducible builds, or `"local"` to install from `${{ github.action_path }}` when testing a fork.
 - **`live-probe: "true"`**: Opt-in active probing of configured MCP servers (disabled by default to avoid unexpected runner egress).
-- **`explain: "true"`**: Appends `--explain` to the `verity scan` invocation for plain-English triage rationale per finding (requires `verity-pro`, e.g., `extra-packages: "verity-pro"`).
+- **`explain: "true"`**: Appends `--explain` to the `verity scan` invocation for plain-English triage rationale per finding (requires `verity-pro`, e.g., `extra-packages: "verity-pro"`). If `verity-pro` is not installed, the action fails fast with a `::error::` annotation and exit code `2` instead of crashing on a missing `verity-results.json`.
 
 ### 5. Consuming Step Outputs in Downstream Jobs & PR Gates
 
