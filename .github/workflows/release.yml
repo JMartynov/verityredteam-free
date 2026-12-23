@@ -32,7 +32,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          # Cross-compile arm64 on macos-15-intel to avoid macos-15 runner queue timeouts.
+          - os: macos-15-intel
             target: aarch64-apple-darwin
             artifact: verity-mcp-darwin-arm64
             os_family: macos
