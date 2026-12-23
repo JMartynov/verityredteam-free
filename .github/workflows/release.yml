@@ -21,7 +21,7 @@ env:
   PYAPP_PROJECT_NAME: "verity-mcp"
   PYAPP_EXEC_SPEC: "verity.entrypoint:main"
   PYAPP_DISTRIBUTION_EMBED: "true"
-  PYAPP_SKIP_INSTALL: "true"
+  PYAPP_SKIP_INSTALL: "false"
   PYAPP_IS_GUI: "false"
 
 jobs:
