@@ -71,9 +71,11 @@ class Span:
     events: list[dict[str, Any]] = field(default_factory=list)
 
     def set_attribute(self, key: str, value: Any) -> None:
+        """Set a span attribute."""
         self.attributes[key] = value
 
     def add_event(self, name: str, attributes: dict[str, Any] | None = None) -> None:
+        """Append a timestamped event with optional attributes."""
         self.events.append(
             {
                 "name": name,
@@ -83,14 +85,17 @@ class Span:
         )
 
     def set_status(self, status: str, description: str | None = None) -> None:
+        """Set the span status and optional human-readable description."""
         self.status = status.upper()
         if description is not None:
             self.attributes["status.description"] = description
 
     def end(self, end_time_ns: int | None = None) -> None:
+        """Mark the span ended, defaulting to the current wall-clock time."""
         self.end_time_ns = end_time_ns if end_time_ns is not None else time.time_ns()
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize the span into a JSON-compatible dictionary."""
         duration_ms = 0.0
         if self.end_time_ns is not None:
             duration_ms = (self.end_time_ns - self.start_time_ns) / 1_000_000

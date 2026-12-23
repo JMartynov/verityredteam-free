@@ -301,6 +301,7 @@ def _should_canonicalize(
 
 
 def _telemetry_requested(args: argparse.Namespace) -> bool:
+    """Return True when telemetry was requested via CLI flags."""
     return bool(
         getattr(args, "enable_telemetry", False)
         or getattr(args, "otel_endpoint", None)
@@ -308,6 +309,7 @@ def _telemetry_requested(args: argparse.Namespace) -> bool:
 
 
 def _init_telemetry(args: argparse.Namespace) -> Any:
+    """Configure and return the process-wide tracer for enabled telemetry."""
     from verity.telemetry.tracer import configure_tracer
 
     return configure_tracer(
@@ -317,6 +319,7 @@ def _init_telemetry(args: argparse.Namespace) -> Any:
 
 
 def _add_telemetry_args(parser: argparse.ArgumentParser) -> None:
+    """Attach the shared --enable-telemetry / --otel-endpoint options."""
     parser.add_argument(
         "--enable-telemetry",
         action="store_true",
@@ -1528,6 +1531,7 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
 
 
 def _cmd_scan(args: argparse.Namespace) -> int:
+    """Run the scan command, wrapped in a trace span when telemetry is on."""
     if not _telemetry_requested(args):
         return _cmd_scan_impl(args)
     tracer = _init_telemetry(args)
@@ -2061,6 +2065,7 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
 
 
 def _cmd_test(args: argparse.Namespace) -> int:
+    """Run the test command, wrapped in a trace span when telemetry is on."""
     if not _telemetry_requested(args):
         return _cmd_test_impl(args)
     tracer = _init_telemetry(args)
@@ -2087,6 +2092,7 @@ def _cmd_serve_impl(args: argparse.Namespace) -> int:
 
 
 def _cmd_serve(args: argparse.Namespace) -> int:
+    """Run the serve command, wrapped in a trace span when telemetry is on."""
     if not _telemetry_requested(args):
         return _cmd_serve_impl(args)
     tracer = _init_telemetry(args)

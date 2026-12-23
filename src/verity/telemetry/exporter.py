@@ -6,6 +6,7 @@ import importlib.util
 import json
 import re
 import threading
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -17,9 +18,9 @@ from verity.scanner.credential_patterns import (
 from verity.telemetry.spans import Span
 from verity.viewer.activity import sanitize_activity_text
 
-_REDACTED = "[REDACTED]"
+_REDACTED: str = "[REDACTED]"
 
-_SENSITIVE_KEY_TOKENS = (
+_SENSITIVE_KEY_TOKENS: tuple[str, ...] = (
     "api_key",
     "apikey",
     "password",
@@ -28,14 +29,16 @@ _SENSITIVE_KEY_TOKENS = (
     "token",
     "authorization",
     "auth",
+    "bearer",
+    "cookie",
     "dsn",
     "credential",
     "private_key",
     "access_key",
 )
 
-_EXTRA_PATTERNS = (
-    re.compile(r"(?i)Bearer\s+[A-Za-z0-9._\-]{6,}"),
+_EXTRA_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"(?i)Bearer\s+[A-Za-z0-9._\-+/=]{6,}"),
     re.compile(r"AKIA[0-9A-Z]{16}"),
     re.compile(r"sk-[A-Za-z0-9_\-]{10,}"),
     re.compile(r"ghp_[A-Za-z0-9]{20,}"),
@@ -58,6 +61,7 @@ def scrub_text(text: str) -> str:
 
 
 def _is_sensitive_key(key: str) -> bool:
+    """Return True when ``key`` looks like a credential field name."""
     lowered = key.lower()
     return any(token in lowered for token in _SENSITIVE_KEY_TOKENS)
 
@@ -97,10 +101,12 @@ class JsonlSpanExporter:
     """Append scrubbed spans as one compact JSON document per line."""
 
     def __init__(self, path: str | Path = "artifacts/traces.jsonl") -> None:
+        """Create an exporter that appends spans to ``path``."""
         self.path = Path(path)
         self._lock = threading.Lock()
 
     def export(self, span: Span) -> None:
+        """Append one scrubbed span as a compact JSON line."""
         payload = scrub_span_dict(span.to_dict())
         line = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
         with self._lock:
@@ -124,6 +130,7 @@ def is_otel_available() -> bool:
 
 
 def _otel_attr_value(value: Any) -> Any:
+    """Coerce a span attribute value into an OTel-safe scalar or sequence."""
     if isinstance(value, (str, bool, int, float)):
         return value
     if isinstance(value, (list, tuple)):
@@ -138,6 +145,7 @@ class OtlpSpanExporter:
     """Best-effort OTLP/HTTP exporter; no-op when the ``otel`` extra is absent."""
 
     def __init__(self, endpoint: str, service_name: str = "verity-redteam-core") -> None:
+        """Configure the exporter; wires the OTel SDK only when available."""
         self.endpoint = endpoint
         self.service_name = service_name
         self._provider: Any = None
@@ -146,6 +154,7 @@ class OtlpSpanExporter:
             self._setup()
 
     def _setup(self) -> None:
+        """Create the OTel tracer provider and batch span processor."""
         try:
             from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
                 OTLPSpanExporter,
@@ -185,7 +194,7 @@ class OtlpSpanExporter:
             otel_span = self._tracer.start_span(
                 name=scrub_text(span.name), attributes=attributes
             )
-            try:
+            with suppress(Exception):
                 from opentelemetry.trace import Status, StatusCode
 
                 code = {
@@ -193,8 +202,6 @@ class OtlpSpanExporter:
                     "ERROR": StatusCode.ERROR,
                 }.get(span.status, StatusCode.UNSET)
                 otel_span.set_status(Status(code))
-            except Exception:
-                pass
             otel_span.end()
             return True
         except Exception:
@@ -205,9 +212,11 @@ class CompositeSpanExporter:
     """Forward every span to several exporters, isolating individual failures."""
 
     def __init__(self, exporters: list[Any]) -> None:
+        """Store the child exporters to fan spans out to."""
         self._exporters = list(exporters)
 
     def export(self, span: Span) -> None:
+        """Export ``span`` to every child, isolating individual failures."""
         for exporter in self._exporters:
             try:
                 exporter.export(span)

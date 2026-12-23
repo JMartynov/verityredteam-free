@@ -24,7 +24,7 @@ from verity.telemetry.spans import (
 )
 
 _CURRENT_SPAN: ContextVar[Span | None] = ContextVar("verity_current_span", default=None)
-_DEFAULT_TRACE_FILE = "artifacts/traces.jsonl"
+_DEFAULT_TRACE_FILE: str = "artifacts/traces.jsonl"
 
 
 class Tracer:
@@ -39,6 +39,7 @@ class Tracer:
         otel_endpoint: str | None = None,
         trace_file: str | Path = _DEFAULT_TRACE_FILE,
     ) -> None:
+        """Create a tracer; no exporter is built until a span is exported."""
         self.service_name = service_name
         self.enabled = enabled
         self._exporter = exporter
@@ -46,6 +47,7 @@ class Tracer:
         self._trace_file = Path(trace_file)
 
     def _build_exporter(self) -> Any:
+        """Lazily create the JSONL (and optional OTLP) exporter chain."""
         exporters: list[Any] = []
         if self._exporter is not None:
             exporters.append(self._exporter)
@@ -112,6 +114,7 @@ class Tracer:
             _CURRENT_SPAN.reset(token)
 
     def _export(self, span: Span) -> None:
+        """Send a finished span to the exporter, swallowing export failures."""
         exporter = self._exporter
         if exporter is None:
             exporter = self._build_exporter()
