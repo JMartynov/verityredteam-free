@@ -116,6 +116,7 @@ jobs:
       - name: Download binary artifacts
         uses: actions/download-artifact@v8
         with:
+          pattern: verity-mcp-*
           path: binaries
           merge-multiple: true
 
