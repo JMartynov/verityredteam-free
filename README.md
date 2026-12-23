@@ -59,6 +59,14 @@ pip install dist/*.whl
 
 </details>
 
+### Container Image (GHCR)
+
+A multi-arch container image is published to GitHub Container Registry:
+
+```bash
+docker run --rm ghcr.io/jmartynov/verity-redteam-core:0.5.0 scan
+```
+
 ### Standalone Binaries (`verity-mcp`, Zero Python Required)
 
 Self-contained PyApp executables are published on [GitHub Releases](https://github.com/JMartynov/verityredteam-free/releases) with SHA-256 checksums (`SHA256SUMS-binaries.txt`) for workstations without Python or `uv`:
@@ -712,6 +720,16 @@ verity test --command 'python3 server.py' --visualize-ansi-codes
 
 The SQL guard (`SqlSecurityGuard`) is also importable as a library from `verity.mcp_library.sql_guard`.
 
+### Optional OpenTelemetry Tracing
+
+OpenTelemetry tracing is opt-in and requires the optional extra:
+
+```bash
+pip install "verity-redteam-core[otel]"
+```
+
+Enable it with `--enable-telemetry` and point the exporter at a collector with `--otel-endpoint`; spans are also written locally to `artifacts/traces.jsonl`.
+
 ### Local Web Control Center (`verity view`)
 
 `verity view` (or `verity scan --view` / `verity test --view`) starts a zero-signup local web
@@ -728,6 +746,7 @@ See the [Local Web Control Center guide](https://jmartynov.github.io/verityredte
 - **`verity fix`** — safe MCP configuration remediation. It runs in dry-run preview mode by default and masks plaintext secrets; pass `--write` to mutate disk (persisting a timestamped sibling backup `<config>.verity.bak.<UTC_TIMESTAMP>` and printing `Backup saved to <path>.` before overwriting; matching upstream `mcp-vulnerabilities >= 1.7.85` `handle_fix()` dry-run/`--write` parity). `--rollback <BACKUP>` (paired with `--config-file <PATH>`) restores a config file byte-for-byte from a Verity backup (`AtomicBackupManager.restore_backup`). Free strategies: `pin-versions` (leaves unknown `@scope/pkg` packages unpinned with an informational note `UNPINNED (offline: exact safe version unknown): <pkg>` instead of a hardcoded fallback version, AC-84.7), `externalize-secrets` (writes a `0o600` env file via `--env-file`, default `.env.verity`, with `${KEY}` placeholders, and idempotently appends the path to `.gitignore`), and `harden-config` (`http://` → `https://`). Pro AST/GitOps strategies (`--strategy ast-sql`, `--strategy ast-guard`, `--strategy remediate-pr`, or `--path`) fail closed with `PRO_FEATURE_REQUIRED` (exit code `2`) unless `verity-pro` is installed. When `verity-pro` is installed, `verity fix --path <file.py> --strategy ast-sql|ast-guard|remediate-pr --dialect <dialect> --write --verify --json` dispatches directly to the `verity-pro` remediation plugin via the `verity.plugins` hook (`_remediation_cli_provider` on `VerityToolDispatcher`), and `--verify` confirms the applied remediation. The `[Pro]` plugin hooks `verity fix --autofix` (verified patch synthesis) and `verity scan --explain` (finding-context explanation) likewise fail closed with `PRO_FEATURE_REQUIRED` (exit code `2`) unless `verity-pro` is installed; when it is, they delegate to the registered `AutofixProviderProtocol` / `ExplainProviderProtocol` providers.
   - `verity scan --explain` reuses `--llm-provider` and `--llm-model` (the same flags as `--llm-assist`), delegates to Pro's `ExplainTriageAdvisor` via `verity_remediation_ops(action="explain_finding_context", ...)`, and renders non-normative `AI Triage (non-normative)` sections in Markdown (`--format markdown` / `$GITHUB_STEP_SUMMARY`) and terminal output without altering deterministic severities or verdicts; `verity-redteam-core` keeps zero LLM dependencies, so Free still fails closed with `PRO_FEATURE_REQUIRED` (exit code `2`). `verity-scan-action` likewise supports opt-in `explain: "true"` when `verity-pro` is included in `extra-packages`. `verity fix --autofix` accepts `--finding-file` (JSON finding payload), `--dialect`, `--target-url`, `--condition-id`, `--llm-provider`, `--llm-model`, `--max-attempts`, `--write`, and `--json`.
 - **`verity fix [--dry-run|--apply] --code`** (`TASK-124-PRO`) — Pro-gated closed-loop worktree source remediation. `--dry-run` is the default, `--apply` is mutually exclusive with `--dry-run`, and `--write` is kept backwards-compatible. Fails closed with `PRO_FEATURE_REQUIRED` (exit code `2`) unless `verity-pro` is installed.
+- **Programmatic onboarding helpers** — `ClaudeDesktopPatcher` (`verity.onboarding.claude_desktop`) and `VsCodeCopilotPatcher` (`verity.onboarding.vscode_copilot`) safely patch Claude Desktop and VS Code Copilot MCP configurations with backup/rollback semantics.
 
 ```bash
 verity fix --code --dry-run
