@@ -1208,3 +1208,82 @@ def test_sync_scan_action_workflow_contract() -> None:
     assert "::warning::" in raw
     assert "JMartynov/verity-scan-action" in raw
     assert "verity_core_updated" in raw
+
+
+def _extract_scan_step_guard_snippet() -> str:
+    """Extract the real scan-step shell body up through the missing-results guard."""
+    action = _load_action()
+    steps = action["runs"]["steps"]
+    scan_step = next(
+        step
+        for step in steps
+        if isinstance(step, dict) and step.get("id") == "scan"
+    )
+    run_body = str(scan_step.get("run", ""))
+    start = run_body.index("set -euo pipefail")
+    end = run_body.index(
+        'if [ "${INPUT_DIFF_PR:-false}" = "true" ] && [ -n "${BASE_SHA:-}" ]'
+    )
+    snippet = run_body[start:end]
+    assert 'SCAN_RC=$?' in snippet
+    assert 'if [ ! -f "${JSON_OUT}" ]' in snippet
+    return snippet
+
+
+def _run_scan_step_guard(
+    tmp_path: Path, *, exit_code: int, explain: bool
+) -> subprocess.CompletedProcess[str]:
+    """Execute the action.yml scan-step guard against a mocked verity binary."""
+    snippet = _extract_scan_step_guard_snippet()
+    runner_temp = tmp_path / "runner_temp"
+    verity_bin_dir = runner_temp / "verity" / ".venv" / "bin"
+    verity_bin_dir.mkdir(parents=True)
+    mock_verity = verity_bin_dir / "verity"
+    mock_verity.write_text(
+        '#!/usr/bin/env bash\nexit "${MOCK_VERITY_EXIT:-0}"\n',
+        encoding="utf-8",
+    )
+    mock_verity.chmod(0o755)
+
+    env = os.environ.copy()
+    env.update(
+        {
+            "RUNNER_TEMP": str(runner_temp),
+            "MOCK_VERITY_EXIT": str(exit_code),
+            "INPUT_PATH": "",
+            "INPUT_CONFIG_FILE": "",
+            "INPUT_SCHEMA_FILE": "",
+            "INPUT_OFFLINE": "false",
+            "INPUT_LIVE_PROBE": "false",
+            "INPUT_EXPLAIN": "true" if explain else "false",
+            "INPUT_DIFF_PR": "false",
+            "BASE_SHA": "",
+        }
+    )
+    return subprocess.run(
+        ["bash", "-c", snippet],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_action_scan_guard_explain_requires_verity_pro(tmp_path: Path) -> None:
+    """Assert explain exit code 2 without results emits a verity-pro error."""
+    result = _run_scan_step_guard(tmp_path, exit_code=2, explain=True)
+    combined = result.stdout + result.stderr
+    assert result.returncode == 2
+    assert "::error::" in combined
+    assert "verity-pro" in combined
+    assert "FileNotFoundError" not in combined
+
+
+def test_action_scan_guard_missing_results_emits_error(tmp_path: Path) -> None:
+    """Assert generic missing verity-results.json exits cleanly with an error."""
+    result = _run_scan_step_guard(tmp_path, exit_code=1, explain=False)
+    combined = result.stdout + result.stderr
+    assert result.returncode == 1
+    assert "::error::" in combined
+    assert "verity-results.json" in combined
+    assert "FileNotFoundError" not in combined

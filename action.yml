@@ -177,7 +177,20 @@ runs:
 
         set +e
         "${VERITY_VENV}/bin/verity" scan "${SCAN_ARGS[@]}"
+        SCAN_RC=$?
         set -e
+
+        if [ ! -f "${JSON_OUT}" ]; then
+          if [ "${INPUT_EXPLAIN:-false}" = "true" ] && [ "${SCAN_RC:-0}" = "2" ]; then
+            echo "::error::verity scan failed with exit code 2: explain: 'true' requires verity-pro (install it via extra-packages: 'verity-pro')."
+          else
+            echo "::error::$(basename "${JSON_OUT}") was not generated (verity scan exited with code ${SCAN_RC:-unknown})."
+          fi
+          if [ "${SCAN_RC:-0}" -ne 0 ]; then
+            exit "${SCAN_RC}"
+          fi
+          exit 1
+        fi
 
         if [ "${INPUT_DIFF_PR:-false}" = "true" ] && [ -n "${BASE_SHA:-}" ]; then
           BASE_DIR="${verity_dir}/base-checkout"
