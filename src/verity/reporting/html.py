@@ -76,8 +76,7 @@ def render_scan_html(
     report_data: dict[str, Any], visualize_ansi_codes: bool = False
 ) -> str:
     """Render a scan report as a standalone HTML5 document."""
-    if visualize_ansi_codes:
-        report_data = visualize_report(report_data)
+    report_data = visualize_report(report_data)
     summary = report_data.get("summary") or {}
     findings = report_data.get("findings") or []
     severity_counts = summary.get("severity_counts") or {}
@@ -227,8 +226,7 @@ def render_test_html(
     results: list[dict[str, Any]], visualize_ansi_codes: bool = False
 ) -> str:
     """Render probe/test results as a standalone HTML5 document."""
-    if visualize_ansi_codes:
-        results = visualize_results(results)
+    results = visualize_results(results)
     rows: list[str] = ["<h1>Verity Test Results</h1>"]
     if results:
         rows.extend(

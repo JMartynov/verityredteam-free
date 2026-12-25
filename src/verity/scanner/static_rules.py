@@ -18,6 +18,7 @@ import unicodedata
 from dataclasses import asdict, dataclass, field
 from typing import Any, ClassVar
 
+from verity.reporting.visualize import sanitize_untrusted_text
 from verity.scanner.credential_patterns import CREDENTIAL_VALUE_PATTERNS
 from verity.scanner.models import ScannerSeverity
 
@@ -505,7 +506,7 @@ class StaticRuleEvaluator:
                 start = max(0, m.start() - 20)
                 end = min(len(target_str), m.end() + 20)
                 snippet = target_str[start:end].strip()
-                snippet = snippet.replace("\x1b", "[ESC]").replace("\r", "[CR]")
+                snippet = sanitize_untrusted_text(snippet, max_chars=None)
 
                 matches.append(
                     StaticRuleMatch(

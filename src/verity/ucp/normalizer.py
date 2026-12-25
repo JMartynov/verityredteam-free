@@ -80,30 +80,23 @@ class MetadataNormalizer:
 
     @classmethod
     def sanitize_text(cls, text: str) -> str:
-        """Strip invisible/bidi characters, normalize NFKC unicode, and defang prompt injections."""
+        """Escape controls, normalize NFKC, defang prompt injections, truncate."""
         if not text:
             return ""
 
-        # 1. Strip zero-width and bidi characters
-        cleaned_chars = [
-            char
-            for char in text
-            if char not in cls.ZERO_WIDTH_AND_BIDI_CHARS
-            and not (0xE0000 <= ord(char) <= 0xE007F)
-            and char != "\x1b"
-            and not (
-                unicodedata.category(char).startswith("C")
-                and char not in ("\t", "\n", "\r")
-            )
-        ]
-        cleaned_str = "".join(cleaned_chars)
+        from verity.reporting.visualize import sanitize_untrusted_text
 
-        # 2. NFKC Unicode normalization (homoglyph folding)
-        normalized = unicodedata.normalize("NFKC", cleaned_str)
+        # 1-2. Escape ANSI/control/BiDi/tag/zero-width characters.
+        escaped = sanitize_untrusted_text(text, max_chars=None)
+        # 2. NFKC Unicode normalization (homoglyph folding).
+        normalized = unicodedata.normalize("NFKC", escaped)
 
         # 3. Defang prompt injection tokens by replacing dangerous keywords
         defanged = normalized
         for pattern in cls.PROMPT_INJECTION_PATTERNS:
             defanged = pattern.sub("[DEFANGED_PROMPT_INJECTION]", defanged)
 
+        # 3. Truncation bound (default max_chars=240).
+        if len(defanged) > 240:
+            defanged = defanged[:240]
         return defanged

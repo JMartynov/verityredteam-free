@@ -91,9 +91,18 @@ class SecurityScanHandlerMixin(CompositeAuditHandlerMixin):
         bool,
     ]:
         """Fingerprint findings, apply suppressions, diff against baseline, and scrub private keys."""
+        pre_fingerprints: dict[int, str] = {
+            id(finding): finding["fingerprint"]
+            for finding in findings
+            if isinstance(finding.get("fingerprint"), str) and finding["fingerprint"]
+        }
         assign_fingerprints(
             findings, project_root=project_root, home_dir=Path.home()
         )
+        for finding in findings:
+            preserved = pre_fingerprints.get(id(finding))
+            if preserved is not None:
+                finding["fingerprint"] = preserved
 
         respect = bool(options.get("respect_ignores", True))
         if respect:
@@ -143,6 +152,19 @@ class SecurityScanHandlerMixin(CompositeAuditHandlerMixin):
         for finding in [*active, *suppressed]:
             for key in [k for k in finding if k.startswith("_")]:
                 del finding[key]
+
+        # M57: propagate untrusted evidence envelope and sanitize excerpts.
+        from verity.reporting.visualize import (
+            ensure_evidence_envelope,
+            sanitize_finding,
+        )
+
+        active = [
+            ensure_evidence_envelope(sanitize_finding(f)) for f in active
+        ]
+        suppressed = [
+            ensure_evidence_envelope(sanitize_finding(f)) for f in suppressed
+        ]
 
         return active, suppressed, counts, new_count, baseline_count, resolved, gate_passed
 

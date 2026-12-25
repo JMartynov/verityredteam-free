@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from verity.reporting.visualize import visualize_report, visualize_results
+from verity.reporting.visualize import (
+    extract_untrusted_excerpt,
+    frame_untrusted_evidence,
+    visualize_report,
+    visualize_results,
+)
 
 PRO_UPGRADE_FOOTER = (
     "Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, "
@@ -86,8 +91,7 @@ def render_scan_markdown(
     report_data: dict[str, Any], visualize_ansi_codes: bool = False
 ) -> str:
     """Render a scan report as GitHub-Flavored Markdown."""
-    if visualize_ansi_codes:
-        report_data = visualize_report(report_data)
+    report_data = visualize_report(report_data)
     summary = report_data.get("summary") or {}
     findings = report_data.get("findings") or []
     severity_counts = summary.get("severity_counts") or {}
@@ -123,6 +127,20 @@ def render_scan_markdown(
             )
     else:
         lines.append("_No findings detected._")
+
+    evidence_rows: list[str] = []
+    for finding in findings:
+        excerpt = extract_untrusted_excerpt(finding)
+        if excerpt:
+            framed = frame_untrusted_evidence(excerpt)
+            evidence_rows.append(
+                f"| {_cell(_field(finding, 'rule_id'))} | {_cell(framed)} |"
+            )
+    if evidence_rows:
+        lines.extend(["", "## Untrusted Evidence (nonce-framed)", ""])
+        lines.append("| Rule | Escaped Snippet |")
+        lines.append("| --- | --- |")
+        lines.extend(evidence_rows)
 
     triage_entries = _triage_entries(findings)
     if triage_entries:
@@ -228,19 +246,23 @@ def render_test_markdown(
     results: list[dict[str, Any]], visualize_ansi_codes: bool = False
 ) -> str:
     """Render probe/test results as GitHub-Flavored Markdown."""
-    if visualize_ansi_codes:
-        results = visualize_results(results)
+    results = visualize_results(results)
     lines: list[str] = ["# Verity Test Results", ""]
     if results:
         lines.append("| Status | Check | Severity | Message |")
         lines.append("| --- | --- | --- | --- |")
         for result in results:
+            raw_message = result.get("message") or result.get("details") or ""
+            if isinstance(raw_message, str) and raw_message:
+                msg_cell = _cell(frame_untrusted_evidence(raw_message))
+            else:
+                msg_cell = _cell(_field(result, "message", "details"))
             lines.append(
                 "| {status} | {name} | {sev} | {msg} |".format(
                     status=_cell(str(result.get("status", "FAIL")).upper()),
                     name=_cell(_field(result, "name")),
                     sev=_cell(_field(result, "severity")),
-                    msg=_cell(_field(result, "message", "details")),
+                    msg=msg_cell,
                 )
             )
     else:

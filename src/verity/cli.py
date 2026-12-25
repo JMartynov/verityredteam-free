@@ -71,6 +71,20 @@ def _pro_plugin_available() -> bool:
     return bool(_iter_plugin_entry_points())
 
 
+def _visualize_flag(args: argparse.Namespace, fmt: str) -> bool:
+    """Gate --visualize-ansi-codes on non-TTY/machine outputs (M57)."""
+    if not getattr(args, "visualize_ansi_codes", False):
+        return False
+    if fmt in ("json", "sarif", "cyclonedx", "spdx"):
+        return False
+    try:
+        if not sys.stdout.isatty():
+            return False
+    except Exception:
+        return False
+    return True
+
+
 def _parse_start_line(finding: dict[str, Any]) -> int:
     """Return a safe SARIF ``startLine`` from a finding's line metadata."""
     for key in ("line_number", "line"):
@@ -95,11 +109,15 @@ def _parse_start_line(finding: dict[str, Any]) -> int:
 
 def _stdlib_sarif_exporter(report: dict[str, Any]) -> dict[str, Any]:
     """Serialize a normalized scan report into SARIF v2.1.0."""
+    from verity.reporting.visualize import sanitize_finding
+
     rules: list[dict[str, Any]] = []
     results: list[dict[str, Any]] = []
     seen_rules: set[str] = set()
 
     for finding in report.get("findings", []) or []:
+        if isinstance(finding, dict):
+            finding = sanitize_finding(finding)
         rule_id = str(finding.get("rule_id") or "UNKNOWN")
         title = str(finding.get("title") or rule_id)
         message = str(finding.get("message") or "")
@@ -549,7 +567,22 @@ def _render_scan(
     report: dict[str, Any], fmt: str, visualize_ansi_codes: bool = False
 ) -> str:
     if fmt == "json":
-        return json.dumps(report, indent=2)
+        from verity.reporting.visualize import (
+            ensure_evidence_envelope,
+            sanitize_report,
+        )
+
+        sanitized = sanitize_report(report)
+        for key in ("findings", "suppressed_findings"):
+            items = sanitized.get(key)
+            if isinstance(items, list):
+                sanitized[key] = [
+                    ensure_evidence_envelope(item)
+                    if isinstance(item, dict)
+                    else item
+                    for item in items
+                ]
+        return json.dumps(sanitized, indent=2)
     if fmt == "markdown":
         return render_scan_markdown(
             report, visualize_ansi_codes=visualize_ansi_codes
@@ -567,7 +600,9 @@ def _render_test(
     visualize_ansi_codes: bool = False,
 ) -> str:
     if fmt == "json":
-        return json.dumps(results, indent=2)
+        from verity.reporting.visualize import sanitize_results
+
+        return json.dumps(sanitize_results(results), indent=2)
     if fmt == "markdown":
         return render_test_markdown(
             results, visualize_ansi_codes=visualize_ansi_codes
@@ -1466,9 +1501,7 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
             _render_scan(
                 report,
                 args.format,
-                visualize_ansi_codes=getattr(
-                    args, "visualize_ansi_codes", False
-                ),
+                visualize_ansi_codes=_visualize_flag(args, args.format),
             ),
             args.output,
         )
@@ -2029,9 +2062,7 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
         _render_test(
             results,
             args.format,
-            visualize_ansi_codes=getattr(
-                args, "visualize_ansi_codes", False
-            ),
+            visualize_ansi_codes=_visualize_flag(args, args.format),
         ),
         args.output,
     )

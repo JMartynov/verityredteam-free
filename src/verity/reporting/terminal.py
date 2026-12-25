@@ -106,15 +106,14 @@ def _triage_entries(findings: list[dict[str, Any]]) -> list[dict[str, str]]:
 
 
 def _new_console() -> Console:
-    return Console(record=True, width=100, file=io.StringIO())
+    return Console(record=True, width=10000, file=io.StringIO())
 
 
 def render_scan_terminal(
     report_data: dict[str, Any], visualize_ansi_codes: bool = False
 ) -> str:
     """Render a scan report to plain terminal text."""
-    if visualize_ansi_codes:
-        report_data = visualize_report(report_data)
+    report_data = visualize_report(report_data)
     console = _new_console()
 
     summary = report_data.get("summary") or {}
@@ -135,11 +134,16 @@ def render_scan_terminal(
         overview.add_row(sev, str(severity_counts.get(sev, 0)))
     console.print(overview)
 
+    has_snippets = any(
+        _field(f, "matched_snippet", "snippet", default="") for f in findings
+    )
     table = Table(title="Findings", show_header=True, header_style="bold")
     table.add_column("Severity")
     table.add_column("Rule", no_wrap=True)
     table.add_column("Title")
-    table.add_column("Location")
+    table.add_column("Location", no_wrap=True)
+    if has_snippets:
+        table.add_column("Snippet")
 
     if findings:
         for finding in findings:
@@ -148,9 +152,18 @@ def render_scan_terminal(
             title = escape(_field(finding, "title", "message", "description"))
             path = escape(_field(finding, "file_path", "target_name"))
             line = escape(_field(finding, "line_number"))
-            table.add_row(severity, rule_id, title, f"{path}:{line}")
+            row = [severity, rule_id, title, f"{path}:{line}"]
+            if has_snippets:
+                snippet_val = _field(
+                    finding, "matched_snippet", "snippet", default="-"
+                )
+                row.append(escape(snippet_val))
+            table.add_row(*row)
     else:
-        table.add_row("-", "-", "No findings detected.", "-")
+        if has_snippets:
+            table.add_row("-", "-", "No findings detected.", "-", "-")
+        else:
+            table.add_row("-", "-", "No findings detected.", "-")
 
     console.print(table)
 
@@ -272,8 +285,7 @@ def render_test_terminal(
     results: list[dict[str, Any]], visualize_ansi_codes: bool = False
 ) -> str:
     """Render probe/test results to plain terminal text."""
-    if visualize_ansi_codes:
-        results = visualize_results(results)
+    results = visualize_results(results)
     console = _new_console()
 
     table = Table(title="Verity Test Results", show_header=True, header_style="bold")
