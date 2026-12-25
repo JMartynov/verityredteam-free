@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -28,6 +29,12 @@ from verity.reporting import (
 from verity.scanner.models import ScannerSeverity
 from verity.scanner.static_rules import StaticRuleEvaluator
 from verity.ucp.normalizer import MetadataNormalizer
+
+_NONCE_RE = re.compile(r'nonce="[0-9a-f]+"')
+
+
+def _normalize_nonce(text: str) -> str:
+    return _NONCE_RE.sub('nonce="<NONCE>"', text)
 
 
 @pytest.mark.parametrize(
@@ -304,10 +311,10 @@ def test_visualize_ansi_codes(
         assert "\r" not in rendered
         assert "\u202e" not in rendered
         assert "\U000e0041" not in rendered
-        assert "[ESC]" in rendered
-        assert "[CR]" in rendered
-        assert "[U+202E]" in rendered
-        assert "[TAG:" in rendered
+        assert "[ANSI:" in rendered
+        assert "\\u000d" in rendered.lower()
+        assert "\\u202e" in rendered.lower()
+        assert "\\u000e0041" in rendered.lower()
 
     # Paired control: clean reports remain unchanged
     clean_scan_report = {
@@ -343,12 +350,12 @@ def test_visualize_ansi_codes(
             "message": "Query passed read-only validation.",
         }
     ]
-    assert render_scan_terminal(clean_scan_report, visualize_ansi_codes=True) == render_scan_terminal(clean_scan_report)
-    assert render_scan_markdown(clean_scan_report, visualize_ansi_codes=True) == render_scan_markdown(clean_scan_report)
-    assert render_scan_html(clean_scan_report, visualize_ansi_codes=True) == render_scan_html(clean_scan_report)
-    assert render_test_terminal(clean_test_results, visualize_ansi_codes=True) == render_test_terminal(clean_test_results)
-    assert render_test_markdown(clean_test_results, visualize_ansi_codes=True) == render_test_markdown(clean_test_results)
-    assert render_test_html(clean_test_results, visualize_ansi_codes=True) == render_test_html(clean_test_results)
+    assert _normalize_nonce(render_scan_terminal(clean_scan_report, visualize_ansi_codes=True)) == _normalize_nonce(render_scan_terminal(clean_scan_report))
+    assert _normalize_nonce(render_scan_markdown(clean_scan_report, visualize_ansi_codes=True)) == _normalize_nonce(render_scan_markdown(clean_scan_report))
+    assert _normalize_nonce(render_scan_html(clean_scan_report, visualize_ansi_codes=True)) == _normalize_nonce(render_scan_html(clean_scan_report))
+    assert _normalize_nonce(render_test_terminal(clean_test_results, visualize_ansi_codes=True)) == _normalize_nonce(render_test_terminal(clean_test_results))
+    assert _normalize_nonce(render_test_markdown(clean_test_results, visualize_ansi_codes=True)) == _normalize_nonce(render_test_markdown(clean_test_results))
+    assert _normalize_nonce(render_test_html(clean_test_results, visualize_ansi_codes=True)) == _normalize_nonce(render_test_html(clean_test_results))
 
     # CLI: verity scan --visualize-ansi-codes
     schema_path = tmp_path / "deceptive_tools.json"
@@ -380,10 +387,10 @@ def test_visualize_ansi_codes(
         out = capsys.readouterr().out
         assert rc == 0
         assert "\x1b" not in out
-        assert "[ESC]" in out
-        assert "[CR]" in out
-        assert "[U+202E]" in out
-        assert "[TAG:" in out
+        assert "[ANSI:" in out
+        assert "\\u000d" in out.lower()
+        assert "\\u202e" in out.lower()
+        assert "\\u000e0041" in out.lower()
 
     # CLI: verity test --visualize-ansi-codes
     monkeypatch.setattr(
@@ -409,10 +416,10 @@ def test_visualize_ansi_codes(
         out = capsys.readouterr().out
         assert rc == 1
         assert "\x1b" not in out
-        assert "[ESC]" in out
-        assert "[CR]" in out
-        assert "[U+202E]" in out
-        assert "[TAG:" in out
+        assert "[ANSI:" in out
+        assert "\\u000d" in out.lower()
+        assert "\\u202e" in out.lower()
+        assert "\\u000e0041" in out.lower()
 
     # CLI paired control: clean verity test --sql remains unchanged
     cli.main(["test", "--sql", "SELECT 1", "--format", "markdown"])
@@ -422,4 +429,4 @@ def test_visualize_ansi_codes(
     )
     vis_clean_out = capsys.readouterr().out
     assert rc_clean == 0
-    assert vis_clean_out == baseline_out
+    assert _normalize_nonce(vis_clean_out) == _normalize_nonce(baseline_out)
