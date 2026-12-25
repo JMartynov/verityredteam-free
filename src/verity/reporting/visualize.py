@@ -32,7 +32,7 @@ def _escape_nonprintable(text: str) -> str:
         elif cp <= 0xFFFF:
             out.append(f"\\u{cp:04x}")
         else:
-            out.append(f"\\u{cp:08x}")
+            out.append(f"\\U{cp:08x}")
     return "".join(out)
 
 
@@ -62,7 +62,7 @@ def _escape_control(ch: str) -> str | None:
     if 0x202A <= cp <= 0x202E or 0x2066 <= cp <= 0x2069:
         return f"\\u{cp:04x}"
     if 0xE0000 <= cp <= 0xE007F:
-        return f"\\u{cp:08x}"
+        return f"\\U{cp:08x}"
     if 0x200B <= cp <= 0x200D or cp == 0xFEFF:
         return f"\\u{cp:04x}"
     return None
@@ -99,7 +99,7 @@ def frame_untrusted_evidence(
         nonce = secrets.token_hex(8)
     sanitized = sanitize_untrusted_text(text, max_chars=max_chars)
     body = re.sub(
-        r"</?untrusted_evidence",
+        r"<\s*/?\s*untrusted_evidence\b",
         lambda m: "&lt;" + m.group(0)[1:],
         sanitized,
         flags=re.IGNORECASE,
