@@ -201,6 +201,7 @@ def test_default_sanitization_and_truncation(
     assert "\\u200b" in lowered
     assert "\\ufeff" in lowered
     assert "\\u000e0001" in lowered
+    assert "\\U000e0001" in sanitized
 
     # Truncation bound (default max_chars=240).
     assert len(_sanitize("A" * 400)) <= 240
@@ -469,6 +470,7 @@ def test_metadata_normalizer_delegates_sanitization() -> None:
     assert "\\u200b" in lowered
     assert "\\ufeff" in lowered
     assert "\\u000e0001" in lowered
+    assert "\\U000e0001" in sanitized
     assert "[DEFANGED_PROMPT_INJECTION]" in sanitized
 
     # NFKC folding preserved.
@@ -477,3 +479,68 @@ def test_metadata_normalizer_delegates_sanitization() -> None:
 
     # Truncation bound.
     assert len(MetadataNormalizer.sanitize_text("A" * 400)) <= 240
+
+
+def test_m57_edge_case_hardening() -> None:
+    from verity.reporting.visualize import (
+        ensure_evidence_envelope,
+        frame_untrusted_evidence,
+        sanitize_finding,
+        sanitize_untrusted_text,
+    )
+
+    for variant in (
+        "< /untrusted_evidence>",
+        "</ untrusted_evidence>",
+        "</UNTRUSTED_EVIDENCE  >",
+    ):
+        framed = frame_untrusted_evidence(variant)
+        matches = _NONCE_WRAPPER_RE.findall(framed)
+        assert len(matches) == 1
+        _, inner = matches[0]
+        assert inner.startswith("&lt;")
+        assert "</untrusted_evidence" not in inner
+        assert "<untrusted_evidence" not in inner
+
+    benign = "</untrusted_evidence_extra>"
+    matches = _NONCE_WRAPPER_RE.findall(frame_untrusted_evidence(benign))
+    assert len(matches) == 1
+    _, inner_benign = matches[0]
+    assert "</untrusted_evidence_extra>" in inner_benign
+    assert "&lt;/untrusted_evidence_extra" not in inner_benign
+
+    for sample in (
+        _LONG_DECEPTIVE,
+        "Read a user profile by ID.",
+        "[ANSI:CSI:31m]\\u202e",
+        "\x1b",
+    ):
+        once = sanitize_untrusted_text(sample)
+        assert sanitize_untrusted_text(once) == once, sample
+
+    long_path = "path/" + ("a" * 260) + ".md"
+    long_snippet = "s" * 300
+    sanitized_finding = sanitize_finding(
+        {"file_path": long_path, "matched_snippet": long_snippet}
+    )
+    assert sanitized_finding["file_path"] == long_path
+    assert sanitized_finding["matched_snippet"] == long_snippet[:240]
+    assert len(sanitized_finding["matched_snippet"]) == 240
+
+    existing = {"source_key": "keep_me", "trust": "old"}
+    envelope = ensure_evidence_envelope(
+        {"matched_snippet": "\x1b[31mred\x1b[0m", "evidence": existing}
+    )
+    assert envelope["evidence"]["source_key"] == "keep_me"
+    assert envelope["evidence"]["trust"] == "untrusted_external_data"
+    assert "escaped_snippet" in envelope["evidence"]
+    assert existing == {"source_key": "keep_me", "trust": "old"}
+
+    preset = ensure_evidence_envelope(
+        {
+            "matched_snippet": "\x1b[31mred\x1b[0m",
+            "evidence": {"escaped_snippet": "PRESET"},
+        }
+    )
+    assert preset["evidence"]["escaped_snippet"] == "PRESET"
+    assert preset["evidence"]["trust"] == "untrusted_external_data"
