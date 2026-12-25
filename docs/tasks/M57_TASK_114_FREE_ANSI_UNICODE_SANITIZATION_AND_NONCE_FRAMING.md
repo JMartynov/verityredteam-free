@@ -2,7 +2,7 @@
 task_id: M57
 alias: TASK-114-FREE
 title: "Default ANSI/Unicode Sanitization & Nonce-Framed Untrusted Evidence"
-status: Not Done
+status: Done
 priority: High (P0)
 size: M
 estimate_days: 3
@@ -68,8 +68,8 @@ uv run ruff check src tests scripts
 
 ## 5. Execution Checklist
 
-- [ ] `AC-57.1` verified green
-- [ ] `AC-57.2` verified green
-- [ ] `AC-57.3` verified green
-- [ ] `AC-57.4` verified green
-- [ ] Board #5 item `PVTI_lAHOD-xmQM4Br351zhOMC6k` synced & status updated
+- [x] `AC-57.1` verified green
+- [x] `AC-57.2` verified green
+- [x] `AC-57.3` verified green
+- [x] `AC-57.4` verified green
+- [x] Board #5 item `PVTI_lAHOD-xmQM4Br351zhOMC6k` synced & status updated

@@ -305,7 +305,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M54** — GitHub Pipeline Publishing, Homebrew Tap, GitHub Releases & Upstream Sync Automation (`TASK-111-FREE`) (Done)
 - **M55** — CI Workflow Hygiene, Dynamic E2E Container Version Parity & Static Security Gates (`TASK-112-FREE`) (Done)
 - **M56** — Free SARIF v2.1.0 Export in `verity-redteam-core` (`TASK-113-FREE`) (Partially Done)
-- **M57** — Default ANSI/Unicode Sanitization & Nonce-Framed Untrusted Evidence (`TASK-114-FREE`) (Not Done)
+- **M57** — Default ANSI/Unicode Sanitization & Nonce-Framed Untrusted Evidence (`TASK-114-FREE`) (Done)
 - **M58** — LLM-Safe JSON Envelope, Structured Error Codes & Compliance Control Matrix (`TASK-115-FREE`) (Not Done)
 - **M59** — Collapse Default `verity serve` MCP Surface to 3 Core Tools & Omit Unlicensed Pro Actions (`TASK-116-FREE`) (Not Done)
 - **M60** — JSONC-Safe `verity mcp install`, `AtomicBackupManager` & Durable Command Resolution (`TASK-117-FREE`) (Partially Done)
@@ -387,7 +387,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-111 | M54 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-112 | M55 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-113 | M56 | Partially Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-114 | M57 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-114 | M57 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-115 | M58 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-116 | M59 | Not Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-117 | M60 | Partially Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -862,8 +862,8 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M57 — Default ANSI/Unicode Sanitization & Nonce-Framed Untrusted Evidence (`TASK-114-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Not Done
-- **Scope:** Always-on 4-layer ANSI/BiDi/tag/zero-width escaping (`<=240` chars), `evidence.escaped_snippet`, `<untrusted_evidence nonce="...">`, TTY-only `--visualize-ansi-codes`, pure JSON/SARIF `stdout`
+- **Status:** Done
+- **Scope:** Always-on 4-layer ANSI/BiDi/tag/zero-width escaping (`<=240` chars), `evidence.escaped_snippet`, `<untrusted_evidence nonce="...">`, TTY-only `--visualize-ansi-codes`, pure JSON/SARIF `stdout` (`v0.6.0`, commits `699d799`, `db3952b`)
 - **Task references:** TASK-114
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 

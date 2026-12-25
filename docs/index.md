@@ -222,7 +222,7 @@ Pass `--toxic-flows` with `--schema-file` or run `verity scan --live-probe` to e
 
 - **Static deception rules (`CWE-150`, `HIGH`)**: `StaticRuleEvaluator.DECEPTION_RULES` flags ANSI CSI/OSC-8/`\r` injection (`VERITY-STATIC-ANSI-ESCAPE`), Unicode BiDi overrides (`VERITY-STATIC-UNICODE-BIDI`), Unicode Tag smuggling `U+E0000–U+E007F` (`VERITY-STATIC-UNICODE-TAG-SMUGGLING`), and zero-width obfuscation (`VERITY-STATIC-UNICODE-ZERO-WIDTH`).
 - **Live UCP Unicode anomaly audit**: `MetadataNormalizer` catches `U+E0000–U+E007F` and `\x1b`, and `ConsolidatedSecurityAuditor.audit_server(..., live_probe=True)` emits `VERITY-UCP-UNICODE-ANOMALY`.
-- **Safe report escaping (`--visualize-ansi-codes`)**: Escapes `\x1b`, `\r`, BiDi controls, and Unicode Tags into `[ESC]`, `[CR]`, `[U+202E]`, and `[TAG:U+...]` tokens in `terminal`, `markdown`, and `html` reports.
+- **Default-on 4-layer sanitization & nonce framing (`--visualize-ansi-codes` TTY-only)**: Always-on sanitization replaces ANSI CSI/OSC with `[ANSI:...]`, escapes C0/C1, BiDi, tag, and zero-width chars to `\uXXXX` / `\UXXXXXXXX`, truncates excerpts (`max_chars=240`), isolates JSON/MCP excerpts in `evidence.escaped_snippet`, and wraps Markdown excerpts in `<untrusted_evidence nonce="...">`. `--visualize-ansi-codes` is TTY-only highlighting (no-op in JSON/SARIF/MCP/non-TTY).
 
 ### Opt-In LLM Semantic Alignment (`--llm-assist`) & UCP Path B Routing
 

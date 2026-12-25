@@ -125,7 +125,7 @@ Statically audits discovered MCP/LLM configuration files (across 17 clients with
 | `--live-probe` | flag | off | Permit outbound probes of endpoints referenced by discovered configs (and run cross-server `ToxicFlowAnalyzer`) |
 | `--skills` | flag | off | Scan agent skill / instruction files (`SKILL.md`, `.cursorrules`, `.cursor/rules/*.mdc`, `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`) via `InstructionFileScanner` |
 | `--toxic-flows` | flag | off | Analyze tool profiles (`--schema-file` or `--live-probe`) for `VERITY-TOXIC-FLOW-LETHAL-TRIFECTA` and `VERITY-TOXIC-FLOW-POISONED-EXFIL` |
-| `--visualize-ansi-codes` | flag | off | Escape raw `\x1b`, `\r`, BiDi controls, and Unicode Tag characters into visible `[ESC]`, `[CR]`, `[U+202E]`, and `[TAG:U+...]` tokens in `terminal`, `markdown`, and `html` reports |
+| `--visualize-ansi-codes` | flag | off | Highlight escaped ANSI/Unicode sequences on human TTYs only (`sys.stdout.isatty()`); 4-layer sanitization (`[ANSI:...]`, `\uXXXX`, `<=240` chars, `<untrusted_evidence>` nonce framing) is always on, and this flag is a no-op in JSON, SARIF, MCP, and non-TTY outputs |
 | `--llm-assist` | flag | off | Enable the opt-in LLM semantic alignment analyzer. Without it, `verity scan` makes zero HTTP/LLM calls and stays 100% deterministic offline |
 | `--llm-provider` | enum | `ollama` | `ollama`, `deepseek`, `openai`, `anthropic`, or `gemini` for `--llm-assist`; also reused by `[Pro]` `--explain` |
 | `--llm-model` | string | provider default | Override the provider's default model identifier for `--llm-assist`; also reused by `[Pro]` `--explain` |
@@ -184,7 +184,7 @@ verity scan --path . --offline --compliance owasp-mcp-top-10 --fail-on-non-compl
 verity scan --offline --save-inventory-baseline .verity-inventory.json
 verity scan --offline --compare-inventory-baseline .verity-inventory.json --fail-on-drift
 
-# Escape ANSI / Unicode deception sequences in terminal, Markdown, or HTML reports
+# Highlight sanitized ANSI / Unicode deception sequences on a human TTY (sanitization is always on)
 verity scan --path . --visualize-ansi-codes
 
 # Opt-in LLM semantic alignment (advisory findings gate CI)
@@ -381,7 +381,7 @@ Runs isolated payload tests for CWE-89 (SQL injection), CWE-639 (insecure direct
 | `--output` | path | stdout | Write results to a file |
 | `--save-baseline` | path | — | Write a baseline of current case verdicts |
 | `--baseline` | path | — | Compare verdicts against a saved baseline |
-| `--visualize-ansi-codes` | flag | off | Escape raw `\x1b`, `\r`, BiDi controls, and Unicode Tag characters into visible `[ESC]`, `[CR]`, `[U+202E]`, and `[TAG:U+...]` tokens in `terminal`, `markdown`, and `html` reports |
+| `--visualize-ansi-codes` | flag | off | Highlight escaped ANSI/Unicode sequences on human TTYs only (`sys.stdout.isatty()`); 4-layer sanitization (`[ANSI:...]`, `\uXXXX`, `<=240` chars, `<untrusted_evidence>` nonce framing) is always on, and this flag is a no-op in JSON, SARIF, MCP, and non-TTY outputs |
 
 ### Constraints
 

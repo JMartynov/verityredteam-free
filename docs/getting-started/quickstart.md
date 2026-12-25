@@ -133,7 +133,7 @@ verity scan --offline --compare-inventory-baseline .verity-inventory.json --fail
 
 ### Step 7. Inspect ANSI & Unicode deception safely
 
-`StaticRuleEvaluator` flags raw ANSI escapes (`VERITY-STATIC-ANSI-ESCAPE`), Unicode BiDi overrides (`VERITY-STATIC-UNICODE-BIDI`), Unicode Tag smuggling `U+E0000–U+E007F` (`VERITY-STATIC-UNICODE-TAG-SMUGGLING`), and zero-width obfuscation (`VERITY-STATIC-UNICODE-ZERO-WIDTH`), while live probes emit `VERITY-UCP-UNICODE-ANOMALY`. Pass `--visualize-ansi-codes` to render `[ESC]`, `[CR]`, `[U+202E]`, and `[TAG:U+...]` tokens safely in terminal, Markdown, and HTML outputs:
+`StaticRuleEvaluator` flags raw ANSI escapes (`VERITY-STATIC-ANSI-ESCAPE`), Unicode BiDi overrides (`VERITY-STATIC-UNICODE-BIDI`), Unicode Tag smuggling `U+E0000–U+E007F` (`VERITY-STATIC-UNICODE-TAG-SMUGGLING`), and zero-width obfuscation (`VERITY-STATIC-UNICODE-ZERO-WIDTH`), while live probes emit `VERITY-UCP-UNICODE-ANOMALY`. 4-layer sanitization (`[ANSI:...]`, `\uXXXX` escaping, `max_chars=240` truncation, and `<untrusted_evidence>` nonce framing in Markdown / `evidence.escaped_snippet` in JSON & MCP) is **enabled by default** across all outputs. Pass `--visualize-ansi-codes` for optional TTY-only highlighting (no-op in JSON/SARIF/MCP/non-TTY outputs):
 
 ~~~bash
 verity scan --path . --visualize-ansi-codes
