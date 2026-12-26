@@ -124,13 +124,13 @@ INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] `README.md` lines 1–8 contain the four-badge hero row (PyPI `verity-redteam-core`,
+- [x] `README.md` lines 1–8 contain the four-badge hero row (PyPI `verity-redteam-core`,
       Python `3.12+`, License `Apache-2.0`, CI `ci.yml`) beneath the H1 and above the tagline.
-- [ ] Every badge target resolves (PyPI project URL, relative `LICENSE`, `ci.yml` workflow
+- [x] Every badge target resolves (PyPI project URL, relative `LICENSE`, `ci.yml` workflow
       URL) and the hero block contains zero stale `verity-core` references.
-- [ ] `test_readme_hero_badges_present_and_valid` passes and asserts all four badges, their
+- [x] `test_readme_hero_badges_present_and_valid` passes and asserts all four badges, their
       targets, ordering, and the no-stale-link guard.
-- [ ] Packaged wheel metadata (`Name`, `Requires-Python`, `License`) matches the advertised
+- [x] Packaged wheel metadata (`Name`, `Requires-Python`, `License`) matches the advertised
       badge claims in the container E2E run.
-- [ ] `uv run pytest tests/`, `uv run ruff check src tests`, and
+- [x] `uv run pytest tests/`, `uv run ruff check src tests`, and
       `INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh` pass cleanly.

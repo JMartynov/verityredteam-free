@@ -83,7 +83,7 @@ INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] `VERITY_OFFLINE=1` / `verity scan --offline` makes **zero outbound network calls** across `data_fetcher.py`, `FingerprintMatcher`, and `VulnerabilityIndex`.
-- [ ] Expired local caches are served cleanly in offline mode without attempting HTTP revalidation.
-- [ ] `tests/unit/test_offline_airgap.py`, full `pytest tests/`, and `ruff check src tests` pass cleanly.
-- [ ] Real air-gapped container acceptance scenario (`docker run --network none`) completes in `<3s` with zero network errors and passes inside `tests/e2e_containers/run_e2e.sh`.
+- [x] `VERITY_OFFLINE=1` / `verity scan --offline` makes **zero outbound network calls** across `data_fetcher.py`, `FingerprintMatcher`, and `VulnerabilityIndex`.
+- [x] Expired local caches are served cleanly in offline mode without attempting HTTP revalidation.
+- [x] `tests/unit/test_offline_airgap.py`, full `pytest tests/`, and `ruff check src tests` pass cleanly.
+- [x] Real air-gapped container acceptance scenario (`docker run --network none`) completes in `<3s` with zero network errors and passes inside `tests/e2e_containers/run_e2e.sh`.

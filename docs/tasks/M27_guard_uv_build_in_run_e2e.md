@@ -87,8 +87,8 @@ INSTALL_SOURCE=pypi ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] `uv build` and wheel staging in `tests/e2e_containers/run_e2e.sh` run only when `INSTALL_SOURCE=wheel`.
-- [ ] `.wheel_stage/` always exists before `docker compose build`, regardless of `INSTALL_SOURCE`.
-- [ ] Stale wheels in `dist/` and the staging directory are removed before building; a seeded stale wheel is never used.
-- [ ] Missing wheel in `wheel` mode fails fast; `pypi` mode proceeds without any build or wheel check.
-- [ ] `tests/unit/test_e2e_runner_hygiene.py`, full `pytest tests/`, `ruff check src tests`, and container E2E runs for both `INSTALL_SOURCE=wheel` and `INSTALL_SOURCE=pypi` pass cleanly.
+- [x] `uv build` and wheel staging in `tests/e2e_containers/run_e2e.sh` run only when `INSTALL_SOURCE=wheel`.
+- [x] `.wheel_stage/` always exists before `docker compose build`, regardless of `INSTALL_SOURCE`.
+- [x] Stale wheels in `dist/` and the staging directory are removed before building; a seeded stale wheel is never used.
+- [x] Missing wheel in `wheel` mode fails fast; `pypi` mode proceeds without any build or wheel check.
+- [x] `tests/unit/test_e2e_runner_hygiene.py`, full `pytest tests/`, `ruff check src tests`, and container E2E runs for both `INSTALL_SOURCE=wheel` and `INSTALL_SOURCE=pypi` pass cleanly.

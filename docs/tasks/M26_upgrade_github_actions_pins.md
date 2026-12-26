@@ -76,8 +76,8 @@ INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] `actions/checkout@v5` and `astral-sh/setup-uv@v6` are used in **all four** workflows (`ci.yml`, `full-tests.yml`, `workflow.yaml`, `e2e-containers.yml`).
-- [ ] Zero `actions/checkout@v4`, zero `astral-sh/setup-uv@v4` and zero `astral-sh/setup-uv@v5` references remain under `.github/workflows/`.
-- [ ] `tests/unit/test_workflow_hygiene.py` asserts pin consistency and absence of legacy pins, and passes.
-- [ ] Live CI run shows no `Node.js 20` deprecation annotations for either action.
-- [ ] `ruff check src tests`, full `pytest tests/`, and `INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh` pass cleanly.
+- [x] `actions/checkout@v5` and `astral-sh/setup-uv@v6` are used in **all four** workflows (`ci.yml`, `full-tests.yml`, `workflow.yaml`, `e2e-containers.yml`).
+- [x] Zero `actions/checkout@v4`, zero `astral-sh/setup-uv@v4` and zero `astral-sh/setup-uv@v5` references remain under `.github/workflows/`.
+- [x] `tests/unit/test_workflow_hygiene.py` asserts pin consistency and absence of legacy pins, and passes.
+- [x] Live CI run shows no `Node.js 20` deprecation annotations for either action.
+- [x] `ruff check src tests`, full `pytest tests/`, and `INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh` pass cleanly.

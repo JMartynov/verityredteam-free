@@ -96,10 +96,10 @@ INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] Both README terminal tables are byte-for-byte identical to snapshots `01` and `02`, with
+- [x] Both README terminal tables are byte-for-byte identical to snapshots `01` and `02`, with
       zero ellipsized rule IDs.
-- [ ] `docs/assets/demo.tape` Scene 4 runs `verity test --demo` (no `--target`).
-- [ ] `docs/assets/demo.gif` re-recorded and validated (animated, `<= 900x480`, `>= 100` frames,
+- [x] `docs/assets/demo.tape` Scene 4 runs `verity test --demo` (no `--target`).
+- [x] `docs/assets/demo.gif` re-recorded and validated (animated, `<= 900x480`, `>= 100` frames,
       `< 2.5MB`).
-- [ ] New parity tests in `tests/unit/test_documentation_parity.py` pass, along with full
+- [x] New parity tests in `tests/unit/test_documentation_parity.py` pass, along with full
       `pytest tests/`, `ruff check src tests`, and container E2E.

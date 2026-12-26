@@ -2,7 +2,7 @@
 task_id: M60
 alias: TASK-117-FREE
 title: "JSONC-Safe verity mcp install, AtomicBackupManager & Durable Command Resolution"
-status: Not Done
+status: Partially Done
 priority: High (P0)
 size: M
 estimate_days: 3

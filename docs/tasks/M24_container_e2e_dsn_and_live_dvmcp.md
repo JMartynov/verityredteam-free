@@ -77,8 +77,8 @@ INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] DSN credentials with embedded passwords are flagged as `SEC-STATIC-SECRET-IN-CONFIG` in MCP config `env` blocks; `${VAR}` / `$VAR` placeholders and password-less DSNs produce zero findings.
-- [ ] Secrets under arbitrary key names (`CUSTOM_FIELD`) are detected via value patterns.
-- [ ] All matched values (including the DSN password) are redacted to `****` in `terminal`, `json`, `markdown` and `html` reports and in exported snapshots.
-- [ ] Container E2E exercises live `verity test --command` probing against a DVMCP challenge server under `/opt/dvmcp`, in addition to static path scanning.
-- [ ] `tests/unit/test_cli_auditor_parity.py`, full `pytest tests/`, `ruff check src tests`, and the container E2E scenario pass cleanly.
+- [x] DSN credentials with embedded passwords are flagged as `SEC-STATIC-SECRET-IN-CONFIG` in MCP config `env` blocks; `${VAR}` / `$VAR` placeholders and password-less DSNs produce zero findings.
+- [x] Secrets under arbitrary key names (`CUSTOM_FIELD`) are detected via value patterns.
+- [x] All matched values (including the DSN password) are redacted to `****` in `terminal`, `json`, `markdown` and `html` reports and in exported snapshots.
+- [x] Container E2E exercises live `verity test --command` probing against a DVMCP challenge server under `/opt/dvmcp`, in addition to static path scanning.
+- [x] `tests/unit/test_cli_auditor_parity.py`, full `pytest tests/`, `ruff check src tests`, and the container E2E scenario pass cleanly.

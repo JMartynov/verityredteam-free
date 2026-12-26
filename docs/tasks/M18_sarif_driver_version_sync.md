@@ -75,7 +75,7 @@ INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] `_stdlib_sarif_exporter()` uses `verity.__version__`; no hardcoded version string remains in `src/verity/cli.py`.
-- [ ] Unit tests assert SARIF `runs[0].tool.driver.version == verity.__version__` and that `pyproject.toml` version matches, preventing future drift.
-- [ ] Container E2E scenario runs `verity scan --format sarif` against a real MCP config and confirms the driver version matches the installed package version.
-- [ ] `uv run pytest tests/`, `uv run ruff check src tests`, and `INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh` all pass cleanly.
+- [x] `_stdlib_sarif_exporter()` uses `verity.__version__`; no hardcoded version string remains in `src/verity/cli.py`.
+- [x] Unit tests assert SARIF `runs[0].tool.driver.version == verity.__version__` and that `pyproject.toml` version matches, preventing future drift.
+- [x] Container E2E scenario runs `verity scan --format sarif` against a real MCP config and confirms the driver version matches the installed package version.
+- [x] `uv run pytest tests/`, `uv run ruff check src tests`, and `INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh` all pass cleanly.

@@ -104,7 +104,7 @@ INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] `verity_security_scan` exposes `action="detect_rug_pull"` without breaking existing actions or schemas.
-- [ ] `verity test` supports `--save-baseline <path>` and `--baseline <path>` returning exit `0` on clean match and exit `1` (`RUG_PULL_DETECTED`) on tool drift.
-- [ ] All unit/integration tests in `tests/unit/test_rug_pull_exposure.py`, full `pytest tests/`, and `ruff check src tests` pass cleanly.
-- [ ] Real-server rug-pull acceptance scenario (CLI + `verity serve` JSON-RPC) passes inside `INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh`.
+- [x] `verity_security_scan` exposes `action="detect_rug_pull"` without breaking existing actions or schemas.
+- [x] `verity test` supports `--save-baseline <path>` and `--baseline <path>` returning exit `0` on clean match and exit `1` (`RUG_PULL_DETECTED`) on tool drift.
+- [x] All unit/integration tests in `tests/unit/test_rug_pull_exposure.py`, full `pytest tests/`, and `ruff check src tests` pass cleanly.
+- [x] Real-server rug-pull acceptance scenario (CLI + `verity serve` JSON-RPC) passes inside `INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh`.

@@ -94,8 +94,8 @@ INSTALL_SOURCE=pypi ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] `.github/workflows/workflow.yaml` has an explicit duplicate-upload guard (either the `release: types: [published]` trigger is removed, or `pypa/gh-action-pypi-publish` sets `skip-existing: true`).
-- [ ] `tests/unit/test_workflow_hygiene.py` validates the workflow triggers and guard, including the parametrized negative case, and passes.
-- [ ] GitHub Release `v0.2.0` is published on `JMartynov/verityredteam-free` with structured notes covering `M7`–`M11` and a PyPI install link, verified by `gh release view v0.2.0`.
-- [ ] Re-triggering `pypi-publish` for an existing `v0.2.0` no longer fails with a duplicate-filename error.
-- [ ] `uv run pytest tests/`, `uv run ruff check src tests`, and `INSTALL_SOURCE=pypi ./tests/e2e_containers/run_e2e.sh` pass cleanly.
+- [x] `.github/workflows/workflow.yaml` has an explicit duplicate-upload guard (either the `release: types: [published]` trigger is removed, or `pypa/gh-action-pypi-publish` sets `skip-existing: true`).
+- [x] `tests/unit/test_workflow_hygiene.py` validates the workflow triggers and guard, including the parametrized negative case, and passes.
+- [x] GitHub Release `v0.2.0` is published on `JMartynov/verityredteam-free` with structured notes covering `M7`–`M11` and a PyPI install link, verified by `gh release view v0.2.0`.
+- [x] Re-triggering `pypi-publish` for an existing `v0.2.0` no longer fails with a duplicate-filename error.
+- [x] `uv run pytest tests/`, `uv run ruff check src tests`, and `INSTALL_SOURCE=pypi ./tests/e2e_containers/run_e2e.sh` pass cleanly.

@@ -69,8 +69,8 @@ INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] `.github/workflows/e2e-containers.yml` includes `schedule: - cron: '0 4 * * *'`.
-- [ ] Existing `workflow_dispatch`, tag `v*`, and `pull_request` triggers are preserved.
-- [ ] `tests/unit/test_workflow_hygiene.py` parses the workflow with `yaml.safe_load` and verifies the cron plus existing triggers.
-- [ ] Scheduled runs execute the container E2E suite with `INSTALL_SOURCE=wheel` and pass.
-- [ ] `uv run pytest tests/unit/test_workflow_hygiene.py -v`, `uv run ruff check src tests`, and `INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh` pass cleanly.
+- [x] `.github/workflows/e2e-containers.yml` includes `schedule: - cron: '0 4 * * *'`.
+- [x] Existing `workflow_dispatch`, tag `v*`, and `pull_request` triggers are preserved.
+- [x] `tests/unit/test_workflow_hygiene.py` parses the workflow with `yaml.safe_load` and verifies the cron plus existing triggers.
+- [x] Scheduled runs execute the container E2E suite with `INSTALL_SOURCE=wheel` and pass.
+- [x] `uv run pytest tests/unit/test_workflow_hygiene.py -v`, `uv run ruff check src tests`, and `INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh` pass cleanly.

@@ -91,11 +91,11 @@ INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] `AGENTS.md` no longer contains the retired `verity-core` token in any section; identity
+- [x] `AGENTS.md` no longer contains the retired `verity-core` token in any section; identity
       and plugin-boundary text use `verity-redteam-core`.
-- [ ] The stale "Tasks M1–M6" range is replaced by a live task-board pointer.
-- [ ] `test_no_stale_package_references` covers `README.md`, `docs/extensibility.md`, and
+- [x] The stale "Tasks M1–M6" range is replaced by a live task-board pointer.
+- [x] `test_no_stale_package_references` covers `README.md`, `docs/extensibility.md`, and
       `AGENTS.md`, and fails if `verity-core` reappears in any of them.
 - [ ] Optional YAML-fence CLI validation (if implemented) rejects invalid documented commands.
-- [ ] `tests/unit/test_documentation_parity.py`, full `pytest tests/`, `ruff check src tests`,
+- [x] `tests/unit/test_documentation_parity.py`, full `pytest tests/`, `ruff check src tests`,
       and the container E2E scenario pass cleanly.

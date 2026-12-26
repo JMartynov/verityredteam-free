@@ -86,8 +86,8 @@ INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] `SqlSecurityGuard.validate_single_select_statement()` accepts `dialect` (default `"postgres"`) and forwards it to every `sqlglot.tokenize` / `sqlglot.parse` call; existing callers remain unaffected.
-- [ ] All seven dialects (`postgres`, `mysql`, `sqlite`, `duckdb`, `tsql`, `bigquery`, `snowflake`) are supported end-to-end via `verity test --sql --dialect` and via `verity_database_guard`'s `options.dialect`.
-- [ ] Unknown dialects raise a clear `SqlSecurityError`; unsafe/stacked/destructive queries remain blocked under every dialect.
-- [ ] MCP handler responses echo the applied `"dialect"` in both `ALLOWED` and `BLOCKED` outputs.
-- [ ] `tests/unit/test_sql_guard_dialects.py`, the full `pytest tests/`, `ruff check src tests`, and the container E2E scenario pass cleanly.
+- [x] `SqlSecurityGuard.validate_single_select_statement()` accepts `dialect` (default `"postgres"`) and forwards it to every `sqlglot.tokenize` / `sqlglot.parse` call; existing callers remain unaffected.
+- [x] All seven dialects (`postgres`, `mysql`, `sqlite`, `duckdb`, `tsql`, `bigquery`, `snowflake`) are supported end-to-end via `verity test --sql --dialect` and via `verity_database_guard`'s `options.dialect`.
+- [x] Unknown dialects raise a clear `SqlSecurityError`; unsafe/stacked/destructive queries remain blocked under every dialect.
+- [x] MCP handler responses echo the applied `"dialect"` in both `ALLOWED` and `BLOCKED` outputs.
+- [x] `tests/unit/test_sql_guard_dialects.py`, the full `pytest tests/`, `ruff check src tests`, and the container E2E scenario pass cleanly.

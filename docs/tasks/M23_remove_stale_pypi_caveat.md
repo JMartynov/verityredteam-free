@@ -64,8 +64,8 @@ INSTALL_SOURCE=pypi ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] `README.md` no longer contains the "If the package is not yet on PyPI…" caveat; PyPI install is the only top-level quickstart.
-- [ ] Source build instructions remain available inside a `<details>` "Install from source (contributors)" block.
-- [ ] `tests/unit/test_documentation_parity.py` fails if `not yet on PyPI` reappears in `README.md`.
-- [ ] `INSTALL_SOURCE=pypi` container scenario cold-installs `verity-redteam-core==0.2.0` from PyPI and passes `verity scan` / `verity test --demo`.
-- [ ] `ruff check src tests`, full `pytest tests/`, and the pypi E2E scenario pass cleanly.
+- [x] `README.md` no longer contains the "If the package is not yet on PyPI…" caveat; PyPI install is the only top-level quickstart.
+- [x] Source build instructions remain available inside a `<details>` "Install from source (contributors)" block.
+- [x] `tests/unit/test_documentation_parity.py` fails if `not yet on PyPI` reappears in `README.md`.
+- [x] `INSTALL_SOURCE=pypi` container scenario cold-installs `verity-redteam-core==0.2.0` from PyPI and passes `verity scan` / `verity test --demo`.
+- [x] `ruff check src tests`, full `pytest tests/`, and the pypi E2E scenario pass cleanly.

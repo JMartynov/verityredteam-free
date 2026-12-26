@@ -2,7 +2,7 @@
 task_id: M56
 alias: TASK-113-FREE
 title: "Free SARIF v2.1.0 Export in verity-redteam-core"
-status: Not Done
+status: Partially Done
 priority: High (P0)
 size: S
 estimate_days: 2

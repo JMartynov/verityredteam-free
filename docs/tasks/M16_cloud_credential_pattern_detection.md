@@ -77,7 +77,7 @@ INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] AWS (`AKIA`/`ASIA` + secret key), PEM private keys, Slack and Google API tokens in MCP config values are flagged as `SEC-STATIC-SECRET-IN-CONFIG` regardless of env key name.
-- [ ] All matched values are redacted to `****` in every report format; `${VAR}` references and benign values produce zero findings.
-- [ ] A single shared credential pattern registry prevents drift between config scanning and static rules.
-- [ ] `tests/unit/test_credential_patterns.py`, full `pytest tests/`, `ruff check src tests`, and the container E2E scenario pass cleanly.
+- [x] AWS (`AKIA`/`ASIA` + secret key), PEM private keys, Slack and Google API tokens in MCP config values are flagged as `SEC-STATIC-SECRET-IN-CONFIG` regardless of env key name.
+- [x] All matched values are redacted to `****` in every report format; `${VAR}` references and benign values produce zero findings.
+- [x] A single shared credential pattern registry prevents drift between config scanning and static rules.
+- [x] `tests/unit/test_credential_patterns.py`, full `pytest tests/`, `ruff check src tests`, and the container E2E scenario pass cleanly.

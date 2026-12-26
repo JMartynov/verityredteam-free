@@ -2,7 +2,7 @@
 task_id: M73
 alias: TASK-130-FREE
 title: "External Curated List & OSV.dev Feed Submissions"
-status: Not Done
+status: Partially Done
 priority: Low (P2)
 size: XS
 estimate_days: 1

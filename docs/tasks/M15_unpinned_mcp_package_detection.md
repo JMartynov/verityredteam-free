@@ -94,7 +94,7 @@ INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] `HybridDiscoveryMatcher.match_static_config()` no longer fabricates `versions[-1].version` or `"1.0.0"` for unpinned packages.
-- [ ] `ConsolidatedSecurityAuditor` emits `SEC-STATIC-UNPINNED-PACKAGE` (`MEDIUM`) for floating `npx`/`uvx`/`@latest` configs and skips guessed-version OSV queries.
-- [ ] Pinned packages (`@0.1.15`, `==1.2.0`) and local script paths (`python3 /path/...`) produce zero false positives.
-- [ ] `tests/unit/test_unpinned_package_detection.py`, full `pytest tests/`, `ruff check src tests`, and `tests/e2e_containers/run_e2e.sh` all pass cleanly.
+- [x] `HybridDiscoveryMatcher.match_static_config()` no longer fabricates `versions[-1].version` or `"1.0.0"` for unpinned packages.
+- [x] `ConsolidatedSecurityAuditor` emits `SEC-STATIC-UNPINNED-PACKAGE` (`MEDIUM`) for floating `npx`/`uvx`/`@latest` configs and skips guessed-version OSV queries.
+- [x] Pinned packages (`@0.1.15`, `==1.2.0`) and local script paths (`python3 /path/...`) produce zero false positives.
+- [x] `tests/unit/test_unpinned_package_detection.py`, full `pytest tests/`, `ruff check src tests`, and `tests/e2e_containers/run_e2e.sh` all pass cleanly.

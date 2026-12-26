@@ -102,9 +102,9 @@ INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] `verity scan` accepts `--live-probe` (default `False`); when omitted, behaviour and outputs are unchanged and `transport.inspect` is never called.
-- [ ] When set, `live_probe=True` reaches `ConsolidatedSecurityAuditor.audit_server()` via `_cmd_scan` → `_collect_scan_data` → `_collect_config_findings`.
-- [ ] Live capability findings appear in every report format (`terminal`, `json`, `markdown`, `html`, `sarif`) with the canonical finding schema, and evidence is scrubbed through `_scrub_secrets()`.
-- [ ] Dead/unreachable/disabled servers produce a `stderr` warning and never abort the scan or change the exit code on their own.
-- [ ] `--fail-on-findings` exits `1` when the only findings come from live probing.
-- [ ] `tests/unit/test_scan_live_probe.py`, full `pytest tests/`, `ruff check src tests`, and the container E2E scenario pass cleanly.
+- [x] `verity scan` accepts `--live-probe` (default `False`); when omitted, behaviour and outputs are unchanged and `transport.inspect` is never called.
+- [x] When set, `live_probe=True` reaches `ConsolidatedSecurityAuditor.audit_server()` via `_cmd_scan` → `_collect_scan_data` → `_collect_config_findings`.
+- [x] Live capability findings appear in every report format (`terminal`, `json`, `markdown`, `html`, `sarif`) with the canonical finding schema, and evidence is scrubbed through `_scrub_secrets()`.
+- [x] Dead/unreachable/disabled servers produce a `stderr` warning and never abort the scan or change the exit code on their own.
+- [x] `--fail-on-findings` exits `1` when the only findings come from live probing.
+- [x] `tests/unit/test_scan_live_probe.py`, full `pytest tests/`, `ruff check src tests`, and the container E2E scenario pass cleanly.

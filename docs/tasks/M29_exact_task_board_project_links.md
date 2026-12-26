@@ -102,10 +102,10 @@ uv run ruff check src tests && uv run pytest tests/ && INSTALL_SOURCE=wheel ./te
 
 ## 6. Acceptance Criteria
 
-- [ ] Every row present in the `TASK_BOARD.md` Task Matrix carries an exact, project-verified
+- [x] Every row present in the `TASK_BOARD.md` Task Matrix carries an exact, project-verified
       `PVTI_…` item id and links to Project #5; rows `M1`–`M11` are backfilled.
-- [ ] Every matching `### M<n>:` detailed section states the same `PVTI_…` id.
-- [ ] No placeholder, guessed or duplicated ids; ids are sourced verbatim from
+- [x] Every matching `### M<n>:` detailed section states the same `PVTI_…` id.
+- [x] No placeholder, guessed or duplicated ids; ids are sourced verbatim from
       `gh project item-list 5 --owner JMartynov --format json`.
-- [ ] `tests/unit/test_documentation_parity.py` enforces row/id/spec-link consistency over
+- [x] `tests/unit/test_documentation_parity.py` enforces row/id/spec-link consistency over
       dynamically discovered rows and passes alongside `ruff check src tests`, full `pytest tests/`, and the container E2E run.

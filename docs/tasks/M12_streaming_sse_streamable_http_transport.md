@@ -105,7 +105,7 @@ INSTALL_SOURCE=wheel ./tests/e2e_containers/run_e2e.sh
 
 ## 6. Acceptance Criteria
 
-- [ ] `HttpSseDiscoveryTransport` parses incremental `text/event-stream` frames (`event:` / `data:`) with bounded timeout and never hangs waiting for EOF on open streams.
-- [ ] Streamable HTTP (`initialize` + `mcp-session-id` + `tools/list`) and legacy HTTP+SSE (`event: endpoint`) both work alongside the existing finite `application/json` fallback.
-- [ ] All unit/integration tests in `tests/unit/test_sse_transport.py` pass (`ruff` clean, full `pytest tests/` green, zero new runtime dependencies in `pyproject.toml`).
-- [ ] Real-server acceptance scenario against a live `FastMCP` Streamable HTTP server passes in `tests/e2e_containers/run_e2e.sh` (poisoned server exits `1` with expected `VERITY-STATIC-*` IDs; clean server exits `0`).
+- [x] `HttpSseDiscoveryTransport` parses incremental `text/event-stream` frames (`event:` / `data:`) with bounded timeout and never hangs waiting for EOF on open streams.
+- [x] Streamable HTTP (`initialize` + `mcp-session-id` + `tools/list`) and legacy HTTP+SSE (`event: endpoint`) both work alongside the existing finite `application/json` fallback.
+- [x] All unit/integration tests in `tests/unit/test_sse_transport.py` pass (`ruff` clean, full `pytest tests/` green, zero new runtime dependencies in `pyproject.toml`).
+- [x] Real-server acceptance scenario against a live `FastMCP` Streamable HTTP server passes in `tests/e2e_containers/run_e2e.sh` (poisoned server exits `1` with expected `VERITY-STATIC-*` IDs; clean server exits `0`).
