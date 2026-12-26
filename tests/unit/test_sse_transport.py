@@ -450,6 +450,8 @@ def _parse_cli_json(stdout: str) -> list[dict]:
         parsed = json.loads(stdout[start : end + 1])
     if isinstance(parsed, list):
         return parsed
+    if isinstance(parsed, dict) and isinstance(parsed.get("results"), list):
+        return parsed["results"]
     return []
 
 
