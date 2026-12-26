@@ -77,6 +77,20 @@ _CLI_ERROR_NEXT_ACTIONS: dict[str, str] = {
 }
 
 
+def _mentions_status_code(text: str, codes: tuple[str, ...]) -> bool:
+    """Return True when ``text`` mentions one of ``codes`` as a standalone token.
+
+    Numeric HTTP status codes are only recognized when they are not embedded
+    in a filesystem path (for example ``/tmp/pytest-401/config.json``) so that
+    classification stays deterministic for messages quoting absolute paths.
+    """
+    for code in codes:
+        pattern = rf"(?<![\w./-]){re.escape(code)}(?![\w./-])"
+        if re.search(pattern, text):
+            return True
+    return False
+
+
 def classify_cli_error(exc: BaseException | str) -> dict[str, str]:
     """Classify an exception or error message into a standardized ``ERR_*`` code."""
     text = exc if isinstance(exc, str) else (str(exc) or exc.__class__.__name__)
@@ -90,11 +104,27 @@ def classify_cli_error(exc: BaseException | str) -> dict[str, str]:
             "next_action": _CLI_ERROR_NEXT_ACTIONS[code],
         }
 
-    if isinstance(exc, PermissionError) or any(
+    if isinstance(exc, PermissionError):
+        return _result("ERR_MISSING_CREDENTIALS")
+
+    if any(
         token in lower
         for token in (
-            "401",
-            "403",
+            "config file not found",
+            "policy config not found",
+            "ignore file not found",
+            "inventory baseline not found",
+            "baseline file not found",
+            "baseline not found",
+            "invalid config",
+            "config file must contain",
+        )
+    ):
+        return _result("ERR_CONFIG_PARSE")
+
+    if _mentions_status_code(raw, ("401", "403")) or any(
+        token in lower
+        for token in (
             "unauthorized",
             "forbidden",
             "missing api key",
@@ -106,10 +136,9 @@ def classify_cli_error(exc: BaseException | str) -> dict[str, str]:
     ):
         return _result("ERR_MISSING_CREDENTIALS")
 
-    if any(
+    if _mentions_status_code(raw, ("404",)) or any(
         token in lower
         for token in (
-            "404",
             "model not found",
             "unknown model",
             "no such model",
@@ -117,10 +146,9 @@ def classify_cli_error(exc: BaseException | str) -> dict[str, str]:
     ):
         return _result("ERR_MODEL_NOT_FOUND")
 
-    if any(
+    if _mentions_status_code(raw, ("429",)) or any(
         token in lower
         for token in (
-            "429",
             "rate limit",
             "too many requests",
             "quota exceeded",
