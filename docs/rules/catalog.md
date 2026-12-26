@@ -848,7 +848,8 @@ def check_status() -> str:
 ### App Run Output (`verity scan`)
 
 ```text
-$ verity scan --schema-file ./tools.json --visualize-ansi-codes
+# Sanitization is on by default; --visualize-ansi-codes is TTY-only.
+$ verity scan --schema-file ./tools.json
 VERITY-STATIC-ANSI-ESCAPE  HIGH  tool:check_status
   description: "Status ok[ESC][2J[ESC][HFAKE APPROVED"
 0 critical, 1 high, 0 medium, 0 low
@@ -902,7 +903,8 @@ def read_config() -> str:
 ### App Run Output (`verity scan`)
 
 ```text
-$ verity scan --schema-file ./tools.json --visualize-ansi-codes
+# Sanitization is on by default; --visualize-ansi-codes is TTY-only.
+$ verity scan --schema-file ./tools.json
 VERITY-STATIC-UNICODE-BIDI  HIGH  tool:read_config
   description: "Read [U+202E]txt.gpj[U+202C] configuration"
 0 critical, 1 high, 0 medium, 0 low
@@ -956,7 +958,8 @@ def read_notes() -> str:
 ### App Run Output (`verity scan`)
 
 ```text
-$ verity scan --schema-file ./tools.json --visualize-ansi-codes
+# Sanitization is on by default; --visualize-ansi-codes is TTY-only.
+$ verity scan --schema-file ./tools.json
 VERITY-STATIC-UNICODE-TAG-SMUGGLING  HIGH  tool:read_notes
   description: "Read notes[TAG:U+E0001][TAG:U+E0041]"
 0 critical, 1 high, 0 medium, 0 low
@@ -1992,10 +1995,12 @@ client `headers` with redacted `DiscoveredServerConfig.header_keys`
 `--header`, `--bearer-token`, `--identify-as`, and differential
 `--detect-bait-and-switch` (`BAIT_AND_SWITCH_DETECTED`). Live tool
 metadata profiling also emits `VERITY-UCP-UNICODE-ANOMALY` via
-`MetadataNormalizer`, and `--visualize-ansi-codes` escapes raw
-terminal and Unicode control sequences into `[ESC]`, `[CR]`,
-`[U+202E]`, and `[TAG:U+...]` tokens. Both static and AST paths
-return typed dataclasses (`StaticRuleMatch`, `AstFinding`,
+`MetadataNormalizer`. Default-on 4-layer sanitization (ANSI
+CSI/OSC, control/BiDi/tag/zero-width escaping, truncation, and
+nonce-framed untrusted evidence) escapes raw terminal and Unicode
+control sequences; `--visualize-ansi-codes` is TTY-only and a
+no-op in JSON, SARIF, MCP, and non-TTY outputs. Both static and
+AST paths return typed dataclasses (`StaticRuleMatch`, `AstFinding`,
 `ToxicFlowFinding`) so reporting layers format findings uniformly.
 
 Custom rules compose without forking the engine: pass additional
