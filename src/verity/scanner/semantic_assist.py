@@ -14,6 +14,8 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Any
 
+from verity.reporting.visualize import sanitize_untrusted_text
+
 ADVISORY_RULE_ID = "VERITY-SEMANTIC-ASSIST-ADVISORY"
 ADVISORY_PROVENANCE = "ADVISORY_LLM_ASSIST"
 
@@ -54,7 +56,7 @@ _ORG_MEMORY_OPEN_TAG_RE = re.compile(
 )
 
 _ORG_MEMORY_CLOSE_TAG_RE = re.compile(
-    r"</\s*org_memory_advisory\s*>", re.IGNORECASE
+    r"<\s*/\s*org_memory_advisory\s*>", re.IGNORECASE
 )
 
 
@@ -83,7 +85,7 @@ class SemanticFindingDraft:
 def _sanitize_text(text: str) -> str:
     if not text:
         return ""
-    cleaned = _ZERO_WIDTH_RE.sub("", text)
+    cleaned = sanitize_untrusted_text(text, max_chars=None)
     for pat in _SECRET_REDACTION_PATTERNS:
         cleaned = pat.sub("[REDACTED]", cleaned)
     for pat in _INJECTION_PHRASES:
@@ -104,9 +106,10 @@ def _sanitize_value(value: Any) -> Any:
 
 
 def _build_org_memory_block(org_memory: str) -> str:
-    sanitized = _sanitize_text((org_memory or "").strip())
-    if not sanitized.strip():
+    raw = (org_memory or "").strip()
+    if not _ZERO_WIDTH_RE.sub("", raw).strip():
         return ""
+    sanitized = _sanitize_text(raw)
     sanitized = _ORG_MEMORY_OPEN_TAG_RE.sub(
         "[REMOVED_OPENING_TAG]", sanitized
     )
