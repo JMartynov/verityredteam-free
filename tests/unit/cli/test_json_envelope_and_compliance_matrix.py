@@ -71,7 +71,10 @@ def test_ac58_1_scan_findings_detected_json_envelope(
         "    return eval(data)\n",
         encoding="utf-8",
     )
-    code, data = _scan_json(tmp_path, capsys)
+    code = _run_cli(
+        ["scan", str(tmp_path), "--format", "json", "--fail-on-findings"]
+    )
+    data = json.loads(capsys.readouterr().out)
     assert code == 1
     assert data["schema_version"] == "1.0"
     assert data["status"] == "findings_detected"
@@ -83,7 +86,14 @@ def test_ac58_1_scan_json_with_compliance_keeps_key(
     tmp_path: Path, capsys: Any
 ) -> None:
     code = _run_cli(
-        ["scan", str(tmp_path), "--format", "json", "--compliance"]
+        [
+            "scan",
+            str(tmp_path),
+            "--format",
+            "json",
+            "--compliance",
+            "owasp-mcp-top-10",
+        ]
     )
     data = json.loads(capsys.readouterr().out)
     assert code == 0
@@ -97,7 +107,7 @@ def test_ac58_1_test_json_envelope_wraps_results(
     cfg = tmp_path / "mcp.json"
     cfg.write_text('{"mcpServers": {}}', encoding="utf-8")
     code = _run_cli(
-        ["test", "--format", "json", "--config-file", str(cfg)]
+        ["test", "--sql", "SELECT 1", "--format", "json"]
     )
     data = json.loads(capsys.readouterr().out)
     assert code in (0, 1, 2)
@@ -175,7 +185,7 @@ def test_ac58_2_scan_error_envelope_exit_2(
             str(tmp_path),
             "--format",
             "json",
-            "--config-file",
+            "--config",
             str(missing),
         ]
     )
