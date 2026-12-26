@@ -45,6 +45,8 @@ verity
 
 Exit codes are stable across minor releases. Scripts may rely on them.
 
+When a command exits `2`, it emits the standardized structured error envelope described in [Structured error envelope](#structured-error-envelope-exit-2) on stdout (or `--output`); human diagnostics remain on stderr.
+
 ### Environment variables
 
 | Variable | Commands | Default | Description |
@@ -62,6 +64,31 @@ Exit codes are stable across minor releases. Scripts may rely on them.
 | `VERITY_TRANSPORT` | serve | — | Default for `--transport` |
 
 Precedence, highest first: command-line flag → environment variable → built-in default. `NO_COLOR` (standard) is honored alongside `VERITY_NO_COLOR`.
+
+### Structured error envelope (`exit 2`)
+
+Every command that exits `2` emits a deterministic JSON error envelope to stdout (or `--output`); human diagnostics remain on stderr:
+
+~~~json
+{
+  "schema_version": "1.0",
+  "status": "execution_error",
+  "exit_code": 2,
+  "command_succeeded": false,
+  "error": { "code": "ERR_CONFIG_PARSE", "message": "...", "next_action": "..." }
+}
+~~~
+
+| Code | Meaning |
+| --- | --- |
+| `ERR_MISSING_CREDENTIALS` | Required provider/endpoint credentials are missing or invalid |
+| `ERR_MODEL_NOT_FOUND` | Requested model identifier is unavailable |
+| `ERR_RATE_LIMITED` | Provider or endpoint returned a rate-limit response |
+| `ERR_MCP_SERVER_TIMEOUT` | MCP server did not respond within the allotted timeout |
+| `ERR_MCP_SCHEMA_DRIFT` | Advertised MCP tool schema diverged from the baseline |
+| `ERR_CONFIG_PARSE` | Config, schema, or dialect file could not be parsed |
+
+`error` always carries `code`, `message`, and `next_action`.
 
 ---
 
@@ -105,7 +132,7 @@ Statically audits discovered MCP/LLM configuration files (across 17 clients with
 | `--call-analysis` / `--no-call-analysis` | flag | on | Enable or disable AST call-graph reachability analysis for transitive dependency CVEs |
 | `--reachable-only` | flag | off | Filter transitive vulnerability findings to only those `REACHABLE` from exposed MCP tools |
 | `--manifest` | path | — | Path to a dependency manifest (`package.json`, `requirements.txt`, `uv.lock`, `poetry.lock`, `pyproject.toml`) for transitive reachability |
-| `--compliance` | string | — | Evaluate OWASP compliance (`owasp-mcp-top-10` or `owasp-llm-2025`), attach additive `owasp_mcp_id` / `owasp_llm_id` / `owasp_category` fields, and emit a scorecard |
+| `--compliance` | string | — | Evaluate OWASP compliance (`owasp-mcp-top-10` or `owasp-llm-2025`), attach additive `owasp_mcp_id` / `owasp_llm_id` / `owasp_category` fields, emit a scorecard, and emit a standard-scoped `control_matrix` (`tested_passed`, `tested_failed`, `not_applicable_static`) |
 | `--fail-on-non-compliant` | flag | off | Exit `1` when the `--compliance` tier is not `COMPLIANT` |
 | `--save-inventory-baseline` | path | — | Persist a deterministic server inventory snapshot JSON to this path |
 | `--compare-inventory-baseline` | path | — | Diff current discovered server inventory against a saved inventory baseline |
@@ -250,6 +277,9 @@ Envelope fields:
 | Field | Type | Description |
 | --- | --- | --- |
 | `schema_version` | string | Report schema version, currently `1.0` |
+| `status` | enum | `clean`, `findings_detected`, or `execution_error` |
+| `exit_code` | integer | Process exit code matching the command result |
+| `command_succeeded` | boolean | `true` on exit `0` or `1`; `false` only on exit `2` |
 | `tool.name` | string | Always `verity` |
 | `tool.version` | string | Scanner version |
 | `scan.path` | string | Resolved scan root |
@@ -275,6 +305,9 @@ Finding object fields:
 ~~~json
 {
   "schema_version": "1.0",
+  "status": "findings_detected",
+  "exit_code": 1,
+  "command_succeeded": true,
   "tool": { "name": "verity", "version": "0.6.0" },
   "scan": {
     "path": "/Users/ivan/app",
@@ -296,6 +329,18 @@ Finding object fields:
   ]
 }
 ~~~
+
+### Compliance scorecard & control coverage matrix
+
+Passing `--compliance owasp-mcp-top-10` or `--compliance owasp-llm-2025` attaches OWASP identifiers, computes a scorecard under `compliance.categories`, and emits a `control_matrix` implemented in `src/verity/reporting/sbom.py`, scoped to the selected standard with three explicit buckets:
+
+| Bucket | Description |
+| --- | --- |
+| `tested_passed` | Mapped controls with no matching findings |
+| `tested_failed` | Mapped controls with at least one matching finding |
+| `not_applicable_static` | Controls not evaluable by static analysis for the selected standard |
+
+Markdown reports render the matrix as a `### Control Coverage Matrix` section (`src/verity/reporting/markdown.py`).
 
 ### SARIF output (`[Pro]`)
 
@@ -449,8 +494,12 @@ summary: 4 vulnerable, 0 patched, 0 errors
 | Field | Type | Description |
 | --- | --- | --- |
 | `schema_version` | string | `1.0` |
+| `status` | enum | `clean`, `findings_detected`, or `execution_error` |
+| `exit_code` | integer | Process exit code matching the command result |
+| `command_succeeded` | boolean | `true` on exit `0` or `1`; `false` only on exit `2` |
 | `tool` | object | `name`, `version` |
 | `suite` | string | `demo`, `sql`, `idor`, `command`, or `nosql` |
+| `results[]` | array | Probe results wrapper for `--url`/`--command` runs |
 | `cases[]` | array | One object per executed case |
 | `cases[].cwe` | string | `CWE-89`, `CWE-639`, `CWE-943`, or `CWE-94` |
 | `cases[].status` | enum | `vulnerable`, `patched`, `skipped`, `error` |
@@ -463,8 +512,12 @@ summary: 4 vulnerable, 0 patched, 0 errors
 ~~~json
 {
   "schema_version": "1.0",
+  "status": "findings_detected",
+  "exit_code": 1,
+  "command_succeeded": true,
   "tool": { "name": "verity", "version": "0.6.0" },
   "suite": "demo",
+  "results": [],
   "cases": [
     {
       "cwe": "CWE-89",
@@ -783,6 +836,8 @@ verity drift watch --interval 2.0 --max-cycles 3 --format jsonl
 ## JSON output
 
 - `schema_version` follows semver. Additive fields do not bump the major version; removals and type changes do.
+- `verity scan --format json` and `verity test --format json` always emit the LLM-safe top-level envelope fields `schema_version`, `status`, `exit_code`, and `command_succeeded`; `verity test --format json` wraps probe results under `results[]`.
+- On exit `2`, commands emit the structured error envelope (`error.code`, `error.message`, `error.next_action`) with an `ERR_*` code to stdout (or `--output`); diagnostics remain on stderr.
 - Field order is not significant; consumers must key by name.
 - `fingerprint` is stable across runs for identical rule, location, and evidence; it changes when any of those change.
 - Times are milliseconds since the run started; timestamps, when present, are RFC 3339 UTC.

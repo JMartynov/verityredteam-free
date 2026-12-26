@@ -704,7 +704,7 @@ verity test --command 'python3 server.py' --visualize-ansi-codes
 ### Composable Scanners, Compliance, SBOM & Inventory Drift
 
 - `--scanners` selects comma-separated engines (`config,vuln,secret,ast,taint,typosquat,conflict,all`): offline BK-Tree typosquatting (`--typosquat-threshold 1..3`), multi-server `ConflictDetector` (`TOOL_COLLISION`), and transitive call-graph reachability (`--call-analysis` / `--no-call-analysis`, `--reachable-only`, `--manifest`), with AST/taint deduplication.
-- `--compliance owasp-mcp-top-10` (or `owasp-llm-2025`) attaches additive OWASP MCP/LLM Top 10 fields and computes a compliance scorecard; pair with `--fail-on-non-compliant` to gate CI (`exit 1`).
+- `--compliance owasp-mcp-top-10` (or `owasp-llm-2025`) attaches additive OWASP MCP/LLM Top 10 fields, computes a compliance scorecard, and emits a standard-scoped `control_matrix` with `tested_passed`, `tested_failed`, and `not_applicable_static` buckets (`src/verity/reporting/sbom.py`); Markdown reports render it as `### Control Coverage Matrix` (`src/verity/reporting/markdown.py`). Pair with `--fail-on-non-compliant` to gate CI (`exit 1`).
 - `--save-inventory-baseline`, `--compare-inventory-baseline`, and `--fail-on-drift` (`exit 2` on drift) track server inventory changes independently of M31 finding baselines (`--save-baseline`, `--baseline`, `--fail-on-new`). See [Lockfile Pinning & Connect-Time Drift](docs/reference/lockfile_and_connect_time_drift.md) for canonicalizer v2.0.0 (`canonical_hash`, stealth-preserving `description_hash`, UTS #39 `skeleton_hash`, `instruction_content_hash`, and `stealth_codepoints`), `CLIENT_TRUNCATION_LIMITS` (`max_description_length=2048`, `total_max_chars=4096`, `rendered_fragments`), `PURE_RELOCATION` / `TRUNCATION_EXCEEDED` classification, `mcp-fingerprints lock` (`--accept-diff <sha256:...>`, `--allow-lint-warnings`, `--allow-pure-moves`, `--max-description-length`), two-level cross-OS `.mcp.lock.json` precedence, and connect-time drift verification (`mcp-fingerprints>=1.6.0`).
 - Upstream `mcp-vulnerabilities>=1.8.6` adds import-time and connect-time `ThreatEngine` imperative linting (`IMPORT_LINT_REJECTED` in `catalog.py`, `PassportBuilder`, `ProxyPolicyEngine`, and `probe` with `--allow-lint-warnings` / `--lint-allowlist`), outside-tree lockfile enforcement (`WORKSPACE_LOCKFILE_REJECTED` for `workspace_unprotected` lockfiles when `enforce_lockfile=True`), truncation receipts (`TRUNCATION_BOUND_EXCEEDED` with `rendered_fragments`), `unified_diff` + `diff_digest` drift receipts, `--allow-pure-moves` policy, the `McpHttpProxy` HTTP/SSE gateway (`--http-listen` / `--target-url`), `HttpSseTransport` `notifications/tools/list_changed` handling, and `NetworkMCPScanner` HTTPS/SSE discovery with fail-closed `/.well-known/mcp-attestation.json` Sigstore verification.
 - `verity_security_scan` MCP options mirror CLI parity (`scanners`, `include_reachability`, `format`, `save_inventory_baseline`, `compare_inventory_baseline`, `fail_on_drift`).
@@ -717,6 +717,27 @@ verity test --command 'python3 server.py' --visualize-ansi-codes
 - `--save-baseline` / `--baseline` / `--fail-on-new` enable brownfield finding baseline diffing (`.verity-baseline.json` with pre-redaction `verity:v1:` fingerprints), paired with `.verityignore`, `verity.toml` (`[[ignore]]` / `[[allowlists]]`), and inline `# verity-ignore` / `# nosemgrep` suppressions.
 - `--offline` disables remote snapshot fetching and uses local caches only. Verity also ships bundled offline snapshots (`6,643` MCP server passports and `934` OSV v1.6.0 vulnerabilities in `src/verity/data/`), verifies remote snapshot fetches via a Sigstore bundle or SHA-256 manifest (`verify_snapshot_sigstore`, `validate_snapshot_payload` in `verity.data_fetcher`), and shares a single `MultiClientConfigScanner` engine across `StaticConfigScanner`.
 - Exit codes: `0` success, `1` findings, non-compliant scorecard (`--fail-on-non-compliant`), or new findings exceeding the configured gate (or a failing probe), `2` usage/policy/baseline-schema error, inventory drift (`--fail-on-drift`), or gated Pro-only feature such as SARIF export.
+
+### LLM-Safe JSON Envelope & Structured Errors
+
+`verity scan --format json` and `verity test --format json` emit an LLM-safe top-level envelope: `schema_version: "1.0"`, `status` (`clean` | `findings_detected` | `execution_error`), `exit_code`, and `command_succeeded` (`true` on exit `0` or `1`, `false` only on exit `2`). `verity test --format json` wraps probe results under `"results": [...]`.
+
+On exit `2`, commands emit a standardized structured error envelope to stdout (or `--output`); human diagnostics stay on stderr:
+
+```json
+{"schema_version": "1.0", "status": "execution_error", "exit_code": 2, "command_succeeded": false, "error": {"code": "ERR_CONFIG_PARSE", "message": "...", "next_action": "..."}}
+```
+
+| Error code | Meaning |
+| --- | --- |
+| `ERR_MISSING_CREDENTIALS` | Required credentials are missing |
+| `ERR_MODEL_NOT_FOUND` | Requested model is unavailable |
+| `ERR_RATE_LIMITED` | Provider or endpoint rate-limited the request |
+| `ERR_MCP_SERVER_TIMEOUT` | MCP server exceeded the response timeout |
+| `ERR_MCP_SCHEMA_DRIFT` | Advertised MCP tool schema diverged from baseline |
+| `ERR_CONFIG_PARSE` | Config, schema, or dialect file could not be parsed |
+
+`error` always carries `code`, `message`, and `next_action`.
 
 The SQL guard (`SqlSecurityGuard`) is also importable as a library from `verity.mcp_library.sql_guard`.
 
