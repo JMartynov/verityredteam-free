@@ -562,7 +562,7 @@ def test_authenticated_sse_probe(capsys: pytest.CaptureFixture[str]) -> None:
         )
         out = capsys.readouterr().out
         assert rc == 0
-        results = json.loads(out)
+        results = json.loads(out)["results"]
         assert results and results[0]["status"] == "PASS"
     finally:
         _stop_server(stream_server, stream_state)
@@ -614,7 +614,7 @@ def test_authenticated_sse_probe(capsys: pytest.CaptureFixture[str]) -> None:
         )
         out = capsys.readouterr().out
         assert rc == 0
-        results = json.loads(out)
+        results = json.loads(out)["results"]
         assert results and results[0]["status"] == "PASS"
     finally:
         _stop_server(legacy_server, legacy_state)
@@ -702,7 +702,7 @@ def test_bait_and_switch_detection(capsys: pytest.CaptureFixture[str]) -> None:
         assert {"VerityDiscovery", "claude-desktop", "cursor"}.issubset(
             set(drift_state.seen_clients)
         )
-        results = json.loads(out)
+        results = json.loads(out)["results"]
         bait_findings = [
             r
             for r in results
@@ -728,7 +728,7 @@ def test_bait_and_switch_detection(capsys: pytest.CaptureFixture[str]) -> None:
         assert {"VerityDiscovery", "claude-desktop", "cursor"}.issubset(
             set(clean_state.seen_clients)
         )
-        results_clean = json.loads(out_clean)
+        results_clean = json.loads(out_clean)["results"]
         assert results_clean
         assert all(r["status"] == "PASS" for r in results_clean)
         assert "BAIT_AND_SWITCH_DETECTED" not in out_clean

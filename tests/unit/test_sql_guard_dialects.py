@@ -238,8 +238,8 @@ class TestCliParity:
         rc = _cmd_test(_build_namespace(MYSQL_BACKTICKS, "mysql", str(out)))
         assert rc == 0
         data = json.loads(out.read_text(encoding="utf-8"))
-        assert data[0]["status"] == "PASS"
-        assert "#dialect=mysql" in str(data[0]["details"])
+        assert data["results"][0]["status"] == "PASS"
+        assert "#dialect=mysql" in str(data["results"][0]["details"])
 
     def test_cmd_test_fail_includes_dialect(self, tmp_path: Path) -> None:
         out = tmp_path / "out.json"
@@ -248,8 +248,8 @@ class TestCliParity:
         )
         assert rc == 1
         data = json.loads(out.read_text(encoding="utf-8"))
-        assert data[0]["status"] == "FAIL"
-        assert "#dialect=sqlite" in str(data[0]["details"])
+        assert data["results"][0]["status"] == "FAIL"
+        assert "#dialect=sqlite" in str(data["results"][0]["details"])
 
     def test_cmd_test_without_dialect_attribute(self, tmp_path: Path) -> None:
         out = tmp_path / "out.json"
@@ -267,4 +267,4 @@ class TestCliParity:
         rc = _cmd_test(ns)
         assert rc == 0
         data = json.loads(out.read_text(encoding="utf-8"))
-        assert "#dialect=postgres" in str(data[0]["details"])
+        assert "#dialect=postgres" in str(data["results"][0]["details"])

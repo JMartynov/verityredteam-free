@@ -24,6 +24,38 @@ OWASP_MCP_CATEGORIES: dict[str, str] = {
     "MCP10": "Insufficient Logging & Monitoring",
 }
 
+MAPPED_MCP_CONTROLS: tuple[str, ...] = (
+    "MCP01",
+    "MCP02",
+    "MCP03",
+    "MCP04",
+    "MCP05",
+    "MCP09",
+)
+
+NOT_APPLICABLE_STATIC_MCP_CONTROLS: tuple[str, ...] = (
+    "MCP06",
+    "MCP07",
+    "MCP08",
+    "MCP10",
+)
+
+MAPPED_LLM_CONTROLS: tuple[str, ...] = (
+    "LLM01:2025",
+    "LLM02:2025",
+    "LLM03:2025",
+    "LLM05:2025",
+    "LLM06:2025",
+)
+
+NOT_APPLICABLE_STATIC_LLM_CONTROLS: tuple[str, ...] = (
+    "LLM04:2025",
+    "LLM07:2025",
+    "LLM08:2025",
+    "LLM09:2025",
+    "LLM10:2025",
+)
+
 _SEVERITY_DEDUCTIONS: dict[str, int] = {
     "CRITICAL": 20,
     "HIGH": 15,
@@ -99,6 +131,45 @@ def enrich_findings_with_owasp(
     return enriched
 
 
+def _build_control_matrix(
+    findings: list[dict[str, Any]], standard: str
+) -> dict[str, list[str]]:
+    """Partition mapped/static controls into passed, failed, and not-applicable."""
+    is_llm = "llm" in (standard or "").lower()
+    if is_llm:
+        mapped = MAPPED_LLM_CONTROLS
+        not_applicable = NOT_APPLICABLE_STATIC_LLM_CONTROLS
+        failed_ids: set[str] = set()
+        for finding in findings:
+            llm_id = str(finding.get("owasp_llm_id") or "")
+            if llm_id not in mapped:
+                llm_id = _rule_to_owasp(
+                    str(finding.get("rule_id") or finding.get("issue_id") or ""),
+                    str(finding.get("cwe_id") or ""),
+                )[1]
+            if llm_id in mapped:
+                failed_ids.add(llm_id)
+    else:
+        mapped = MAPPED_MCP_CONTROLS
+        not_applicable = NOT_APPLICABLE_STATIC_MCP_CONTROLS
+        failed_ids = set()
+        for finding in findings:
+            mcp_id = str(finding.get("owasp_mcp_id") or "")
+            if mcp_id not in mapped:
+                mcp_id = _rule_to_owasp(
+                    str(finding.get("rule_id") or finding.get("issue_id") or ""),
+                    str(finding.get("cwe_id") or ""),
+                )[0]
+            if mcp_id in mapped:
+                failed_ids.add(mcp_id)
+
+    return {
+        "tested_passed": [c for c in mapped if c not in failed_ids],
+        "tested_failed": [c for c in mapped if c in failed_ids],
+        "not_applicable_static": list(not_applicable),
+    }
+
+
 def build_compliance_scorecard(
     findings: list[dict[str, Any]],
     standard: str = "owasp-mcp-top-10",
@@ -144,6 +215,7 @@ def build_compliance_scorecard(
         "tier": tier,
         "findings_count": len(findings),
         "categories": categories,
+        "control_matrix": _build_control_matrix(findings, standard),
     }
 
 

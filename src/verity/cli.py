@@ -48,6 +48,131 @@ _SEVERITY_ORDER = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO")
 _SEVERITY_RANK = {sev: idx for idx, sev in enumerate(_SEVERITY_ORDER)}
 _SECRET_RULE_IDS = frozenset({"VERITY-CFG-SECRET-001", "SEC-STATIC-SECRET-IN-CONFIG"})
 
+JSON_ENVELOPE_SCHEMA_VERSION = "1.0"
+
+_CLI_ERROR_NEXT_ACTIONS: dict[str, str] = {
+    "ERR_MISSING_CREDENTIALS": (
+        "Provide valid credentials (for example --bearer-token / --header) "
+        "or set the required API key environment variable."
+    ),
+    "ERR_MODEL_NOT_FOUND": (
+        "Verify the configured model name and provider, then retry."
+    ),
+    "ERR_RATE_LIMITED": (
+        "Wait for the rate limit to reset or reduce request frequency, then "
+        "retry."
+    ),
+    "ERR_MCP_SERVER_TIMEOUT": (
+        "Confirm the MCP server is running and reachable, increase the "
+        "timeout, then retry."
+    ),
+    "ERR_MCP_SCHEMA_DRIFT": (
+        "Review the reported tool schema changes and regenerate the rug-pull "
+        "baseline if the drift is expected."
+    ),
+    "ERR_CONFIG_PARSE": (
+        "Check that every referenced config, policy, baseline, and ignore file "
+        "exists and parses as valid JSON/YAML/TOML, then retry."
+    ),
+}
+
+
+def classify_cli_error(exc: BaseException | str) -> dict[str, str]:
+    """Classify an exception or error message into a standardized ``ERR_*`` code."""
+    text = exc if isinstance(exc, str) else (str(exc) or exc.__class__.__name__)
+    raw = text.strip() or "Unknown error"
+    lower = raw.lower()
+
+    def _result(code: str) -> dict[str, str]:
+        return {
+            "code": code,
+            "message": raw,
+            "next_action": _CLI_ERROR_NEXT_ACTIONS[code],
+        }
+
+    if isinstance(exc, PermissionError) or any(
+        token in lower
+        for token in (
+            "401",
+            "403",
+            "unauthorized",
+            "forbidden",
+            "missing api key",
+            "api_key",
+            "credential",
+            "missing_credentials",
+            "authentication required",
+        )
+    ):
+        return _result("ERR_MISSING_CREDENTIALS")
+
+    if any(
+        token in lower
+        for token in (
+            "404",
+            "model not found",
+            "unknown model",
+            "no such model",
+        )
+    ):
+        return _result("ERR_MODEL_NOT_FOUND")
+
+    if any(
+        token in lower
+        for token in (
+            "429",
+            "rate limit",
+            "too many requests",
+            "quota exceeded",
+        )
+    ):
+        return _result("ERR_RATE_LIMITED")
+
+    if isinstance(exc, TimeoutError) or any(
+        token in lower
+        for token in ("timeout", "timed out", "unreachable")
+    ):
+        return _result("ERR_MCP_SERVER_TIMEOUT")
+
+    if any(
+        token in lower
+        for token in (
+            "schema drift",
+            "schema mismatch",
+            "rug-pull",
+            "rug pull",
+            "baseline schema",
+            "schema_drift",
+        )
+    ):
+        return _result("ERR_MCP_SCHEMA_DRIFT")
+
+    return _result("ERR_CONFIG_PARSE")
+
+
+def _json_status_for_exit_code(exit_code: int) -> str:
+    """Map a process exit code to a stable JSON envelope ``status`` value."""
+    if exit_code == 0:
+        return "clean"
+    if exit_code == 1:
+        return "findings_detected"
+    return "execution_error"
+
+
+def _wrap_json_envelope(
+    payload: dict[str, Any], exit_code: int
+) -> dict[str, Any]:
+    """Add LLM-safe envelope metadata while preserving every payload key."""
+    envelope: dict[str, Any] = {
+        "schema_version": JSON_ENVELOPE_SCHEMA_VERSION,
+        "status": _json_status_for_exit_code(exit_code),
+        "exit_code": int(exit_code),
+        "command_succeeded": int(exit_code) != 2,
+    }
+    envelope.update(payload)
+    return envelope
+
+
 SARIF_MISSING_MESSAGE = (
     "SARIF v2.1.0 compliance export requires the verity-pro plugin."
 )
@@ -563,8 +688,38 @@ def _emit(text: str, output: str | None) -> None:
         sys.stdout.write(text if text.endswith("\n") else text + "\n")
 
 
+def _emit_json_error(
+    error: BaseException | str,
+    output: str | None = None,
+    exit_code: int = 2,
+) -> int:
+    """Emit the exact 5-key JSON error envelope and return ``exit_code``."""
+    envelope = {
+        "schema_version": JSON_ENVELOPE_SCHEMA_VERSION,
+        "status": "execution_error",
+        "exit_code": int(exit_code),
+        "command_succeeded": False,
+        "error": classify_cli_error(error),
+    }
+    _emit(json.dumps(envelope, indent=2), output)
+    return int(exit_code)
+
+
+def _fail_cli(args: argparse.Namespace, message: str) -> int:
+    """Print a stderr diagnostic and emit a JSON error envelope when JSON."""
+    print(message, file=sys.stderr)
+    if getattr(args, "format", None) == "json":
+        return _emit_json_error(
+            message, output=getattr(args, "output", None), exit_code=2
+        )
+    return 2
+
+
 def _render_scan(
-    report: dict[str, Any], fmt: str, visualize_ansi_codes: bool = False
+    report: dict[str, Any],
+    fmt: str,
+    visualize_ansi_codes: bool = False,
+    exit_code: int = 0,
 ) -> str:
     if fmt == "json":
         from verity.reporting.visualize import (
@@ -582,6 +737,7 @@ def _render_scan(
                     else item
                     for item in items
                 ]
+        sanitized = _wrap_json_envelope(sanitized, exit_code)
         return json.dumps(sanitized, indent=2)
     if fmt == "markdown":
         return render_scan_markdown(
@@ -598,11 +754,15 @@ def _render_test(
     results: list[dict[str, Any]],
     fmt: str,
     visualize_ansi_codes: bool = False,
+    exit_code: int = 0,
 ) -> str:
     if fmt == "json":
         from verity.reporting.visualize import sanitize_results
 
-        return json.dumps(sanitize_results(results), indent=2)
+        payload = _wrap_json_envelope(
+            {"results": sanitize_results(results)}, exit_code
+        )
+        return json.dumps(payload, indent=2)
     if fmt == "markdown":
         return render_test_markdown(
             results, visualize_ansi_codes=visualize_ansi_codes
@@ -1251,53 +1411,45 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
         try:
             args._resolved_clients = [ClientType.from_str(c) for c in raw_clients]
         except ValueError as exc:
-            print(f"Invalid client: {exc}", file=sys.stderr)
-            return 2
+            return _fail_cli(args, f"Invalid client: {exc}")
     else:
         args._resolved_clients = None
 
     typosquat_threshold = getattr(args, "typosquat_threshold", None)
     if typosquat_threshold is not None and not 1 <= int(typosquat_threshold) <= 3:
-        print("--typosquat-threshold must be between 1 and 3.", file=sys.stderr)
-        return 2
+        return _fail_cli(
+            args, "--typosquat-threshold must be between 1 and 3."
+        )
 
     min_reputation_score = getattr(args, "min_reputation_score", None)
     if min_reputation_score is not None and not 0 <= int(min_reputation_score) <= 100:
-        print(
-            "--min-reputation-score must be between 0 and 100.",
-            file=sys.stderr,
+        return _fail_cli(
+            args, "--min-reputation-score must be between 0 and 100."
         )
-        return 2
 
     if getattr(args, "save_baseline", None) and getattr(args, "baseline", None):
-        print(
-            "--save-baseline and --baseline are mutually exclusive.",
-            file=sys.stderr,
+        return _fail_cli(
+            args, "--save-baseline and --baseline are mutually exclusive."
         )
-        return 2
 
     if not getattr(args, "fail_on_findings", False):
         raw_fail = getattr(args, "fail_on_severity", None) or getattr(
             args, "fail_on", None
         )
         if raw_fail and str(raw_fail).upper() not in _SEVERITY_RANK:
-            print(
+            return _fail_cli(
+                args,
                 f"Invalid severity for --fail-on-severity/--fail-on: {raw_fail}",
-                file=sys.stderr,
             )
-            return 2
 
     config_files = _as_str_list(getattr(args, "config_file", None))
     for config_file in config_files:
         if not Path(config_file).is_file():
-            print(f"Config file not found: {config_file}", file=sys.stderr)
-            return 2
+            return _fail_cli(args, f"Config file not found: {config_file}")
     if getattr(args, "config", None) and not Path(args.config).is_file():
-        print(f"Policy config not found: {args.config}", file=sys.stderr)
-        return 2
+        return _fail_cli(args, f"Policy config not found: {args.config}")
     if getattr(args, "ignore_file", None) and not Path(args.ignore_file).is_file():
-        print(f"Ignore file not found: {args.ignore_file}", file=sys.stderr)
-        return 2
+        return _fail_cli(args, f"Ignore file not found: {args.ignore_file}")
 
     target_paths = _as_str_list(getattr(args, "path", None))
     project_root = resolve_project_root(
@@ -1324,8 +1476,7 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
             strict_policy=getattr(args, "strict_policy", False),
         )
     except (PolicyValidationError, FileNotFoundError) as exc:
-        print(str(exc), file=sys.stderr)
-        return 2
+        return _fail_cli(args, str(exc))
 
     findings, scanned_files, duration_ms, discovered_configs = _collect_scan_data(
         args,
@@ -1359,8 +1510,7 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
             strict_policy=getattr(args, "strict_policy", False),
         )
     except PolicyValidationError as exc:
-        print(str(exc), file=sys.stderr)
-        return 2
+        return _fail_cli(args, str(exc))
 
     findings = [_scrub_secrets(finding) for finding in findings]
 
@@ -1375,8 +1525,7 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
         try:
             baseline_data = load_baseline(args.baseline)
         except (FileNotFoundError, BaselineSchemaError) as exc:
-            print(str(exc), file=sys.stderr)
-            return 2
+            return _fail_cli(args, str(exc))
         diff = diff_baseline(list(active), baseline_data)
         active = diff.new_findings
         suppressed.extend(diff.baseline_findings)
@@ -1393,8 +1542,7 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
                 home_dir=Path.home(),
             )
         except Exception as exc:  # pragma: no cover - defensive
-            print(str(exc), file=sys.stderr)
-            return 2
+            return _fail_cli(args, str(exc))
 
     if getattr(args, "compliance", None):
         from verity.reporting.sbom import enrich_findings_with_owasp
@@ -1419,10 +1567,9 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
             try:
                 save_inventory_baseline(args.save_inventory_baseline, snapshot)
             except Exception as exc:  # pragma: no cover - defensive
-                print(
-                    f"Failed to save inventory baseline: {exc}", file=sys.stderr
+                return _fail_cli(
+                    args, f"Failed to save inventory baseline: {exc}"
                 )
-                return 2
         if getattr(args, "compare_inventory_baseline", None):
             try:
                 baseline_snap = load_inventory_baseline(
@@ -1492,6 +1639,40 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
     if getattr(args, "explain", False) and _pro_plugin_available():
         _run_explain(report, args)
 
+    exit_code = 0
+    if (
+        getattr(args, "fail_on_drift", False)
+        and report.get("inventory_drift", {}).get("has_drift")
+    ):
+        exit_code = 2
+    elif (
+        getattr(args, "fail_on_non_compliant", False)
+        and report.get("compliance", {}).get("tier") not in (None, "COMPLIANT")
+    ) or (
+        new_findings_count is not None
+        and getattr(args, "fail_on_new", False)
+        and new_findings_count > 0
+    ):
+        exit_code = 1
+    else:
+        threshold = _resolve_fail_threshold(args, policy)
+        if threshold:
+            limit = _SEVERITY_RANK.get(threshold, len(_SEVERITY_ORDER))
+            for finding in active:
+                if finding.get("provenance") == "ADVISORY_LLM_ASSIST":
+                    continue
+                rank = _SEVERITY_RANK.get(
+                    _as_severity(finding.get("severity")), len(_SEVERITY_ORDER)
+                )
+                if rank <= limit:
+                    exit_code = 1
+                    break
+        if exit_code == 0 and getattr(args, "fail_on_advisory", False):
+            for finding in active:
+                if finding.get("provenance") == "ADVISORY_LLM_ASSIST":
+                    exit_code = 1
+                    break
+
     if args.format == "sarif":
         rc = _export_sarif(report, args.output)
         if rc != 0:
@@ -1502,6 +1683,7 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
                 report,
                 args.format,
                 visualize_ansi_codes=_visualize_flag(args, args.format),
+                exit_code=exit_code,
             ),
             args.output,
         )
@@ -1525,42 +1707,7 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
         except Exception as exc:  # pragma: no cover - defensive
             print(f"Viewer failed: {exc}", file=sys.stderr)
 
-    if (
-        getattr(args, "fail_on_drift", False)
-        and report.get("inventory_drift", {}).get("has_drift")
-    ):
-        return 2
-
-    if (
-        getattr(args, "fail_on_non_compliant", False)
-        and report.get("compliance", {}).get("tier") not in (None, "COMPLIANT")
-    ):
-        return 1
-
-    if (
-        new_findings_count is not None
-        and getattr(args, "fail_on_new", False)
-        and new_findings_count > 0
-    ):
-        return 1
-
-    threshold = _resolve_fail_threshold(args, policy)
-    if threshold:
-        limit = _SEVERITY_RANK.get(threshold, len(_SEVERITY_ORDER))
-        for finding in active:
-            if finding.get("provenance") == "ADVISORY_LLM_ASSIST":
-                continue
-            rank = _SEVERITY_RANK.get(
-                _as_severity(finding.get("severity")), len(_SEVERITY_ORDER)
-            )
-            if rank <= limit:
-                return 1
-
-    if getattr(args, "fail_on_advisory", False):
-        for finding in active:
-            if finding.get("provenance") == "ADVISORY_LLM_ASSIST":
-                return 1
-    return 0
+    return exit_code
 
 
 def _cmd_scan(args: argparse.Namespace) -> int:
@@ -1876,8 +2023,7 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
 
     cli_headers, header_error = _parse_header_flags(getattr(args, "header", None))
     if header_error:
-        print(header_error, file=sys.stderr)
-        return 2
+        return _fail_cli(args, header_error)
     bearer_token = getattr(args, "bearer_token", None)
     if bearer_token and "Authorization" not in cli_headers:
         cli_headers["Authorization"] = f"Bearer {bearer_token}"
@@ -2058,11 +2204,19 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
     if header_secrets:
         results = [_scrub_secrets(result, header_secrets) for result in results]
 
+    if rc_override:
+        exit_code = rc_override
+    elif any(str(r.get("status", "")).upper() == "FAIL" for r in results):
+        exit_code = 1
+    else:
+        exit_code = 0
+
     _emit(
         _render_test(
             results,
             args.format,
             visualize_ansi_codes=_visualize_flag(args, args.format),
+            exit_code=exit_code,
         ),
         args.output,
     )
@@ -2088,11 +2242,7 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
         except Exception as exc:  # pragma: no cover - defensive
             print(f"Viewer failed: {exc}", file=sys.stderr)
 
-    if rc_override:
-        return rc_override
-    if any(str(r.get("status", "")).upper() == "FAIL" for r in results):
-        return 1
-    return 0
+    return exit_code
 
 
 def _cmd_test(args: argparse.Namespace) -> int:

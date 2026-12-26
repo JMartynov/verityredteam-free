@@ -209,6 +209,24 @@ def render_scan_markdown(
         lines.append(f"| Score | {_cell(compliance.get('score', '-'))} |")
         lines.append(f"| Tier | {_cell(compliance.get('tier', '-'))} |")
 
+        control_matrix = compliance.get("control_matrix") or {}
+        if control_matrix:
+            lines.extend(["", "### Control Coverage Matrix", ""])
+            lines.append("| Bucket | Controls |")
+            lines.append("| --- | --- |")
+            lines.append(
+                "| Tested (Passed) | "
+                f"{_cell(', '.join(control_matrix.get('tested_passed') or []) or '-')} |"
+            )
+            lines.append(
+                "| Tested (Failed) | "
+                f"{_cell(', '.join(control_matrix.get('tested_failed') or []) or '-')} |"
+            )
+            lines.append(
+                "| Not Applicable (Static) | "
+                f"{_cell(', '.join(control_matrix.get('not_applicable_static') or []) or '-')} |"
+            )
+
     drift = report_data.get("inventory_drift") or {}
     if drift:
         state = "detected" if drift.get("has_drift") else "none"
