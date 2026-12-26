@@ -95,6 +95,7 @@ Delegate **production code, test files, and release copy edits** (`*.py`, `*.sh`
        --message-file <path_to_task_prompt.md>
      ```
    - **Test/Lint Environment**: Always target the main repo's virtualenv (`UV_PROJECT_ENVIRONMENT=<main-repo>/.venv uv run --no-sync ...`) so worktrees do not build broken `.worktrees/*/.venv` environments.
+   - **Worktree `PYTHONPATH`**: Running `uv run --no-sync pytest` inside `.worktrees/<id>` resolves `verity` to the main repo's editable install unless `PYTHONPATH=<worktree>/src` is set (pass it on both `--lint-cmd` and `--test-cmd`).
    - **Large Context**: Add `--allow-large-context` upfront whenever `src/verity/cli.py` or any `--read-files` spec exceeds 400 lines.
    - **Auto-Scope (`--mode max-delegate`)**: For single-repo tasks where target files aren't known yet, omit `--files` to auto-discover relevant files.
    - **Interactive Questions (Exit `10` / `INTERACTIVE_QUESTION`)**: Run `aider_bridge.py inspect --task-id "<task_id>" --json` to read the question, then answer and resume via `aider_bridge.py reply --task-id "<task_id>" --answer "..."`. Never delete `.aider-sessions/<task_id>` on error; resume with `aider_bridge.py turn --task-id "<task_id>" --restore --allow-large-context` to preserve the prefix cache.
