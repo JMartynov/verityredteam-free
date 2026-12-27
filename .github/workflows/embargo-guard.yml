@@ -1,0 +1,38 @@
+name: Embargo Guard
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    paths:
+      - SECURITY.md
+      - docs/ecosystem/disclosure_templates.md
+      - .github/ISSUE_TEMPLATE/**
+      - data/vulnerabilities/**
+      - scripts/check_embargo.py
+      - .github/workflows/embargo-guard.yml
+
+concurrency:
+  group: embargo-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  embargo-guard:
+    name: Validate embargo state machine and disclosure templates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+      - name: Validate embargo state and disclosure templates
+        run: |
+          uv run --no-project python scripts/check_embargo.py \
+            --security-md SECURITY.md \
+            --check-templates \
+              SECURITY.md \
+              docs/ecosystem/disclosure_templates.md \
+              .github/ISSUE_TEMPLATE/security_report.md
