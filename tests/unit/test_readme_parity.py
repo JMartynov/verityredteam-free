@@ -183,7 +183,7 @@ def test_readme_sarif_pro_badge() -> None:
 
     for fmt in ("terminal", "json", "markdown", "html", "sarif"):
         for line in text.splitlines():
-            if f"--format {fmt}" in line:
+            if f"--format {fmt}" in line and "verity drift check" not in line:
                 assert "[Pro]" not in line, f"Format {fmt!r} must not carry [Pro]: {line!r}"
 
     # Pro-only framing (fleet governance, drift, signed bundles, autofix) remains documented.
