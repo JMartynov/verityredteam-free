@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12, <3.15"
 
 [[package]]
@@ -607,21 +607,21 @@ wheels = [
 
 [[package]]
 name = "mcp-fingerprints"
-version = "1.6.6"
+version = "1.6.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "packaging" },
     { name = "pyyaml" },
     { name = "tenacity" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f1/42/41babca42379a5eeeb4e67bb5a2ec6ddc8e8e2f355cb0dc7e3fe7ca373c4/mcp_fingerprints-1.6.6.tar.gz", hash = "sha256:7943cc0709862d4ba117c15c0eebdc34dd72e681d2069123360f4bbe91b1ef3b", size = 9240797, upload-time = "2026-12-22T11:22:26.533Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f8/92/ccaa9ce3b291e40f0f10bfa7c55cf77c7c045f4c3611385a8ba472a01474/mcp_fingerprints-1.6.8.tar.gz", hash = "sha256:73111949d6e50571713fd05d50789452f15c604fe19c73811922160546cba272", size = 9251802, upload-time = "2026-12-27T18:40:19.174Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7a/b2/378fbe061b670890dc001b34c41ec5989251e91123ca1feaa0084fefccfa/mcp_fingerprints-1.6.6-py3-none-any.whl", hash = "sha256:f093f9b359fa5b026487dab81f9b97e87b2f11af92c5444e221c65e580bce563", size = 219718, upload-time = "2026-12-22T11:22:24.861Z" },
+    { url = "https://files.pythonhosted.org/packages/88/da/fae62d8215d842f9111cbb0b195a97a44875195da2169caf93af2f4e77ad/mcp_fingerprints-1.6.8-py3-none-any.whl", hash = "sha256:e997255966bfa15fe08d471de06dddf4f1425654be94095ee78b23f21c5e1a2a", size = 221702, upload-time = "2026-12-27T18:40:17.146Z" },
 ]
 
 [[package]]
 name = "mcp-vulnerabilities"
-version = "1.8.20"
+version = "1.8.33"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -629,10 +629,12 @@ dependencies = [
     { name = "packaging" },
     { name = "pyyaml" },
     { name = "rich" },
+    { name = "ruamel-yaml" },
+    { name = "tomlkit" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b3/30/c3611afd5bab57191e1ba6516dee6d5bb0717cd834770fe268814728f4be/mcp_vulnerabilities-1.8.20.tar.gz", hash = "sha256:eb1c142fd714cea3d0b6c9a3a53f1226e538df897b5614cd19e9a2d400b02364", size = 479039, upload-time = "2026-12-23T10:12:25.326Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/85/57/39ee8e538da4b9dcc3c9d6c6122aa288e2c3fc21551611a9ca58e8f6e4d3/mcp_vulnerabilities-1.8.33.tar.gz", hash = "sha256:fde734df3c2f5d604c4ea3a1bf4c57bb683d9540f5f8dd3696458de9e2b6de1a", size = 485182, upload-time = "2026-12-27T09:55:50.644Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3d/0f/d7a39d365c1bfc7299d604ed41d2c7001a3c0659a2fb4576807015467bbf/mcp_vulnerabilities-1.8.20-py3-none-any.whl", hash = "sha256:7560d2f4f270c6a83680af7a6a77ca2ded2ab50e5d83b8e9b194dfdb10516d72", size = 341702, upload-time = "2026-12-23T10:12:23.472Z" },
+    { url = "https://files.pythonhosted.org/packages/44/a1/4f7ff84237379aa512713467002ab533814b7541e1d8202e7e19bec17209/mcp_vulnerabilities-1.8.33-py3-none-any.whl", hash = "sha256:e42c769cf0db91e31e640eff51aa23cc13d48c9513e63e72ad3b943bb2aca455", size = 344253, upload-time = "2026-12-27T09:55:49.422Z" },
 ]
 
 [[package]]
@@ -1323,6 +1325,15 @@ wheels = [
 ]
 
 [[package]]
+name = "ruamel-yaml"
+version = "0.19.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c7/3b/ebda527b56beb90cb7652cb1c7e4f91f48649fbcd8d2eb2fb6e77cd3329b/ruamel_yaml-0.19.1.tar.gz", hash = "sha256:53eb66cd27849eff968ebf8f0bf61f46cdac2da1d1f3576dd4ccee9b25c31993", size = 142709, upload-time = "2026-01-02T16:50:31.84Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b8/0c/51f6841f1d84f404f92463fc2b1ba0da357ca1e3db6b7fbda26956c3b82a/ruamel_yaml-0.19.1-py3-none-any.whl", hash = "sha256:27592957fedf6e0b62f281e96effd28043345e0e66001f97683aa9a40c667c93", size = 118102, upload-time = "2026-01-02T16:50:29.201Z" },
+]
+
+[[package]]
 name = "ruff"
 version = "0.17.5"
 source = { registry = "https://pypi.org/simple" }
@@ -1363,6 +1374,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/82/9e/497c1c8ebe5a5b5d1d4a7511aea22c0bb1a97e3170d98abdef0e1b34265a/tenacity-9.2.1.tar.gz", hash = "sha256:a606b5c808d0cded4a359d5b9932d867ff2a6a6b64d37350260fd01bbdf83839", size = 58261, upload-time = "2026-10-07T12:13:01.633Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d6/26/1ff2b0721ac66a3ec5b1402b333110b352ab0a8724052ac279a7b82d40c4/tenacity-9.2.1-py3-none-any.whl", hash = "sha256:9e56f17539296baab7beabb08b92f6ee3d7be92d8be72d763360677c2ad6580e", size = 32310, upload-time = "2026-10-07T12:13:00.102Z" },
+]
+
+[[package]]
+name = "tomlkit"
+version = "0.15.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c9/85/4a7c68111c057a6498f5bc721ef93b388b420bb31d7020759f18a5f0c2ec/tomlkit-0.15.3.tar.gz", hash = "sha256:b3c3020ec1a4bd469d12e31fb4da938e7f6ba758cdbec3fd9047db63120eaf81", size = 204435, upload-time = "2026-11-24T07:21:10.422Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c3/49/6b0a22e69c844c0b18cb66c206bdd791693d0cf845badc5f84e6448f2192/tomlkit-0.15.3-py3-none-any.whl", hash = "sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1", size = 55467, upload-time = "2026-11-24T07:21:11.239Z" },
 ]
 
 [[package]]
