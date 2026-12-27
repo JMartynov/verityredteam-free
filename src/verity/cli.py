@@ -3073,6 +3073,24 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     )
 
 
+def _cmd_discover(args: argparse.Namespace) -> int:
+    from verity.discovery.cli_agents import (
+        discover_targets,
+        format_discovery_json,
+        format_discovery_text,
+    )
+
+    probes = discover_targets()
+    fmt = getattr(args, "format", "text") or "text"
+    text = (
+        format_discovery_json(probes)
+        if fmt == "json"
+        else format_discovery_text(probes)
+    )
+    print(text)
+    return 0
+
+
 def _cmd_lock(args: argparse.Namespace) -> int:
     """Write or verify the ``.verity/mcp-lock.json`` supply-chain lockfile."""
     from verity.discovery.config_scanner import MultiClientConfigScanner
@@ -3719,6 +3737,18 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     doctor.set_defaults(func=_cmd_doctor)
+
+    discover = subparsers.add_parser(
+        "discover",
+        help="Discover locally available CLI agents and Ollama targets.",
+    )
+    discover.add_argument(
+        "--format",
+        choices=("text", "json"),
+        default="text",
+        help="Output format.",
+    )
+    discover.set_defaults(func=_cmd_discover)
 
     fix = subparsers.add_parser(
         "fix",
