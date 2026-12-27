@@ -122,6 +122,30 @@ class StaticRuleEvaluator:
         r"(?i)(\bYOUR_API_KEY\b|\bREPLACE_WITH\b|\bINSERT_KEY\b|\bYOUR_TOKEN\b|\.example\b|\.sample\b|\.template\b)"
     )
 
+    LOOPBACK_HOSTS: ClassVar[frozenset[str]] = frozenset(
+        {"127.0.0.1", "localhost", "::1"}
+    )
+    BIND_ALL_HOSTS: ClassVar[frozenset[str]] = frozenset(
+        {"0.0.0.0", "::", "[::]"}
+    )
+
+    @classmethod
+    def classify_host_scope(cls, url: str | None) -> str:
+        """Classify an MCP endpoint URL host as ``bind_all``, ``loopback``, or ``other``."""
+        if not url:
+            return "other"
+        from urllib.parse import urlsplit
+
+        try:
+            host = (urlsplit(url).hostname or "").lower()
+        except ValueError:
+            return "other"
+        if host in cls.BIND_ALL_HOSTS:
+            return "bind_all"
+        if host in cls.LOOPBACK_HOSTS or host.startswith("127."):
+            return "loopback"
+        return "other"
+
     DEFAULT_RULES: ClassVar[list[StaticRule]] = [
         # ----------------------------------------------------------------------
         # 1. Prompt Injection & Instruction Overrides (CWE-74 / OWASP-LLM01 / MITRE-AML.T0051)

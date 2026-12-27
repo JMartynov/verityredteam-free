@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import shlex
 from dataclasses import replace
 from pathlib import Path
@@ -33,6 +34,10 @@ _FINDING_SEVERITY_ORDER: list[FindingSeverity] = [
     FindingSeverity.HIGH,
     FindingSeverity.CRITICAL,
 ]
+
+_CONTROL_CHAR_PATTERN = re.compile(
+    r"[\x1b\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]|\r(?!\n)"
+)
 
 
 def _highest_severity(
@@ -272,6 +277,118 @@ class ConsolidatedSecurityAuditor:
                         redacted_evidence=f"{header_key}: ****",
                     )
                 )
+
+        from verity.scanner.static_rules import StaticRuleEvaluator
+
+        url_value = config.url
+        if not url_value and isinstance(config.raw_config, dict):
+            raw_url = config.raw_config.get("url") or config.raw_config.get("uri")
+            if isinstance(raw_url, str):
+                url_value = raw_url
+        scope = StaticRuleEvaluator.classify_host_scope(
+            url_value if isinstance(url_value, str) else None
+        )
+        if scope == "bind_all":
+            findings.append(
+                SecurityAuditFinding(
+                    issue_id="SEC-STATIC-BIND-ALL-INTERFACES",
+                    severity=FindingSeverity.HIGH,
+                    title="Network Service Bound to All Interfaces",
+                    description=(
+                        f"Server URL '{url_value}' binds to a wildcard address, "
+                        "exposing it beyond the local loopback interface."
+                    ),
+                    server_name=config.server_name,
+                    client_type=config.client_type,
+                    config_path=config.config_path,
+                    cwe_ids=("CWE-1327",),
+                    remediation=(
+                        "Bind the MCP endpoint to 127.0.0.1 or enforce "
+                        "authentication and TLS."
+                    ),
+                    redacted_evidence=f"url: {url_value}",
+                )
+            )
+        elif scope == "loopback":
+            findings.append(
+                SecurityAuditFinding(
+                    issue_id="SEC-STATIC-LOOPBACK-DEV",
+                    severity=FindingSeverity.INFO,
+                    title="Loopback Development Endpoint",
+                    description=(
+                        f"Server URL '{url_value}' targets a local loopback "
+                        "development endpoint."
+                    ),
+                    server_name=config.server_name,
+                    client_type=config.client_type,
+                    config_path=config.config_path,
+                    remediation=(
+                        "No action required for local development; keep "
+                        "loopback services private."
+                    ),
+                    redacted_evidence=f"url: {url_value}",
+                )
+            )
+
+        mount_tokens: list[str] = [
+            str(arg).strip() for arg in getattr(config, "args", ()) or ()
+        ]
+        if isinstance(config.raw_config, dict):
+            raw_args_value = config.raw_config.get("args")
+            if isinstance(raw_args_value, (list, tuple)):
+                mount_tokens.extend(str(arg).strip() for arg in raw_args_value)
+        for token in mount_tokens:
+            if token in ("/", "~", "/*", "~/*"):
+                findings.append(
+                    SecurityAuditFinding(
+                        issue_id="SEC-STATIC-WILDCARD-MOUNT",
+                        severity=FindingSeverity.HIGH,
+                        title="Wildcard Filesystem Mount",
+                        description=(
+                            "Server exposes filesystem access to wildcard "
+                            f"path '{token}'."
+                        ),
+                        server_name=config.server_name,
+                        client_type=config.client_type,
+                        config_path=config.config_path,
+                        cwe_ids=("CWE-22",),
+                        remediation=(
+                            "Scope filesystem mounts to a dedicated "
+                            "least-privilege directory."
+                        ),
+                        redacted_evidence=f"mount: {token}",
+                    )
+                )
+                break
+
+        control_blobs = list(mount_tokens)
+        env_sources: list[Any] = [*config.env.values()]
+        if isinstance(raw_env, dict):
+            env_sources.extend(raw_env.values())
+        control_blobs.extend(str(value) for value in env_sources)
+        if any(_CONTROL_CHAR_PATTERN.search(blob) for blob in control_blobs):
+            findings.append(
+                SecurityAuditFinding(
+                    issue_id="VERITY-STATIC-ANSI-ESCAPE",
+                    severity=FindingSeverity.HIGH,
+                    title="Control Characters in Server Configuration",
+                    description=(
+                        "Server arguments or environment contain ANSI/Unicode "
+                        "control characters that can deceive terminal output."
+                    ),
+                    server_name=config.server_name,
+                    client_type=config.client_type,
+                    config_path=config.config_path,
+                    cwe_ids=("CWE-150",),
+                    remediation=(
+                        "Strip ANSI escape sequences and Unicode BiDi control "
+                        "characters from server configuration."
+                    ),
+                    redacted_evidence=(
+                        "configuration contains control characters"
+                    ),
+                )
+            )
 
         if config.command and config.command.lower() in ("sh", "bash", "zsh", "cmd", "powershell"):
             findings.append(

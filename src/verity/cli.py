@@ -597,7 +597,7 @@ def _suppressed_counts(suppressed: list[dict[str, Any]]) -> dict[str, int]:
 def _resolve_fail_threshold(args: argparse.Namespace, policy: Any) -> str | None:
     """Return the minimum severity that should trigger a non-zero exit code."""
     if getattr(args, "fail_on_findings", False):
-        return "INFO"
+        return "MEDIUM"
     raw = getattr(args, "fail_on_severity", None) or getattr(args, "fail_on", None)
     if raw:
         return _as_severity(raw)
@@ -745,6 +745,22 @@ def _emit_json_error(
     return int(exit_code)
 
 
+def _suggest_verity_gitignore() -> None:
+    """Suggest ignoring ``.verity/`` once Verity creates artifacts."""
+    gitignore = Path.cwd() / ".gitignore"
+    try:
+        content = gitignore.read_text(encoding="utf-8") if gitignore.is_file() else ""
+    except OSError:
+        content = ""
+    lines = {line.strip() for line in content.splitlines()}
+    if ".verity/" in lines or ".verity" in lines:
+        return
+    print(
+        "Tip: add '.verity/' to .gitignore to avoid committing Verity artifacts.",
+        file=sys.stderr,
+    )
+
+
 def _fail_cli(args: argparse.Namespace, message: str) -> int:
     """Print a stderr diagnostic and emit a JSON error envelope when JSON."""
     print(message, file=sys.stderr)
@@ -874,6 +890,7 @@ def _collect_config_findings(
         MultiClientConfigScanner,
         strip_jsonc_comments,
     )
+    from verity.discovery.models import ClientType
     from verity.scanner.static_rules import StaticRuleEvaluator
 
     scanner = MultiClientConfigScanner()
@@ -883,6 +900,14 @@ def _collect_config_findings(
 
     configs: list[Any] = []
     config_sources: dict[int, str] = {}
+
+    stale_paths: set[str] = set()
+    home_config_paths: list[Path] = []
+    if scan_global:
+        home_config_paths = MultiClientConfigScanner.discover_home_config_paths(
+            target_clients=target_clients
+        )
+        stale_paths = {str(path.resolve()) for path in home_config_paths}
 
     if config_paths:
         for raw_path in config_paths:
@@ -908,6 +933,25 @@ def _collect_config_findings(
                 config_sources[id(cfg)] = str(raw_path)
             configs.extend(parsed)
             scanned_files.add(str(raw_path))
+
+        existing_resolved: set[str] = set()
+        for scanned in scanned_files:
+            try:
+                existing_resolved.add(str(Path(scanned).resolve()))
+            except OSError:
+                existing_resolved.add(str(scanned))
+        for home_path in home_config_paths:
+            resolved_key = str(home_path.resolve())
+            if resolved_key in existing_resolved:
+                continue
+            parsed_home = scanner.parse_config_file(
+                home_path, client_type=ClientType.CUSTOM
+            )
+            for cfg in parsed_home:
+                config_sources[id(cfg)] = resolved_key
+            configs.extend(parsed_home)
+            scanned_files.add(resolved_key)
+            existing_resolved.add(resolved_key)
     elif scan_workstation:
         configs, files = MultiClientConfigScanner.scan_all(
             target_clients=target_clients
@@ -996,6 +1040,14 @@ def _collect_config_findings(
 
             config_path = config_sources.get(id(config)) or _config_source_path(config)
             server_name = str(getattr(config, "server_name", "") or "")
+            resolved_config_path = ""
+            if config_path:
+                try:
+                    resolved_config_path = str(Path(config_path).resolve())
+                except OSError:
+                    resolved_config_path = str(config_path)
+            is_stale = bool(scan_global) and resolved_config_path in stale_paths
+            config_finding_start = len(findings)
 
             candidate_env: dict[str, Any] = {}
             raw_env = raw_config.get("env")
@@ -1111,6 +1163,14 @@ def _collect_config_findings(
                 else:
                     finding["_redaction_secrets"] = list(secrets)
                 findings.append(finding)
+
+            if is_stale:
+                for stale_finding in findings[config_finding_start:]:
+                    stale_finding["stale_config"] = True
+                    stale_finding["severity"] = "LOW"
+                    stale_finding["_stale_original_path"] = stale_finding.get(
+                        "file_path"
+                    )
     finally:
         if offline:
             if previous_offline is None:
@@ -1384,13 +1444,37 @@ def _collect_semantic_assist_findings(
     provider = getattr(args, "llm_provider", "ollama") or "ollama"
     model = getattr(args, "llm_model", None)
 
+    home_root: Path | None = None
+    if getattr(args, "scan_global", False):
+        try:
+            home_root = Path.home().resolve()
+        except OSError:
+            home_root = None
+
+    def _is_under_home(candidate: Path) -> bool:
+        if home_root is None:
+            return False
+        try:
+            resolved_candidate = candidate.resolve()
+        except OSError:
+            return False
+        return (
+            resolved_candidate == home_root
+            or home_root in resolved_candidate.parents
+        )
+
     py_files: list[str] = []
     for target in _as_str_list(getattr(args, "path", None)):
         p = Path(target)
         if p.is_file() and p.suffix.lower() == ".py":
-            py_files.append(str(p))
+            if not _is_under_home(p):
+                py_files.append(str(p))
         elif p.is_dir():
-            py_files.extend(str(f) for f in p.rglob("*.py") if f.is_file())
+            py_files.extend(
+                str(f)
+                for f in p.rglob("*.py")
+                if f.is_file() and not _is_under_home(f)
+            )
 
     if not py_files:
         return []
@@ -1528,8 +1612,14 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
         findings,
         project_root=canonical_root,
         home_dir=Path.home(),
-        update_file_path=canonical_root is not None,
+        update_file_path=canonical_root is not None
+        and not bool(getattr(args, "scan_global", False)),
     )
+
+    for finding in findings:
+        original_path = finding.get("_stale_original_path")
+        if original_path:
+            finding["file_path"] = original_path
 
     source_by_file, source_lines_cache = _load_sources(findings, canonical_root)
     apply_policy_suppressions(
@@ -1729,6 +1819,7 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
 
             reports_dir = Path.cwd() / ".verity" / "reports"
             reports_dir.mkdir(parents=True, exist_ok=True)
+            _suggest_verity_gitignore()
             ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
             report_path = reports_dir / f"verity_scan_{ts}.json"
             report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
@@ -2262,6 +2353,7 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
 
             reports_dir = Path.cwd() / ".verity" / "reports"
             reports_dir.mkdir(parents=True, exist_ok=True)
+            _suggest_verity_gitignore()
             ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
             report_path = reports_dir / f"verity_test_{ts}.json"
             report_path.write_text(
@@ -3094,8 +3186,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     scan.add_argument(
         "--scan-global",
+        "--global",
+        "--all-clients",
+        dest="scan_global",
         action="store_true",
-        help="Also scan globally installed npm MCP servers (opt-in, may exec 'npm').",
+        help=(
+            "Opt in to $HOME/global MCP client discovery and globally "
+            "installed npm servers (stale home configs are downgraded)."
+        ),
     )
     scan.add_argument(
         "--typosquat-threshold",

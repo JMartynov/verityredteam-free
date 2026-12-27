@@ -630,6 +630,76 @@ class MultiClientConfigScanner:
         return all_discovered, sorted(scanned_files)
 
     @classmethod
+    def discover_home_config_paths(
+        cls,
+        target_clients: list[ClientType] | None = None,
+        base_home: str | Path | None = None,
+    ) -> list[Path]:
+        """Return existing client config files located under the user home directory."""
+        standard_map = cls.get_standard_client_paths(base_home=base_home)
+        home = Path(base_home) if base_home else Path.home()
+        try:
+            resolved_home = home.resolve()
+        except OSError:
+            resolved_home = home
+        clients = target_clients or list(ClientType)
+        discovered: list[Path] = []
+        seen: set[str] = set()
+        for client_type in clients:
+            for raw_path in standard_map.get(client_type, []):
+                try:
+                    resolved = raw_path.resolve()
+                except OSError:
+                    continue
+                if resolved != resolved_home and resolved_home not in resolved.parents:
+                    continue
+                if not resolved.is_file():
+                    continue
+                key = str(resolved)
+                if key in seen:
+                    continue
+                seen.add(key)
+                discovered.append(resolved)
+        return discovered
+
+    @classmethod
+    def scan_home_configs(
+        cls,
+        target_clients: list[ClientType] | None = None,
+        base_home: str | Path | None = None,
+    ) -> tuple[list[DiscoveredServerConfig], list[str]]:
+        """Parse only ``$HOME`` client configs (explicit opt-in global sweep)."""
+        standard_map = cls.get_standard_client_paths(base_home=base_home)
+        home = Path(base_home) if base_home else Path.home()
+        try:
+            resolved_home = home.resolve()
+        except OSError:
+            resolved_home = home
+        clients = target_clients or list(ClientType)
+        seen: set[str] = set()
+        scanned: list[str] = []
+        discovered: list[DiscoveredServerConfig] = []
+        for client_type in clients:
+            for raw_path in standard_map.get(client_type, []):
+                try:
+                    resolved = raw_path.resolve()
+                except OSError:
+                    continue
+                if resolved != resolved_home and resolved_home not in resolved.parents:
+                    continue
+                if not resolved.is_file():
+                    continue
+                key = str(resolved)
+                if key in seen:
+                    continue
+                seen.add(key)
+                scanned.append(key)
+                discovered.extend(
+                    cls.parse_config_file(resolved, client_type=client_type)
+                )
+        return discovered, sorted(scanned)
+
+    @classmethod
     def scan_global_npm(cls) -> list[dict[str, Any]]:
         """Enumerate globally installed npm MCP servers (opt-in, may exec ``npm``)."""
         try:
