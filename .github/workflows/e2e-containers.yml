@@ -36,6 +36,98 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
 
+      - name: Verify offline OSV feed consumer parity
+        if: ${{ inputs.install_source != 'pypi' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          OSV_DIST="${RUNNER_TEMP}/osv-dist"
+          OSV_RECORDS="${RUNNER_TEMP}/osv-records"
+          rm -rf "${OSV_DIST}" "${OSV_RECORDS}"
+          mkdir -p "${OSV_DIST}"
+          if [ ! -x .venv/bin/python ]; then
+            uv run python -c "print('bootstrapping verity environment')"
+          fi
+          uv run --no-sync python - "${OSV_RECORDS}" "${OSV_DIST}" <<'PY'
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, str(Path.cwd()))
+          from scripts.package_osv_feed import export_osv_records, package_osv_feed
+
+          records_dir = Path(sys.argv[1])
+          dist_dir = Path(sys.argv[2])
+          record = {
+              "schema_version": "1.6.0",
+              "id": "MCP-2026-0001",
+              "summary": "Offline OSV consumer parity fixture",
+              "details": "Deterministic fixture for offline osv-scanner ingestion.",
+              "published": "2026-01-15T00:00:00Z",
+              "modified": "2026-01-16T00:00:00Z",
+              "aliases": ["CVE-2026-99991"],
+              "related": ["GHSA-0000-0000-0001"],
+              "references": [
+                  {
+                      "type": "ADVISORY",
+                      "url": "https://example.invalid/advisories/MCP-2026-0001",
+                  }
+              ],
+              "affected": [
+                  {
+                      "package": {
+                          "ecosystem": "PyPI",
+                          "name": "demo-vuln-mcp",
+                          "purl": "pkg:pypi/demo-vuln-mcp",
+                      },
+                      "ranges": [
+                          {
+                              "type": "ECOSYSTEM",
+                              "events": [
+                                  {"introduced": "0"},
+                                  {"fixed": "1.2.0"},
+                              ],
+                          }
+                      ],
+                      "versions": ["0.9.0", "1.0.0", "1.1.0"],
+                  }
+              ],
+          }
+          export_osv_records({"MCP-2026-0001": record}, records_dir)
+          package_osv_feed(records_dir, dist_dir, compat_alias=True)
+          PY
+          (cd "${OSV_DIST}" && sha256sum -c SHA256SUMS)
+          uv run --no-sync python - "${OSV_DIST}" <<'PY'
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, str(Path.cwd()))
+          from verity.data_fetcher import load_osv_archive_offline, verify_sha256sums
+          from verity.lookup.index import VulnerabilityIndex
+
+          dist_dir = Path(sys.argv[1])
+          sums_path = dist_dir / "SHA256SUMS"
+          for archive_name in ("osv-records.zip", "mcp-vulnerabilities-osv.zip"):
+              archive = dist_dir / archive_name
+              assert verify_sha256sums(archive, sums_path)
+              payload = load_osv_archive_offline(archive, sums_path)
+              assert "MCP-2026-0001" in payload["vulnerabilities"]
+              index = VulnerabilityIndex()
+              try:
+                  assert index.load_from_osv_archive(archive, sums_path) == 1
+                  ids = [v.id for v in index.get_by_purl("pkg:pypi/demo-vuln-mcp")]
+                  assert ids == ["MCP-2026-0001"]
+                  assert index.get_by_purl("pkg:pypi/demo-benign-mcp") == []
+              finally:
+                  index.close()
+          print("Offline OSV archive checksum/schema/index parity verified.")
+          PY
+          if command -v osv-scanner >/dev/null 2>&1; then
+            echo "osv-scanner detected; local feed schema/checksum parity verified"
+            osv-scanner --version 2>&1 | head -n 1 || true
+          else
+            echo "osv-scanner not pre-installed; verified offline SHA256SUMS, OSV v1.6.0 schema, and VulnerabilityIndex parity."
+          fi
+
       - name: Run container E2E verification
         if: ${{ inputs.install_source != 'pypi' }}
         env:
