@@ -24,9 +24,16 @@ from verity.mcp_server.fsm.tools import (
     WORKFLOW_TOOL_NAMES,
     execute_workflow_tool,
 )
+from verity.mcp_server.schemas import (
+    CORE_TOOL_DEFINITIONS,
+    DB_PROFILE_TOOL_DEFINITIONS,
+    LEGACY_TOOL_DEFINITIONS,
+    PRO_REMEDIATE_APPLY_TOOL_DEFINITION,
+    PROMPT_DEFINITIONS,
+    get_prompt_messages,
+)
 from verity.mcp_server.stream_logger import append_tool_call_log as _append_tool_call_log
 from verity.mcp_server.tools import (
-    TOOL_DEFINITIONS,
     UNIFIED_TOOL_DEFINITIONS,
     VerityToolDispatcher,
 )
@@ -38,6 +45,29 @@ MCP_TOOL_NAMES: frozenset[str] = frozenset(
 )
 
 
+def _load_mcp_modules_config(cwd: Path | None = None) -> dict[str, Any]:
+    """Read the ``[mcp.modules]`` table from ``verity.toml`` if present."""
+    base = Path(cwd) if cwd is not None else Path.cwd()
+    config_path = base / "verity.toml"
+    if not config_path.is_file():
+        return {}
+    try:
+        import tomllib
+    except ImportError:  # pragma: no cover - Python < 3.11
+        return {}
+    try:
+        data = tomllib.loads(config_path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    mcp_section = data.get("mcp")
+    if not isinstance(mcp_section, dict):
+        return {}
+    modules = mcp_section.get("modules")
+    if not isinstance(modules, dict):
+        return {}
+    return dict(modules)
+
+
 class VerityDiscoveryMcpServer:
     """JSON-RPC MCP Server instance handling requests via tool dispatcher."""
 
@@ -46,14 +76,40 @@ class VerityDiscoveryMcpServer:
         context: ServerContext,
         unified_only: bool = False,
         enable_workflow_fsm: bool = False,
+        legacy_tools: bool = False,
+        profile: str | None = None,
     ) -> None:
         self.context = context
         self.unified_only = unified_only
         self.enable_workflow_fsm = enable_workflow_fsm
+        self.legacy_tools = legacy_tools
+        self.profile = profile
         self.dispatcher = VerityToolDispatcher(context)
+        self.has_pro = (
+            getattr(self.dispatcher, "_remediate_apply_provider", None) is not None
+        )
+        self.db_enabled = (profile == "db") or bool(
+            _load_mcp_modules_config().get("database", False)
+        )
         self._workflow_store: SessionStore | None = (
             SessionStore() if enable_workflow_fsm else None
         )
+
+    def tool_definitions(self) -> list[dict[str, Any]]:
+        """Return the deterministic tool surface for this server instance."""
+        if self.unified_only:
+            defs = list(UNIFIED_TOOL_DEFINITIONS)
+        else:
+            defs = list(CORE_TOOL_DEFINITIONS)
+            if self.has_pro:
+                defs.append(PRO_REMEDIATE_APPLY_TOOL_DEFINITION)
+            if self.db_enabled:
+                defs.extend(DB_PROFILE_TOOL_DEFINITIONS)
+            if self.legacy_tools:
+                defs.extend(LEGACY_TOOL_DEFINITIONS)
+        if self.enable_workflow_fsm:
+            defs.extend(WORKFLOW_TOOL_DEFINITIONS)
+        return defs
 
     def handle_request(self, request: dict[str, Any]) -> dict[str, Any] | None:
         """Dispatch JSON-RPC request to tools."""
@@ -80,16 +136,33 @@ class VerityDiscoveryMcpServer:
             }
 
         if method == "tools/list":
-            tool_defs = (
-                UNIFIED_TOOL_DEFINITIONS if self.unified_only else TOOL_DEFINITIONS
-            )
-            if self.enable_workflow_fsm:
-                tool_defs = list(tool_defs) + list(WORKFLOW_TOOL_DEFINITIONS)
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
-                "result": {"tools": tool_defs},
+                "result": {"tools": self.tool_definitions()},
             }
+
+        if method == "prompts/list":
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "result": {"prompts": list(PROMPT_DEFINITIONS)},
+            }
+
+        if method == "prompts/get":
+            prompt_name = params.get("name", "")
+            prompt_args = params.get("arguments") or {}
+            prompt_result = get_prompt_messages(prompt_name, prompt_args)
+            if prompt_result is None:
+                return {
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "error": {
+                        "code": -32602,
+                        "message": f"Unknown prompt: '{prompt_name}'",
+                    },
+                }
+            return {"jsonrpc": "2.0", "id": req_id, "result": prompt_result}
 
         if method == "tools/call":
             tool_name = params.get("name", "")
@@ -650,6 +723,8 @@ def run_stdio_server(
     server: VerityDiscoveryMcpServer | None = None,
     unified_only: bool = False,
     enable_workflow_fsm: bool = False,
+    legacy_tools: bool = False,
+    profile: str | None = None,
 ) -> None:
     """Run MCP server in standard I/O (stdio) JSON-RPC mode."""
     import sys
@@ -662,6 +737,8 @@ def run_stdio_server(
             context,
             unified_only=unified_only,
             enable_workflow_fsm=enable_workflow_fsm,
+            legacy_tools=legacy_tools,
+            profile=profile,
         )
 
     for line in sys.stdin:
@@ -685,11 +762,14 @@ def run_stdio_server(
 
 
 def create_http_sse_server(
-    host: str = "0.0.0.0",
+    host: str = "127.0.0.1",
     port: int = 8765,
     server: VerityDiscoveryMcpServer | None = None,
     unified_only: bool = False,
     enable_workflow_fsm: bool = False,
+    legacy_tools: bool = False,
+    profile: str | None = None,
+    auth_token: str | None = None,
 ) -> ThreadingHTTPServer:
     """Factory creating configured ThreadingHTTPServer for MCP SSE/HTTP JSON-RPC."""
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -702,14 +782,37 @@ def create_http_sse_server(
             context,
             unified_only=unified_only,
             enable_workflow_fsm=enable_workflow_fsm,
+            legacy_tools=legacy_tools,
+            profile=profile,
         )
+
+    import secrets
+
+    resolved_token = auth_token or secrets.token_urlsafe(32)
+    origin_state: dict[str, Any] = {"port": port, "token": resolved_token}
+
+    def _origin_allowed(origin: str | None) -> bool:
+        """Return True when ``origin`` is absent or a loopback origin."""
+        if not origin:
+            return True
+        allowed = {
+            f"http://127.0.0.1:{origin_state['port']}",
+            f"http://localhost:{origin_state['port']}",
+            f"http://[::1]:{origin_state['port']}",
+            "http://127.0.0.1",
+            "http://localhost",
+        }
+        return origin.rstrip("/") in allowed
 
     def _active_tool_count() -> int:
         """Return the tools/list size, honoring the server's ``unified_only`` mode."""
+        defs = getattr(server, "tool_definitions", None)
+        if callable(defs):
+            return len(defs())
         base = (
             len(UNIFIED_TOOL_DEFINITIONS)
             if getattr(server, "unified_only", False)
-            else len(TOOL_DEFINITIONS)
+            else len(CORE_TOOL_DEFINITIONS)
         )
         if getattr(server, "enable_workflow_fsm", False):
             base += len(WORKFLOW_TOOL_DEFINITIONS)
@@ -719,29 +822,58 @@ def create_http_sse_server(
         def log_message(self, format: str, *args: Any) -> None:
             pass  # Suppress default noisy stderr logging
 
+        def _cors_origin(self) -> str | None:
+            origin = self.headers.get("Origin")
+            if origin and _origin_allowed(origin):
+                return origin
+            return None
+
+        def _send_json(self, status: int, payload: dict[str, Any]) -> None:
+            body = json.dumps(payload).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            origin = self._cors_origin()
+            if origin:
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Vary", "Origin")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _reject(self, status: int) -> None:
+            body = json.dumps({"ok": False, "status": status}).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
         def do_GET(self) -> None:
+            if not _origin_allowed(self.headers.get("Origin")):
+                self._reject(403)
+                return
             if self.path in ("/health", "/healthz"):
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Access-Control-Allow-Origin", "*")
-                self.end_headers()
-                self.wfile.write(
-                    json.dumps({
+                self._send_json(
+                    200,
+                    {
                         "ok": True,
                         "status": "healthy",
                         "server": "verity-mcp-auditor",
                         "tools": _active_tool_count(),
-                    }).encode("utf-8")
+                    },
                 )
             elif self.path in ("/sse", "/events"):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
                 self.send_header("Cache-Control", "no-cache")
                 self.send_header("Connection", "keep-alive")
-                self.send_header("Access-Control-Allow-Origin", "*")
+                origin = self._cors_origin()
+                if origin:
+                    self.send_header("Access-Control-Allow-Origin", origin)
+                    self.send_header("Vary", "Origin")
                 self.end_headers()
                 client_host = self.headers.get("Host") or (
-                    f"127.0.0.1:{port}" if host == "0.0.0.0" else f"{host}:{port}"
+                    f"127.0.0.1:{origin_state['port']}"
                 )
                 endpoint_event = f"event: endpoint\ndata: http://{client_host}/messages\n\n"
                 self.wfile.write(endpoint_event.encode("utf-8"))
@@ -756,19 +888,24 @@ def create_http_sse_server(
                 except (BrokenPipeError, ConnectionResetError, Exception):
                     pass
             else:
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Access-Control-Allow-Origin", "*")
-                self.end_headers()
-                self.wfile.write(
-                    json.dumps({
+                self._send_json(
+                    200,
+                    {
                         "ok": True,
                         "server": "verity-mcp-auditor",
                         "tools": _active_tool_count(),
-                    }).encode("utf-8")
+                    },
                 )
 
         def do_POST(self) -> None:
+            if not _origin_allowed(self.headers.get("Origin")):
+                self._reject(403)
+                return
+            auth_header = self.headers.get("Authorization") or ""
+            expected = f"Bearer {origin_state['token']}"
+            if not secrets.compare_digest(auth_header, expected):
+                self._reject(401)
+                return
             content_len = int(self.headers.get("Content-Length", 0))
             post_body = self.rfile.read(content_len) if content_len > 0 else b"{}"
             try:
@@ -783,37 +920,47 @@ def create_http_sse_server(
 
             if resp is None:
                 self.send_response(204)
-                self.send_header("Access-Control-Allow-Origin", "*")
+                origin = self._cors_origin()
+                if origin:
+                    self.send_header("Access-Control-Allow-Origin", origin)
+                    self.send_header("Vary", "Origin")
                 self.end_headers()
                 return
 
-            resp_bytes = json.dumps(resp).encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(resp_bytes)))
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Access-Control-Allow-Headers", "*")
-            self.end_headers()
-            self.wfile.write(resp_bytes)
+            self._send_json(200, resp)
 
         def do_OPTIONS(self) -> None:
+            origin = self._cors_origin()
+            if self.headers.get("Origin") and origin is None:
+                self._reject(403)
+                return
             self.send_response(200)
-            self.send_header("Access-Control-Allow-Origin", "*")
+            if origin:
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, *")
+            self.send_header(
+                "Access-Control-Allow-Headers", "Content-Type, Authorization"
+            )
             self.end_headers()
 
     httpd = ThreadingHTTPServer((host, port), McpHttpHandler)
     httpd.daemon_threads = True
+    origin_state["port"] = httpd.server_address[1]
+    httpd.auth_token = resolved_token
+    httpd.bearer_token = resolved_token
     return httpd
 
 
 def run_http_sse_server(
-    host: str = "0.0.0.0",
+    host: str = "127.0.0.1",
     port: int = 8765,
     server: VerityDiscoveryMcpServer | None = None,
     unified_only: bool = False,
     enable_workflow_fsm: bool = False,
+    legacy_tools: bool = False,
+    profile: str | None = None,
+    auth_token: str | None = None,
 ) -> None:
     """Run lightweight HTTP/SSE JSON-RPC 2.0 server using Python standard library."""
     httpd = create_http_sse_server(
@@ -822,6 +969,9 @@ def run_http_sse_server(
         server=server,
         unified_only=unified_only,
         enable_workflow_fsm=enable_workflow_fsm,
+        legacy_tools=legacy_tools,
+        profile=profile,
+        auth_token=auth_token,
     )
     try:
         httpd.serve_forever()
@@ -832,12 +982,14 @@ def run_http_sse_server(
 
 
 def run_server(
-    host: str = "0.0.0.0",
+    host: str = "127.0.0.1",
     port: int = 8765,
     transport: str = "stdio",
     server: VerityDiscoveryMcpServer | None = None,
     unified_only: bool = False,
     enable_workflow_fsm: bool = False,
+    legacy_tools: bool = False,
+    profile: str | None = None,
 ) -> None:
     """Entrypoint to run the server in stdio or SSE/HTTP mode."""
     if transport == "stdio":
@@ -845,6 +997,8 @@ def run_server(
             server=server,
             unified_only=unified_only,
             enable_workflow_fsm=enable_workflow_fsm,
+            legacy_tools=legacy_tools,
+            profile=profile,
         )
     else:
         run_http_sse_server(
@@ -853,6 +1007,8 @@ def run_server(
             server=server,
             unified_only=unified_only,
             enable_workflow_fsm=enable_workflow_fsm,
+            legacy_tools=legacy_tools,
+            profile=profile,
         )
 
 

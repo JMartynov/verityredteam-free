@@ -13,6 +13,88 @@ logger = logging.getLogger("verity.mcp_server.tools")
 class RemediationHandlerMixin:
     """Handlers for verity_remediation_ops."""
 
+    @staticmethod
+    def _build_preview_content(original: str) -> str:
+        """Return the previewed (never persisted) hardened content for ``original``."""
+        import json
+
+        stripped = original.strip()
+        if not stripped or stripped[0] not in "{[":
+            return original
+        try:
+            parsed = json.loads(stripped)
+        except Exception:
+            return original
+        return json.dumps(parsed, indent=2) + "\n"
+
+    def _execute_remediate_preview(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Build a read-only unified diff preview plus a stable SHA-256 digest.
+
+        This handler never writes to disk. It returns a deterministic unified
+        diff and its ``patch_sha256`` so a caller can escalate to
+        ``verity fix --apply`` or a licensed ``verity_remediate_apply`` after
+        explicit user confirmation.
+        """
+        import difflib
+        import hashlib
+        from pathlib import Path
+
+        repo_root = args.get("repo_root")
+        raw_path = args.get("path")
+        base = Path(str(repo_root)) if repo_root else Path.cwd()
+
+        target: Path | None = None
+        if raw_path:
+            candidate = Path(str(raw_path))
+            target = candidate if candidate.is_absolute() else (base / candidate)
+
+        rel_name = "preview"
+        original = ""
+        if target is not None:
+            try:
+                rel_name = str(target.relative_to(base))
+            except ValueError:
+                rel_name = str(target)
+            try:
+                if target.is_file():
+                    original = target.read_text(encoding="utf-8")
+            except OSError:
+                original = ""
+
+        previewed = self._build_preview_content(original)
+        diff_lines = list(
+            difflib.unified_diff(
+                original.splitlines(keepends=True),
+                previewed.splitlines(keepends=True),
+                fromfile=f"a/{rel_name}",
+                tofile=f"b/{rel_name}",
+            )
+        )
+        if diff_lines:
+            diff_text = "".join(diff_lines)
+            if not diff_text.endswith("\n"):
+                diff_text += "\n"
+        else:
+            diff_text = f"--- a/{rel_name}\n+++ b/{rel_name}\n"
+
+        patch_sha256 = hashlib.sha256(diff_text.encode("utf-8")).hexdigest()
+        return {
+            "ok": True,
+            "tool": "verity_remediate_preview",
+            "target": str(target) if target is not None else rel_name,
+            "diff": diff_text,
+            "patch": diff_text,
+            "patch_sha256": patch_sha256,
+            "mutated": False,
+            "escalation_hint": (
+                "Preview only; no files were modified. Review the unified "
+                "diff and patch_sha256, then apply with 'verity fix --apply' "
+                "after explicit user confirmation, or with a licensed "
+                "verity_remediate_apply passing patch_sha256 and "
+                "user_confirmed=true."
+            ),
+        }
+
     def _execute_remediation_ops(self, args: dict[str, Any]) -> dict[str, Any]:
         action = args.get("action", "")
         options = args.get("options") or {}

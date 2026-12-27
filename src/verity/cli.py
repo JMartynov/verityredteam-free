@@ -2301,6 +2301,8 @@ def _cmd_serve_impl(args: argparse.Namespace) -> int:
         transport=args.transport,
         unified_only=getattr(args, "unified_only", False),
         enable_workflow_fsm=getattr(args, "enable_workflow_fsm", False),
+        legacy_tools=getattr(args, "legacy_tools", False),
+        profile=getattr(args, "profile", None),
     )
     return 0
 
@@ -3268,6 +3270,25 @@ def build_parser() -> argparse.ArgumentParser:
     )
     serve.add_argument("--host", default="127.0.0.1", help="Bind host for network transports.")
     serve.add_argument("--port", type=int, default=8765, help="Bind port for network transports.")
+    serve.add_argument(
+        "--legacy-tools",
+        dest="legacy_tools",
+        action="store_true",
+        default=False,
+        help=(
+            "Opt in to the legacy atomic tool surface "
+            "(e.g. discover_mcp_endpoints)."
+        ),
+    )
+    serve.add_argument(
+        "--profile",
+        choices=("db",),
+        default=None,
+        help=(
+            "Opt-in tool profile to expose extra tools "
+            "(e.g. 'db' for verity_database_guard/oracle)."
+        ),
+    )
     serve.add_argument(
         "--unified-only",
         action="store_true",

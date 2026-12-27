@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 # -----------------------------------------------------------------------------
 # 4 Unified Production MCP Tool Schemas (Toolhost / Action Dispatcher Pattern)
 # -----------------------------------------------------------------------------
@@ -653,3 +655,207 @@ LEGACY_TOOL_DEFINITIONS = [
 
 # Complete list of tool definitions exported by the MCP server
 TOOL_DEFINITIONS = UNIFIED_TOOL_DEFINITIONS + LEGACY_TOOL_DEFINITIONS
+
+# -----------------------------------------------------------------------------
+# M59 Collapsed Default Surface (3 read-only core tools + prompts)
+# -----------------------------------------------------------------------------
+_READ_ONLY_ANNOTATIONS: dict[str, bool] = {
+    "readOnlyHint": True,
+    "destructiveHint": False,
+}
+
+CORE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
+    {
+        "name": "verity_scan",
+        "description": (
+            "Read-only MCP security scan: discovers configured MCP servers, "
+            "fingerprints exposed tool contracts, and correlates known OSV "
+            "advisories. Never mutates files on disk."
+        ),
+        "annotations": dict(_READ_ONLY_ANNOTATIONS),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "description": "Scan action to perform (defaults to a scan).",
+                },
+                "repo_root": {
+                    "type": "string",
+                    "description": "Repository root directory to scan.",
+                },
+                "path": {
+                    "type": "string",
+                    "description": "Source path, directory, or config file to scan.",
+                },
+                "config_file": {
+                    "type": "string",
+                    "description": "Explicit MCP config file to scan.",
+                },
+                "schema_file": {
+                    "type": "string",
+                    "description": "JSON file with MCP tool definitions.",
+                },
+                "options": {
+                    "type": "object",
+                    "description": "Action-specific scan options.",
+                },
+            },
+        },
+    },
+    {
+        "name": "verity_policy_check",
+        "description": (
+            "Read-only policy evaluation: loads verity.toml policy/ignore "
+            "configuration for the workspace and reports the active policy "
+            "posture without modifying any files."
+        ),
+        "annotations": dict(_READ_ONLY_ANNOTATIONS),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "description": "Policy check action to perform.",
+                },
+                "repo_root": {
+                    "type": "string",
+                    "description": "Repository root directory to inspect.",
+                },
+                "path": {
+                    "type": "string",
+                    "description": "Target path used to resolve the project root.",
+                },
+                "config": {
+                    "type": "string",
+                    "description": "Explicit verity.toml policy config path.",
+                },
+                "options": {
+                    "type": "object",
+                    "description": "Action-specific policy options.",
+                },
+            },
+        },
+    },
+    {
+        "name": "verity_remediate_preview",
+        "description": (
+            "Read-only remediation preview: returns a unified diff plus "
+            "patch_sha256 for the proposed change without mutating any file "
+            "on disk. Applying the patch requires explicit user confirmation "
+            "via 'verity fix --apply' or a licensed verity_remediate_apply."
+        ),
+        "annotations": dict(_READ_ONLY_ANNOTATIONS),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "repo_root": {
+                    "type": "string",
+                    "description": "Repository root directory for the preview.",
+                },
+                "path": {
+                    "type": "string",
+                    "description": "Target file to preview remediation for.",
+                },
+                "finding_id": {
+                    "type": "string",
+                    "description": "Optional finding identifier driving the preview.",
+                },
+                "options": {
+                    "type": "object",
+                    "description": "Optional preview-specific configuration.",
+                },
+            },
+        },
+    },
+]
+
+PRO_REMEDIATE_APPLY_TOOL_DEFINITION: dict[str, Any] = next(
+    definition
+    for definition in UNIFIED_TOOL_DEFINITIONS
+    if definition["name"] == "verity_remediate_apply"
+)
+
+_DB_TOOL_NAMES = frozenset({"verity_database_guard", "verity_database_oracle"})
+
+DB_PROFILE_TOOL_DEFINITIONS: list[dict[str, Any]] = [
+    definition
+    for definition in UNIFIED_TOOL_DEFINITIONS
+    if definition["name"] in _DB_TOOL_NAMES
+]
+
+PROMPT_DEFINITIONS: list[dict[str, Any]] = [
+    {
+        "name": "audit_workspace_security",
+        "description": (
+            "Guided workflow that audits the workspace for exposed MCP "
+            "servers, insecure tool contracts, and plaintext credentials."
+        ),
+        "arguments": [
+            {
+                "name": "repo_root",
+                "description": "Workspace root to audit (defaults to cwd).",
+                "required": False,
+            }
+        ],
+    },
+    {
+        "name": "audit_mcp_configs",
+        "description": (
+            "Guided workflow that audits local MCP client configuration files "
+            "for risky transports, secret leakage, and unapproved servers."
+        ),
+        "arguments": [
+            {
+                "name": "path",
+                "description": "Directory or config path to audit.",
+                "required": False,
+            }
+        ],
+    },
+]
+
+_PROMPT_TEXTS: dict[str, str] = {
+    "audit_workspace_security": (
+        "Audit the MCP security posture of the workspace at {repo_root}. "
+        "Start with verity_scan over the repository root, then call "
+        "verity_policy_check to confirm the active policy. For any finding "
+        "that requires a change, call verity_remediate_preview to obtain a "
+        "unified diff and patch_sha256, and report the result to the user "
+        "for explicit confirmation before any file is modified."
+    ),
+    "audit_mcp_configs": (
+        "Inspect MCP client configuration files under {path} for insecure "
+        "transports, plaintext secrets, and unpinned servers. Use verity_scan "
+        "with the config path, summarise findings by severity, and propose "
+        "remediations via verity_remediate_preview without writing to disk."
+    ),
+}
+
+
+def get_prompt_messages(
+    name: str, arguments: dict[str, Any] | None = None
+) -> dict[str, Any] | None:
+    """Return the MCP ``prompts/get`` payload for ``name``, or ``None``."""
+    template = _PROMPT_TEXTS.get(name)
+    if template is None:
+        return None
+    args = arguments or {}
+    if name == "audit_workspace_security":
+        text = template.format(repo_root=str(args.get("repo_root") or "."))
+    else:
+        text = template.format(path=str(args.get("path") or "."))
+    description = next(
+        (
+            prompt["description"]
+            for prompt in PROMPT_DEFINITIONS
+            if prompt["name"] == name
+        ),
+        "",
+    )
+    return {
+        "description": description,
+        "messages": [
+            {"role": "user", "content": {"type": "text", "text": text}}
+        ],
+    }

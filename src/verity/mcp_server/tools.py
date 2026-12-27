@@ -122,12 +122,25 @@ class VerityToolDispatcher(
         """Dispatch and execute an MCP tool invocation."""
         res: dict[str, Any]
 
+        # 0. Collapsed Default Surface (M59)
+        if tool_name == "verity_scan":
+            res = self._execute_verity_scan(arguments)
+        elif tool_name == "verity_policy_check":
+            res = self._execute_verity_policy_check(arguments)
+        elif tool_name == "verity_remediate_preview":
+            res = self._execute_remediate_preview(arguments)
         # 1. Unified Tools Dispatch
-        if tool_name == "verity_remediate_apply":
+        elif tool_name == "verity_remediate_apply":
             if self._remediate_apply_provider is None:
                 res = pro_feature_required_response(
                     "verity_remediate_apply",
                     "Gated source-code patch application requires Verity Pro.",
+                    free_alternative=(
+                        "Call verity_remediate_preview to obtain the unified "
+                        "diff and patch_sha256, then apply it with "
+                        "'verity fix --apply' after explicit user "
+                        "confirmation, or upgrade to verity-pro."
+                    ),
                 )
             else:
                 res = self._remediate_apply_provider(arguments)

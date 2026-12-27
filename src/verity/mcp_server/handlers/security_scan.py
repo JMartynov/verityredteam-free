@@ -76,6 +76,76 @@ def _load_sources(
 class SecurityScanHandlerMixin(CompositeAuditHandlerMixin):
     """Handlers for verity_security_scan."""
 
+    @staticmethod
+    def _collapse_scan_args(args: dict[str, Any]) -> dict[str, Any]:
+        """Normalise collapsed surface arguments into scanner options."""
+        raw_options = args.get("options")
+        options: dict[str, Any] = (
+            dict(raw_options) if isinstance(raw_options, dict) else {}
+        )
+        for key, value in args.items():
+            if key in ("action", "options") or value is None:
+                continue
+            options.setdefault(key, value)
+        if "repo_root" in options and "path" not in options:
+            options["path"] = options["repo_root"]
+        return options
+
+    def _execute_verity_scan(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Back the collapsed ``verity_scan`` read-only tool."""
+        options = self._collapse_scan_args(args)
+        raw_action = args.get("action")
+        if isinstance(raw_action, str) and raw_action and raw_action != "scan":
+            action = raw_action
+        elif options.get("path"):
+            action = "scan_ast_code"
+        else:
+            action = "scan_client_configs"
+        res = self._execute_security_scan(
+            {"action": action, "options": options}
+        )
+        res.setdefault("tool", "verity_scan")
+        res.setdefault("read_only", True)
+        return res
+
+    def _execute_verity_policy_check(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Back the collapsed ``verity_policy_check`` read-only tool."""
+        options = self._collapse_scan_args(args)
+        target_path = options.get("path") or options.get("repo_root") or "."
+        try:
+            project_root = resolve_project_root([str(target_path)])
+        except Exception:  # pragma: no cover - defensive
+            project_root = Path(str(target_path))
+
+        config_arg = options.get("config")
+        try:
+            policy = load_policy_config(project_root, config_arg)
+        except (PolicyValidationError, FileNotFoundError) as exc:
+            return {
+                "ok": False,
+                "tool": "verity_policy_check",
+                "read_only": True,
+                "project_root": str(project_root),
+                "error": str(exc),
+            }
+
+        return {
+            "ok": True,
+            "tool": "verity_policy_check",
+            "read_only": True,
+            "project_root": str(project_root),
+            "config_path": str(config_arg) if config_arg else str(
+                project_root / "verity.toml"
+            ),
+            "policy": {
+                "ignores": len(getattr(policy, "ignores", None) or []),
+                "allowlists": len(getattr(policy, "allowlists", None) or []),
+                "expired_warnings": list(
+                    getattr(policy, "expired_warnings", None) or []
+                ),
+            },
+        }
+
     def _augment_findings(
         self,
         findings: list[dict[str, Any]],

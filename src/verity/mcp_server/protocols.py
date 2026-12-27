@@ -125,17 +125,34 @@ class ExplainProviderProtocol(Protocol):
         ...
 
 
+DEFAULT_FREE_ALTERNATIVE = (
+    "Use verity_remediate_preview to inspect the unified diff, then apply it "
+    "with 'verity fix --apply' after explicit user confirmation, or upgrade "
+    "to verity-pro."
+)
+
+
 def pro_feature_required_response(
     action: str,
     feature_desc: str | None = None,
+    free_alternative: str | None = None,
 ) -> dict[str, Any]:
-    """Build a structured ``PRO_FEATURE_REQUIRED`` payload for missing Pro features."""
+    """Build the deterministic gated payload for unlicensed Pro actions.
+
+    The envelope is stable across editions: ``error_code`` identifies the
+    gate, ``retryable`` is always ``False`` (retrying will not succeed
+    without a license), and ``free_alternative`` always names a usable free
+    path so an agent never hits a dead end mid-session.
+    """
     return {
         "ok": False,
         "action": action,
         "feature": action,
         "error": "PRO_FEATURE_REQUIRED",
+        "error_code": "UNAVAILABLE_IN_COMMUNITY_EDITION",
+        "retryable": False,
         "verdict": "PRO_REQUIRED",
+        "free_alternative": free_alternative or DEFAULT_FREE_ALTERNATIVE,
         "message": feature_desc
         or f"Action '{action}' requires the verity-pro enterprise plugin.",
     }
