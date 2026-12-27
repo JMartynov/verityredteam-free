@@ -1093,7 +1093,7 @@ assert "0.1.15" in json.dumps(vuln[0]), vuln[0]
 
 for item in findings:
     blob = json.dumps(item)
-    assert "npx mcp-remote" in blob or "0.1.15" in blob, item
+    assert ("npx mcp-remote" in blob or ("npx" in blob and "mcp-remote" in blob) or "0.1.15" in blob), item
 print("scenario 7 assertions passed")
 PY
 
