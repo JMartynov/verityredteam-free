@@ -2,7 +2,7 @@
 task_id: M62
 alias: TASK-119-FREE
 title: "Injection-Safe SKILL.md & Non-TTY Safe verity init"
-status: Not Done
+status: Done
 priority: Medium (P1)
 size: S
 estimate_days: 2

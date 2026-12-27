@@ -2,7 +2,7 @@
 task_id: M71
 alias: TASK-128-FREE
 title: "Targeted Upstream Disclosure & Embargo Guard"
-status: Not Done
+status: Done
 priority: Medium (P1)
 size: M
 estimate_days: 3

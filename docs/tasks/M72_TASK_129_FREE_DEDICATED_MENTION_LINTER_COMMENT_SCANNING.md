@@ -2,7 +2,7 @@
 task_id: M72
 alias: TASK-129-FREE
 title: "Dedicated Mention Linter, Comment Scanning & Maintainer Bypass"
-status: Not Done
+status: Done
 priority: Medium (P1)
 size: S
 estimate_days: 2

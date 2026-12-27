@@ -2,7 +2,7 @@
 task_id: M63
 alias: TASK-120-FREE
 title: "verity doctor [--format json] [--smoke] Health & Spawnability Diagnostics"
-status: Not Done
+status: Done
 priority: Medium (P1)
 size: M
 estimate_days: 3

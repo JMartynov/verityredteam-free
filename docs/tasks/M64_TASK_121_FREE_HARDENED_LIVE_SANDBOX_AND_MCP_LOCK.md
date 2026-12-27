@@ -2,7 +2,7 @@
 task_id: M64
 alias: TASK-121-FREE
 title: "Hardened --live MCP Sandboxing & .verity/mcp-lock.json Supply-Chain Pinning"
-status: Not Done
+status: Done
 priority: Medium (P1)
 size: L
 estimate_days: 4

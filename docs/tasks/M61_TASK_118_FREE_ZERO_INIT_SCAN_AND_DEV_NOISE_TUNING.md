@@ -2,7 +2,7 @@
 task_id: M61
 alias: TASK-118-FREE
 title: "Zero-Init verity scan . (Project-Scoped Default) & Dev Loopback Noise Tuning"
-status: Not Done
+status: Done
 priority: High (P0)
 size: S
 estimate_days: 2

@@ -2,7 +2,7 @@
 task_id: M59
 alias: TASK-116-FREE
 title: "Collapse Default verity serve MCP Surface to 3 Core Tools & Omit Unlicensed Pro Actions"
-status: Not Done
+status: Done
 priority: High (P0)
 size: M
 estimate_days: 3

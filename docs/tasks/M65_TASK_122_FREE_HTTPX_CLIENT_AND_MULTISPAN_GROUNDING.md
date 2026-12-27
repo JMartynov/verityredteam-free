@@ -2,7 +2,7 @@
 task_id: M65
 alias: TASK-122-FREE
 title: "Production httpx Client & Multi-Span Grounding for verity scan --llm-assist"
-status: Not Done
+status: Done
 priority: Medium (P1)
 size: M
 estimate_days: 3

@@ -2,7 +2,7 @@
 task_id: M75
 alias: TASK-132-FREE
 title: "OSV.dev & Downstream Consumer Verification"
-status: Not Done
+status: Done
 priority: Medium (P1)
 size: S
 estimate_days: 2

@@ -2,7 +2,7 @@
 task_id: M58
 alias: TASK-115-FREE
 title: "LLM-Safe JSON Envelope, Structured Error Codes & Compliance Control Matrix"
-status: Not Done
+status: Done
 priority: High (P0)
 size: S
 estimate_days: 2

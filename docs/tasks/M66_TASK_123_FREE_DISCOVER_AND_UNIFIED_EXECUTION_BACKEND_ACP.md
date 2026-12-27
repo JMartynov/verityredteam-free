@@ -2,7 +2,7 @@
 task_id: M66
 alias: TASK-123-FREE
 title: "Local CLI Discovery (verity discover) & Unified ExecutionBackend + ACP"
-status: Not Done
+status: Done
 priority: Low (P2)
 size: L
 estimate_days: 5
