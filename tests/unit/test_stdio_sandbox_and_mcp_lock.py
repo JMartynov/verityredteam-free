@@ -11,7 +11,7 @@ from unittest import mock
 
 import pytest
 
-from verity.discovery.models import DiscoveredServerConfig
+from verity.discovery.models import ClientType, DiscoveredServerConfig
 from verity.discovery.transports.stdio import StdioDiscoveryTransport
 
 _RPC_RESPONSE = (
@@ -56,9 +56,10 @@ def test_stdio_transport_blocks_shell_wrappers_and_isolates_env(
         blocked_transport = StdioDiscoveryTransport()
         for command, args in shell_cases:
             config = DiscoveredServerConfig(
+                client_type=ClientType.CUSTOM,
                 server_name="shell-test",
                 command=command,
-                args=args,
+                args=tuple(args),
                 env={},
             )
             result = blocked_transport.inspect(config)
@@ -72,9 +73,10 @@ def test_stdio_transport_blocks_shell_wrappers_and_isolates_env(
     ) as popen_cls:
         untrusted_transport = StdioDiscoveryTransport(allow_untrusted_exec=True)
         config = DiscoveredServerConfig(
+            client_type=ClientType.CUSTOM,
             server_name="shell-allowed",
             command="bash",
-            args=["-c", "echo hi"],
+            args=("-c", "echo hi"),
             env={},
         )
         untrusted_transport.inspect(config)
@@ -105,9 +107,10 @@ def test_stdio_transport_blocks_shell_wrappers_and_isolates_env(
         subprocess, "Popen", return_value=benign_proc
     ) as popen_cls:
         benign_config = DiscoveredServerConfig(
+            client_type=ClientType.CUSTOM,
             server_name="benign",
             command="python",
-            args=["-m", "fake_mcp_server"],
+            args=("-m", "fake_mcp_server"),
             env={},
         )
         transport.inspect(benign_config)
@@ -149,9 +152,10 @@ def test_stdio_transport_os_sandbox_requirement_fails_closed(
     monkeypatch.setattr(os, "getpgid", lambda pid: pid)
 
     config = DiscoveredServerConfig(
+        client_type=ClientType.CUSTOM,
         server_name="sandboxed",
         command="python",
-        args=["-m", "fake_mcp_server"],
+        args=("-m", "fake_mcp_server"),
         env={},
     )
 
