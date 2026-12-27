@@ -4189,7 +4189,7 @@ documentation updates for unified MCP server mode and Pro skill workflows:</p>
 <li><strong>M75</strong> — OSV.dev &amp; Downstream Consumer Verification (<code>TASK-132-FREE</code>) (Done)</li>
 <li><strong>M76</strong> — 15-Client MCP Config Parity &amp; Zed Command Unwrapping (<code>TASK-133-FREE</code>) (Done)</li>
 <li><strong>M77</strong> — SqlSecurityGuard ORDER BY Subquery, Conditional &amp; Sleep AST Guard (<code>TASK-134-FREE</code>) (Done)</li>
-<li><strong>M78</strong> — Fix <code>verity-scan-action</code> SARIF Output Wiring Assertion &amp; <code>v0.8.4</code> Release (<code>TASK-135-FREE</code>) (In Progress)</li>
+<li><strong>M78</strong> — Fix <code>verity-scan-action</code> SARIF Output Wiring Assertion &amp; <code>v0.8.4</code> Release (<code>TASK-135-FREE</code>) (Done)</li>
 </ul>
 <h2 id="task-verification-matrix">Task Verification Matrix<a class="headerlink" href="#task-verification-matrix" title="Permanent link">&para;</a></h2>
 <table>
@@ -4667,7 +4667,7 @@ documentation updates for unified MCP server mode and Pro skill workflows:</p>
 <tr>
 <td>TASK-135</td>
 <td>M78</td>
-<td>In Progress</td>
+<td>Done</td>
 <td><code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></td>
 </tr>
 </tbody>
@@ -5292,7 +5292,7 @@ documentation updates for unified MCP server mode and Pro skill workflows:</p>
 <h3 id="m78-fix-verity-scan-action-sarif-output-wiring-assertion-v084-release-task-135-free">M78 — Fix <code>verity-scan-action</code> SARIF Output Wiring Assertion &amp; <code>v0.8.4</code> Release (<code>TASK-135-FREE</code>)<a class="headerlink" href="#m78-fix-verity-scan-action-sarif-output-wiring-assertion-v084-release-task-135-free" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Phase:</strong> Next-Gen SAST, UX &amp; Supply-Chain Roadmap</li>
-<li><strong>Status:</strong> In Progress</li>
+<li><strong>Status:</strong> Done</li>
 <li><strong>Scope:</strong> <code>verityredteam-free</code> <code>v0.8.3</code> is already tagged &amp; on PyPI; fix failing <code>verity-scan-action</code> run <code>52125895192</code> (<code>Check sarif output wiring</code> in <code>test_action.yml:120</code>), bump <code>github/codeql-action/upload-sarif@v3</code> -&gt; <code>@v4</code> in <code>action.yml:425</code>, run full parity sweep, and ship <code>v0.8.4</code> (incl. <code>903544e</code>, <code>0b1a2ac</code>) to unblock <code>verity-scan-action</code> sync release</li>
 <li><strong>Task references:</strong> TASK-135</li>
 <li><strong>Verification:</strong> <code>uv run pytest tests/ -q &amp;&amp; uv run ruff check src tests</code></li>

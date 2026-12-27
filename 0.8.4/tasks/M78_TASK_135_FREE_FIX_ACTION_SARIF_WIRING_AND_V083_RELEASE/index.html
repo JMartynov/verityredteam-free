@@ -1782,7 +1782,12 @@
 <ul>
 <li>[x] <code>AC-78.1</code> update <code>verity-scan-action/.github/workflows/test_action.yml</code> (<code>sarif-generated == "true"</code> + non-empty <code>sarif-file</code>) — fixed on <code>verity-scan-action</code> <code>0c37951</code> (CI run <code>52144227491</code> passed)</li>
 <li>[x] <code>AC-78.2</code> bump <code>github/codeql-action/upload-sarif@v3</code> -&gt; <code>@v4</code> in <code>verityredteam-free/action.yml</code> (<code>action.yml:425</code>) and verify parity tests pass</li>
-<li>[ ] <code>AC-78.3</code> ship <code>verityredteam-free</code> <code>v0.8.4</code> (<code>upload-sarif@v4</code> + full parity sweep + <code>903544e</code>, <code>0b1a2ac</code>), and confirm <code>Sync Action &amp; Update Release</code> passes all 5 E2E jobs and publishes the <code>verity-scan-action</code> sync release (<code>verityredteam-free</code> <code>v0.8.3</code> is already tagged and on PyPI)</li>
+<li>[x] <code>AC-78.3</code> ship <code>verityredteam-free</code> <code>v0.8.4</code> (<code>upload-sarif@v4</code> + full parity sweep + <code>903544e</code>, <code>0b1a2ac</code>), and confirm <code>Sync Action &amp; Update Release</code> passes all 5 E2E jobs and publishes the <code>verity-scan-action</code> sync release (<code>verityredteam-free</code> <code>v0.8.3</code> is already tagged and on PyPI)</li>
+<li><code>Publish to PyPI</code>: run <code>52145659424</code> (<code>verity-redteam-core==0.8.4</code> live)</li>
+<li>GitHub Release: <code>v0.8.4</code> (8 assets incl. wheel, sdist, <code>SHA256SUMS*</code>, 4 PyApp binaries)</li>
+<li>Container &amp; docs pipelines: Docker <code>52144695139</code>, e2e-containers <code>52144695122</code>, Pages <code>52144690801</code> / <code>52144748786</code>, CI <code>52145656700</code>, <code>Test Verity Action</code> <code>52145656625</code></li>
+<li>Homebrew Tap: <code>52148378009</code> (PR #23 merged)</li>
+<li><code>verity-scan-action</code>: <code>52144739105</code> (7/7 E2E green, <code>v1.0.37</code> released at <code>a7d113d</code>, floating <code>v1</code> at <code>56f107ea</code>, <code>rev: v0.8.4</code>)</li>
 </ul>
 
 
