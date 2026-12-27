@@ -14,7 +14,7 @@ from verity import cli
 from verity.fingerprint.matcher import FingerprintMatcher
 from verity.lookup.engine import VulnerabilityLookupEngine
 from verity.mcp_server.bootstrap import ServerContext
-from verity.mcp_server.schemas import TOOL_DEFINITIONS, UNIFIED_TOOL_DEFINITIONS
+from verity.mcp_server.schemas import UNIFIED_TOOL_DEFINITIONS
 from verity.mcp_server.server import VerityDiscoveryMcpServer, create_http_sse_server
 from verity.mcp_server.tools import VerityToolDispatcher
 from verity.scanner.dual_path_router import (
@@ -379,7 +379,7 @@ def _fetch_health_tools_count(server: VerityDiscoveryMcpServer) -> int:
 
 
 def test_serve_unified_only() -> None:
-    """AC-37.4: unified_only=True exposes only 4 unified tools; default preserves legacy tools."""
+    """AC-37.4 / M59: unified_only exposes 5 unified tools, default exposes 3 core tools, legacy_tools=True adds legacy tools."""
     unified_server = VerityDiscoveryMcpServer(_make_context(), unified_only=True)
     unified_list = unified_server.handle_request(
         {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
@@ -390,18 +390,43 @@ def test_serve_unified_only() -> None:
     assert [t["name"] for t in unified_tools] == [t["name"] for t in UNIFIED_TOOL_DEFINITIONS]
     assert _fetch_health_tools_count(unified_server) == 5
 
-    # Default (unified_only=False) preserves legacy tools alongside unified tools
+    # Default (unified_only=False) exposes the 3 core tools (M59 collapse)
     default_server = VerityDiscoveryMcpServer(_make_context())
     default_list = default_server.handle_request(
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}
     )
     assert default_list is not None
     default_tools = default_list["result"]["tools"]
-    assert len(default_tools) == len(TOOL_DEFINITIONS)
-    assert len(default_tools) > 4
-    assert _fetch_health_tools_count(default_server) == len(TOOL_DEFINITIONS)
+    assert len(default_tools) == 3
+    assert {t["name"] for t in default_tools} == {
+        "verity_scan",
+        "verity_policy_check",
+        "verity_remediate_preview",
+    }
+    assert _fetch_health_tools_count(default_server) == 3
 
-    # CLI parser supports --unified-only on `verity serve`
+    # legacy_tools=True exposes the 3 core tools plus the 5 legacy tool names
+    legacy_expected = {
+        "verity_scan",
+        "verity_policy_check",
+        "verity_remediate_preview",
+        "audit_and_generate_exploit_plan",
+        "discover_client_environment",
+        "discover_mcp_endpoints",
+        "fingerprint_mcp_server",
+        "lookup_mcp_vulnerabilities",
+    }
+    legacy_server = VerityDiscoveryMcpServer(_make_context(), legacy_tools=True)
+    legacy_list = legacy_server.handle_request(
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/list", "params": {}}
+    )
+    assert legacy_list is not None
+    legacy_tools = legacy_list["result"]["tools"]
+    assert len(legacy_tools) == len(legacy_expected)
+    assert {t["name"] for t in legacy_tools} == legacy_expected
+    assert _fetch_health_tools_count(legacy_server) == len(legacy_expected)
+
+    # CLI parser supports --unified-only and --legacy-tools on `verity serve`
     parser = cli.build_parser()
     parsed_unified = parser.parse_args(["serve", "--unified-only"])
     assert parsed_unified.unified_only is True

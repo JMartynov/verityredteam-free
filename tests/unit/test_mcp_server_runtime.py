@@ -53,9 +53,26 @@ def test_tools_list(server: VerityDiscoveryMcpServer) -> None:
     resp = server.handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
     assert resp is not None
     names = {t["name"] for t in resp["result"]["tools"]}
-    assert "verity_database_guard" in names
-    assert "verity_database_oracle" in names
-    assert "verity_remediation_ops" in names
+    assert names == {
+        "verity_scan",
+        "verity_policy_check",
+        "verity_remediate_preview",
+    }
+    assert len(names) == 3
+
+    legacy_server = VerityDiscoveryMcpServer(server.context, legacy_tools=True)
+    legacy_resp = legacy_server.handle_request(
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/list"}
+    )
+    assert legacy_resp is not None
+    legacy_names = {t["name"] for t in legacy_resp["result"]["tools"]}
+    assert legacy_names == names | {
+        "audit_and_generate_exploit_plan",
+        "discover_client_environment",
+        "discover_mcp_endpoints",
+        "fingerprint_mcp_server",
+        "lookup_mcp_vulnerabilities",
+    }
 
 
 def test_database_guard_validate_sql_query(server: VerityDiscoveryMcpServer) -> None:

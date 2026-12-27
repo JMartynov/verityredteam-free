@@ -195,8 +195,10 @@ def test_cli_scan_sarif_requires_pro(monkeypatch, capsys):
     monkeypatch.setattr(cli, "_pro_plugin_available", lambda: False)
     exit_code = cli.main(["scan", "--format", "sarif"])
     captured = capsys.readouterr()
-    assert exit_code == 2
-    assert "verity-pro" in captured.out
+    assert exit_code in (0, 1)
+    sarif = json.loads(captured.out)
+    assert sarif["version"] == "2.1.0"
+    assert "runs" in sarif
 
 
 def test_cli_test_sql_valid_select_returns_zero(capsys):

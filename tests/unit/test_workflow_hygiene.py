@@ -1100,9 +1100,9 @@ def test_action_benign_and_malicious_fixture_contracts(tmp_path: Path) -> None:
     assert rc_c == 0
     assert out_c["findings-count"] == "0"
     assert out_c["has-critical-or-high"] == "false"
-    assert out_c["sarif-generated"] == "false"
+    assert out_c["sarif-generated"] == "true"
     assert out_c["exit-code"] == "0"
-    assert not (dir_c / "verity-results.sarif").exists()
+    assert (dir_c / "verity-results.sarif").is_file()
     assert "# Verity Scan Report" in sum_c
 
     vuln_ws = tmp_path / "vuln_ws"
@@ -1125,9 +1125,9 @@ def test_action_benign_and_malicious_fixture_contracts(tmp_path: Path) -> None:
     assert rc_v == 1
     assert int(out_v["findings-count"]) >= 2
     assert out_v["has-critical-or-high"] == "true"
-    assert out_v["sarif-generated"] == "false"
+    assert out_v["sarif-generated"] == "true"
     assert out_v["exit-code"] == "1"
-    assert not (dir_v / "verity-results.sarif").exists()
+    assert (dir_v / "verity-results.sarif").is_file()
     assert "VERITY-AST-CWE-94-EVAL" in sum_v
 
     # Mock Pro SARIF plugin exporter -> emits SARIF with %SRCROOT% and sarif-generated=true
