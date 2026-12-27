@@ -6,6 +6,7 @@ import contextlib
 import json
 import logging
 import os
+import selectors
 import shutil
 import signal
 import subprocess
@@ -82,6 +83,7 @@ class StdioDiscoveryTransport(BaseDiscoveryTransport):
         self.require_os_sandbox = require_os_sandbox
         self.use_os_sandbox = use_os_sandbox
         self.max_line_bytes = max_line_bytes
+        self._stdout_buffers: dict[int, bytearray] = {}
 
     def _blocked_shell_reason(
         self, config: DiscoveredServerConfig
@@ -371,17 +373,100 @@ class StdioDiscoveryTransport(BaseDiscoveryTransport):
             )
         finally:
             if proc is not None:
+                self._stdout_buffers.pop(id(proc), None)
                 self._terminate_process_group(proc)
             isolated_dir.cleanup()
 
     def _read_jsonrpc_response(
         self, proc: subprocess.Popen, timeout: float
     ) -> dict[str, Any] | None:
-        """Read single JSON-RPC message from process stdout."""
+        """Read a single JSON-RPC message with incremental timeout and byte cap."""
         if not proc.stdout:
             return None
-        start = time.time()
-        while time.time() - start < timeout:
+        deadline = time.monotonic() + timeout
+        buf = self._stdout_buffers.setdefault(id(proc), bytearray())
+
+        def _consume_buffered_line() -> tuple[dict[str, Any] | None, bool]:
+            """Consume complete lines from ``buf``; return ``(msg, oversized)``."""
+            while True:
+                nl_idx = buf.find(b"\n")
+                cr_idx = buf.find(b"\r")
+                if nl_idx == -1 and cr_idx == -1:
+                    if len(buf) > self.max_line_bytes:
+                        logger.warning(
+                            "Rejecting oversized JSON-RPC line (> %d bytes)",
+                            self.max_line_bytes,
+                        )
+                        buf.clear()
+                        return None, True
+                    return None, False
+                if nl_idx == -1:
+                    end_idx = cr_idx
+                elif cr_idx == -1:
+                    end_idx = nl_idx
+                else:
+                    end_idx = min(nl_idx, cr_idx)
+                raw_line = bytes(buf[:end_idx])
+                consume = end_idx + 1
+                if (
+                    buf[end_idx : end_idx + 1] == b"\r"
+                    and end_idx + 1 < len(buf)
+                    and buf[end_idx + 1 : end_idx + 2] == b"\n"
+                ):
+                    consume += 1
+                del buf[:consume]
+                if len(raw_line) > self.max_line_bytes:
+                    logger.warning(
+                        "Rejecting oversized JSON-RPC line (> %d bytes)",
+                        self.max_line_bytes,
+                    )
+                    return None, True
+                line_str = raw_line.decode("utf-8", errors="replace").strip()
+                if line_str.startswith("{") and line_str.endswith("}"):
+                    try:
+                        return json.loads(line_str), False
+                    except json.JSONDecodeError:
+                        continue
+
+        if sys.platform != "win32":
+            fd: int | None = None
+            try:
+                fd = proc.stdout.fileno()
+            except (AttributeError, OSError, ValueError):
+                fd = None
+            if fd is not None:
+                sel = selectors.DefaultSelector()
+                try:
+                    sel.register(fd, selectors.EVENT_READ)
+                    while True:
+                        msg, oversized = _consume_buffered_line()
+                        if oversized:
+                            return None
+                        if msg is not None:
+                            return msg
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0:
+                            return None
+                        try:
+                            events = sel.select(timeout=min(remaining, 0.1))
+                        except (BlockingIOError, InterruptedError):
+                            continue
+                        if not events:
+                            if proc.poll() is not None:
+                                return None
+                            continue
+                        try:
+                            chunk = os.read(fd, 4096)
+                        except (BlockingIOError, InterruptedError):
+                            continue
+                        if not chunk:
+                            return None
+                        buf.extend(chunk)
+                except (OSError, ValueError):
+                    return None
+                finally:
+                    sel.close()
+        while time.monotonic() < deadline:
             line = proc.stdout.readline()
             if line:
                 if len(line.encode("utf-8")) > self.max_line_bytes:
@@ -394,7 +479,7 @@ class StdioDiscoveryTransport(BaseDiscoveryTransport):
                 if line_str.startswith("{") and line_str.endswith("}"):
                     try:
                         return json.loads(line_str)
-                    except Exception:
+                    except json.JSONDecodeError:
                         pass
             elif proc.poll() is not None:
                 break

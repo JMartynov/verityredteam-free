@@ -962,6 +962,26 @@ def _grounding_feedback(rejected: Sequence[GroundedFinding]) -> str:
     )
 
 
+def _finding_dedup_key(
+    finding: GroundedFinding,
+) -> tuple[str, str, tuple[tuple[str, int, int, str], ...]]:
+    return (
+        finding.rule_id,
+        finding.file_path,
+        tuple(
+            sorted(
+                (
+                    span.file_path,
+                    span.start_line,
+                    span.end_line,
+                    _normalize_ws(span.excerpt or ""),
+                )
+                for span in finding.spans
+            )
+        ),
+    )
+
+
 def verify_multi_span_grounding(
     findings: Sequence[GroundedFinding],
     sources: dict[str, str],
@@ -974,13 +994,17 @@ def verify_multi_span_grounding(
 ) -> list[GroundedFinding]:
     """Verify every span in each finding; retry and discard ungrounded ones."""
     accepted: list[GroundedFinding] = []
+    seen_keys: set[tuple[str, str, tuple[tuple[str, int, int, str], ...]]] = set()
     pending: list[GroundedFinding] = list(findings)
     retries_remaining = max(0, max_retries)
     while pending:
         rejected: list[GroundedFinding] = []
         for finding in pending:
             if _is_finding_grounded(finding, sources):
-                accepted.append(finding)
+                key = _finding_dedup_key(finding)
+                if key not in seen_keys:
+                    seen_keys.add(key)
+                    accepted.append(finding)
             else:
                 rejected.append(finding)
         if not rejected:

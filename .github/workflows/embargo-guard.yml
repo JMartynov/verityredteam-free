@@ -8,7 +8,6 @@ on:
       - SECURITY.md
       - docs/ecosystem/disclosure_templates.md
       - .github/ISSUE_TEMPLATE/**
-      - data/vulnerabilities/**
       - scripts/check_embargo.py
       - .github/workflows/embargo-guard.yml
 
