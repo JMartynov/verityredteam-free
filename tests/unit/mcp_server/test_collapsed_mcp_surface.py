@@ -16,6 +16,7 @@ import threading
 import urllib.error
 import urllib.request
 from typing import TYPE_CHECKING, Any
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -43,11 +44,20 @@ def _make_free_server(
 ) -> VerityDiscoveryMcpServer:
     """Instantiate a free-edition server with Pro plugin loading disabled."""
     monkeypatch.setattr(
-        "verity.mcp_server.bootstrap.discover_and_load_plugins",
-        lambda *_args, **_kwargs: None,
+        "verity.mcp_server.plugin_loader.discover_and_load_plugins",
+        lambda _d: [],
         raising=False,
     )
-    return VerityDiscoveryMcpServer(context=ServerContext(), **kwargs)
+    monkeypatch.setattr(
+        "verity.mcp_server.plugin_loader.register_in_tree_pro_defaults",
+        lambda _d: None,
+        raising=False,
+    )
+    context = ServerContext(
+        fingerprint_matcher=MagicMock(),
+        vuln_engine=MagicMock(),
+    )
+    return VerityDiscoveryMcpServer(context=context, **kwargs)
 
 
 def _tool_names(server: VerityDiscoveryMcpServer) -> list[str]:
