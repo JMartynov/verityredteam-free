@@ -16,12 +16,21 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
-__all__ = ["JsoncPatcher"]
+__all__ = [
+    "JsoncPatcher",
+    "JsoncToken",
+    "patch_server_config_file",
+    "patch_top_level_server_text",
+    "remove_server_entry_file",
+    "set_top_level_jsonc_key",
+    "tokenize_jsonc",
+]
 
 
 class JsoncPatcher:
@@ -285,3 +294,296 @@ def _atomic_write(path: Path, text: str) -> None:
         with contextlib.suppress(OSError):
             os.unlink(tmp_name)
         raise
+
+
+_MISSING = object()
+
+_JSONC_STRING_OR_COMMENT_RE = re.compile(
+    r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', re.DOTALL
+)
+_JSONC_TRAILING_COMMA_RE = re.compile(r",(\s*[}\]])")
+
+
+class JsoncToken(NamedTuple):
+    """A single lexical token from a JSONC document."""
+
+    kind: str
+    value: str
+    start: int
+    end: int
+
+
+def tokenize_jsonc(text: str) -> list[JsoncToken]:
+    """Lex a JSONC document into tokens, preserving strings and comments."""
+    tokens: list[JsoncToken] = []
+    i = 0
+    length = len(text)
+    while i < length:
+        char = text[i]
+        if char in " \t\r\n":
+            start = i
+            while i < length and text[i] in " \t\r\n":
+                i += 1
+            tokens.append(JsoncToken("whitespace", text[start:i], start, i))
+        elif char == '"':
+            start = i
+            i += 1
+            while i < length:
+                if text[i] == "\\":
+                    i += 2
+                    continue
+                if text[i] == '"':
+                    i += 1
+                    break
+                i += 1
+            tokens.append(JsoncToken("string", text[start:i], start, i))
+        elif char == "/" and i + 1 < length and text[i + 1] == "/":
+            start = i
+            i += 2
+            while i < length and text[i] not in "\r\n":
+                i += 1
+            tokens.append(JsoncToken("line_comment", text[start:i], start, i))
+        elif char == "/" and i + 1 < length and text[i + 1] == "*":
+            start = i
+            i += 2
+            while i + 1 < length and not (
+                text[i] == "*" and text[i + 1] == "/"
+            ):
+                i += 1
+            i = min(i + 2, length)
+            tokens.append(
+                JsoncToken("block_comment", text[start:i], start, i)
+            )
+        elif char in "{}[]:,":
+            tokens.append(JsoncToken("punctuation", char, i, i + 1))
+            i += 1
+        else:
+            start = i
+            while (
+                i < length
+                and text[i] not in ' \t\r\n{}[]:,"'
+                and not (
+                    text[i] == "/"
+                    and i + 1 < length
+                    and text[i + 1] in ("/", "*")
+                )
+            ):
+                i += 1
+            if i == start:
+                i += 1
+            tokens.append(JsoncToken("literal", text[start:i], start, i))
+    return tokens
+
+
+def _strip_jsonc_comments(text: str) -> str:
+    return _JSONC_STRING_OR_COMMENT_RE.sub(
+        lambda match: match.group(1) if match.group(1) else "", text
+    )
+
+
+def _normalize_jsonc(text: str) -> str:
+    stripped = _strip_jsonc_comments(text)
+    return _JSONC_TRAILING_COMMA_RE.sub(r"\1", stripped)
+
+
+def _validate_jsonc(text: str) -> None:
+    json.loads(_normalize_jsonc(text))
+
+
+def _line_indent(text: str, index: int) -> str:
+    line_start = text.rfind("\n", 0, index) + 1
+    prefix = text[line_start:index]
+    return prefix[: len(prefix) - len(prefix.lstrip(" \t"))]
+
+
+def _loads_jsonc_slice(text: str, start: int, end: int) -> object:
+    try:
+        return json.loads(_normalize_jsonc(text[start:end]))
+    except json.JSONDecodeError:
+        return _MISSING
+
+
+def set_top_level_jsonc_key(text: str, key: str, value: Any) -> str:
+    """Set or replace a top-level object key, preserving JSONC formatting."""
+    root_start = _skip_ws_comments(text, 0)
+    if root_start >= len(text) or text[root_start] != "{":
+        raise ValueError("Root of JSONC configuration must be an object")
+    members, obj_close = _parse_object(text, root_start)
+    existing = next(
+        (member for member in members if member["key"] == key), None
+    )
+    serializer = _make_value_serializer(value, "")
+    if existing is not None:
+        indent = _line_indent(text, existing["key_start"])
+        serialized = serializer(indent)
+        updated = (
+            text[: existing["value_start"]]
+            + serialized
+            + text[existing["value_end"] :]
+        )
+    else:
+        updated = _append_member(text, root_start, obj_close, key, serializer)
+    _validate_jsonc(updated)
+    return updated
+
+
+def _patch_object_entry_text(
+    text: str,
+    obj_start: int,
+    key: str,
+    value: Any,
+    serializer: Callable[[str], str],
+) -> str | None:
+    members, obj_close = _parse_object(text, obj_start)
+    existing = next(
+        (member for member in members if member["key"] == key), None
+    )
+    if existing is None:
+        return _append_member(text, obj_start, obj_close, key, serializer)
+    existing_value = _loads_jsonc_slice(
+        text, existing["value_start"], existing["value_end"]
+    )
+    if existing_value == value:
+        return None
+    indent = _line_indent(text, existing["key_start"])
+    serialized = serializer(indent)
+    return (
+        text[: existing["value_start"]]
+        + serialized
+        + text[existing["value_end"] :]
+    )
+
+
+def patch_top_level_server_text(
+    text: str,
+    top_key: str,
+    server_name: str,
+    server_config: dict[str, Any],
+) -> str | None:
+    """Insert or update a server entry; return None when unchanged."""
+    root_start = _skip_ws_comments(text, 0)
+    if root_start >= len(text) or text[root_start] != "{":
+        raise ValueError("Root of JSONC configuration must be an object")
+    root_members, root_close = _parse_object(text, root_start)
+    serializer = _make_value_serializer(server_config, server_name)
+    top_member = next(
+        (member for member in root_members if member["key"] == top_key),
+        None,
+    )
+    if top_member is None:
+
+        def _serialize_top(member_indent: str) -> str:
+            inner_indent = member_indent + "  "
+            server_value = serializer(inner_indent)
+            server_key = json.dumps(server_name, ensure_ascii=False)
+            return (
+                "{\n"
+                + inner_indent
+                + server_key
+                + ": "
+                + server_value
+                + "\n"
+                + member_indent
+                + "}"
+            )
+
+        updated = _append_member(
+            text, root_start, root_close, top_key, _serialize_top
+        )
+    else:
+        top_start = top_member["value_start"]
+        if top_start >= len(text) or text[top_start] != "{":
+            raise ValueError(f"`{top_key}` must be an object")
+        updated = _patch_object_entry_text(
+            text, top_start, server_name, server_config, serializer
+        )
+        if updated is None:
+            return None
+    _validate_jsonc(updated)
+    return updated
+
+
+def patch_server_config_file(
+    config_path: str | Path,
+    top_key: str,
+    server_name: str,
+    server_config: dict[str, Any],
+) -> bool:
+    """Patch a server entry in ``config_path``; return True when written."""
+    path = Path(config_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.is_file():
+        payload = {top_key: {server_name: server_config}}
+        content = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+        _atomic_write(path, content)
+        return True
+    original = path.read_text(encoding="utf-8")
+    updated = patch_top_level_server_text(
+        original, top_key, server_name, server_config
+    )
+    if updated is None or updated == original:
+        return False
+    _atomic_write(path, updated)
+    return True
+
+
+def remove_server_entry_text(
+    text: str,
+    top_key: str,
+    server_name: str,
+) -> str | None:
+    """Remove a server entry, preserving surrounding JSONC formatting."""
+    root_start = _skip_ws_comments(text, 0)
+    if root_start >= len(text) or text[root_start] != "{":
+        raise ValueError("Root of JSONC configuration must be an object")
+    root_members, _root_close = _parse_object(text, root_start)
+    top_member = next(
+        (member for member in root_members if member["key"] == top_key),
+        None,
+    )
+    if top_member is None:
+        return None
+    top_start = top_member["value_start"]
+    if top_start >= len(text) or text[top_start] != "{":
+        return None
+    members, _obj_close = _parse_object(text, top_start)
+    target = next(
+        (member for member in members if member["key"] == server_name),
+        None,
+    )
+    if target is None:
+        return None
+    start = target["key_start"]
+    line_start = text.rfind("\n", 0, start) + 1
+    if text[line_start:start].strip() == "":
+        start = line_start
+    end = target["value_end"]
+    after = _skip_ws_comments(text, end)
+    if after < len(text) and text[after] == ",":
+        end = after + 1
+    else:
+        before = start - 1
+        while before > 0 and text[before] in " \t\r\n":
+            before -= 1
+        if before >= 0 and text[before] == ",":
+            start = before
+    updated = text[:start] + text[end:]
+    _validate_jsonc(updated)
+    return updated
+
+
+def remove_server_entry_file(
+    config_path: str | Path,
+    top_key: str,
+    server_name: str,
+) -> bool:
+    """Remove a server entry from ``config_path``; return True when written."""
+    path = Path(config_path)
+    if not path.is_file():
+        return False
+    original = path.read_text(encoding="utf-8")
+    updated = remove_server_entry_text(original, top_key, server_name)
+    if updated is None or updated == original:
+        return False
+    _atomic_write(path, updated)
+    return True

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from verity.onboarding.controller import resolve_durable_mcp_command
 from verity.onboarding.jsonc_patcher import JsoncPatcher
 
 __all__ = ["run_init"]
@@ -69,10 +70,14 @@ def _register_mcp(root: Path) -> None:
     if not settings_path.exists():
         settings_path.write_text("{}\n", encoding="utf-8")
     patcher = JsoncPatcher()
+    resolved = resolve_durable_mcp_command()
     patcher.inject_server(
         settings_path,
         server_name="verity",
-        server_config={"command": "verity", "args": ["serve"]},
+        server_config={
+            "command": resolved["command"],
+            "args": list(resolved["args"]),
+        },
     )
 
 

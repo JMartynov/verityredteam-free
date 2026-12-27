@@ -215,6 +215,8 @@ def _get_mcp_config_path() -> Path | None:
 
 
 def register_mcp_config(transport: str = "auto") -> bool:
+    from verity.onboarding.jsonc_patcher import patch_server_config_file
+
     config_paths = _get_mcp_config_paths()
     if not config_paths:
         return False
@@ -242,18 +244,18 @@ def register_mcp_config(transport: str = "auto") -> bool:
     for cfg_path in config_paths:
         try:
             cfg_path.parent.mkdir(parents=True, exist_ok=True)
-            content = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
-            servers = content.setdefault("mcpServers", {})
             # Antigravity supports serverUrl (SSE); Claude Desktop and Cursor require stdio
             if use_sse and cfg_path in (
                 DEFAULT_ANTIGRAVITY_MCP_CONFIG,
                 Path.home() / ".gemini" / "config" / "mcp_config.json",
                 DEFAULT_CLI_MCP_CONFIG,
             ):
-                servers["verity-mcp-auditor"] = sse_entry
+                entry = sse_entry
             else:
-                servers["verity-mcp-auditor"] = stdio_entry
-            cfg_path.write_text(json.dumps(content, indent=2) + "\n", encoding="utf-8")
+                entry = stdio_entry
+            patch_server_config_file(
+                cfg_path, "mcpServers", "verity-mcp-auditor", entry
+            )
             success = True
         except Exception:
             continue
@@ -272,6 +274,8 @@ def register_mcp_config(transport: str = "auto") -> bool:
 
 
 def unregister_mcp_config() -> bool:
+    from verity.onboarding.jsonc_patcher import remove_server_entry_file
+
     config_paths = _get_mcp_config_paths()
     if not config_paths:
         return False
@@ -280,11 +284,7 @@ def unregister_mcp_config() -> bool:
         if not cfg_path.is_file():
             continue
         try:
-            content = json.loads(cfg_path.read_text(encoding="utf-8"))
-            servers = content.get("mcpServers", {})
-            if "verity-mcp-auditor" in servers:
-                del servers["verity-mcp-auditor"]
-                cfg_path.write_text(json.dumps(content, indent=2) + "\n", encoding="utf-8")
+            remove_server_entry_file(cfg_path, "mcpServers", "verity-mcp-auditor")
             success = True
         except Exception:
             continue

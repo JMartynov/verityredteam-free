@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import os
+import shutil
+import sys
 import time
 import uuid
+from pathlib import Path
 from typing import Any
 
 from verity.onboarding.models import (
@@ -145,3 +149,36 @@ class OnboardingController:
             status=OnboardingState.REVOKED,
             created_at=profile.created_at,
         )
+
+
+def resolve_durable_mcp_command() -> dict[str, Any]:
+    """Resolve a durable absolute command for registering the MCP server."""
+    in_venv = sys.prefix != sys.base_prefix
+    executable = os.path.abspath(sys.executable)
+    if in_venv:
+        warning: str | None = None
+        parts = [part.lower() for part in Path(sys.prefix).parts]
+        if any(part in ("uv", "uvx", "archive") for part in parts):
+            warning = (
+                "Detected an ephemeral uv/uvx environment; the configured "
+                "command may disappear. Install verity into a durable "
+                "virtualenv for persistent MCP hosts."
+            )
+            print(warning, file=sys.stderr)
+        return {
+            "command": executable,
+            "args": ["-m", "verity.mcp_server"],
+            "warning": warning,
+        }
+    found = shutil.which("verity")
+    if found:
+        return {
+            "command": os.path.abspath(found),
+            "args": [],
+            "warning": None,
+        }
+    return {
+        "command": executable,
+        "args": ["-m", "verity.mcp_server"],
+        "warning": None,
+    }

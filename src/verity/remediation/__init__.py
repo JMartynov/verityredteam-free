@@ -65,6 +65,29 @@ _SECRET_VALUE_RE = re.compile(
 )
 
 
+def _server_entries(data: dict[str, Any]) -> dict[str, Any] | None:
+    """Return the MCP server mapping for either config dialect."""
+    servers = data.get("mcpServers")
+    if isinstance(servers, dict):
+        return servers
+    servers = data.get("servers")
+    if isinstance(servers, dict):
+        return servers
+    return None
+
+
+def _is_vscode_config(
+    data: dict[str, Any], config_path: Path | str | None
+) -> bool:
+    if isinstance(data.get("servers"), dict) and "mcpServers" not in data:
+        return True
+    if config_path is not None:
+        parts = [part.lower() for part in Path(config_path).parts]
+        if ".vscode" in parts:
+            return True
+    return False
+
+
 def load_config(path: Path | str) -> dict[str, Any]:
     text = Path(path).read_text(encoding="utf-8")
     parsed = json.loads(strip_jsonc_comments(text))
@@ -78,8 +101,8 @@ def serialize_config(data: dict[str, Any]) -> str:
 
 
 def pin_versions(data: dict[str, Any]) -> dict[str, Any]:
-    servers = data.get("mcpServers")
-    if not isinstance(servers, dict):
+    servers = _server_entries(data)
+    if servers is None:
         return data
     for server in servers.values():
         if not isinstance(server, dict):
@@ -103,8 +126,8 @@ def _pin_arg(arg: Any) -> Any:
 
 
 def _unpinned_scoped_packages(data: dict[str, Any]) -> list[str]:
-    servers = data.get("mcpServers")
-    if not isinstance(servers, dict):
+    servers = _server_entries(data)
+    if servers is None:
         return []
     unpinned: list[str] = []
     for server in servers.values():
@@ -127,10 +150,12 @@ def _unpinned_scoped_packages(data: dict[str, Any]) -> list[str]:
 
 def externalize_secrets(
     data: dict[str, Any],
+    *,
+    vscode: bool = False,
 ) -> tuple[dict[str, Any], dict[str, str]]:
     secrets: dict[str, str] = {}
-    servers = data.get("mcpServers")
-    if not isinstance(servers, dict):
+    servers = _server_entries(data)
+    if servers is None:
         return data, secrets
     for server in servers.values():
         if not isinstance(server, dict):
@@ -146,7 +171,10 @@ def externalize_secrets(
             if value.startswith("${") and value.endswith("}"):
                 continue
             secrets[str(key)] = value
-            env[key] = "${" + str(key) + "}"
+            if vscode:
+                env[key] = f"${{env:{key}}}"
+            else:
+                env[key] = "${" + str(key) + "}"
     return data, secrets
 
 
@@ -157,8 +185,8 @@ def _is_secret(key: str, value: str) -> bool:
 
 
 def harden_config(data: dict[str, Any]) -> dict[str, Any]:
-    servers = data.get("mcpServers")
-    if not isinstance(servers, dict):
+    servers = _server_entries(data)
+    if servers is None:
         return data
     for server in servers.values():
         if not isinstance(server, dict):
@@ -211,6 +239,18 @@ def _append_gitignore(workspace: Path, env_file: Path) -> None:
     gitignore.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
 
 
+def _is_gitignored(workspace: Path, env_file: Path) -> bool:
+    gitignore = workspace / ".gitignore"
+    if not gitignore.exists():
+        return False
+    entry = _relative_env_entry(workspace, env_file)
+    patterns = {
+        line.strip()
+        for line in gitignore.read_text(encoding="utf-8").splitlines()
+    }
+    return entry in patterns or env_file.name in patterns
+
+
 def apply_strategies(
     data: dict[str, Any],
     strategies: Sequence[str],
@@ -218,25 +258,46 @@ def apply_strategies(
     workspace: Path,
     write: bool = True,
     env_file: Path | None = None,
-) -> tuple[dict[str, Any], list[str]]:
+    config_path: Path | str | None = None,
+    strict_pin: bool = False,
+) -> tuple[dict[str, Any], list[str], list[str]]:
     applied: list[str] = []
-    notes: list[str] = []
+    messages: list[str] = []
+    vscode = _is_vscode_config(data, config_path)
     for name in strategies:
         if name == "pin-versions":
+            if strict_pin:
+                messages.append(
+                    "pin-versions: no deterministic version resolution "
+                    "available; leaving versions unchanged."
+                )
+                applied.append(name)
+                continue
             pin_versions(data)
             for pkg in _unpinned_scoped_packages(data):
-                notes.append(
+                messages.append(
                     f"UNPINNED (offline: exact safe version unknown): {pkg}"
                 )
             applied.append(name)
         elif name == "externalize-secrets":
-            _, secrets = externalize_secrets(data)
+            _, secrets = externalize_secrets(data, vscode=vscode)
             if write and secrets:
                 target_env = env_file or (workspace / ".env.verity")
+                already_ignored = _is_gitignored(workspace, target_env)
                 append_env_file(target_env, secrets)
                 _append_gitignore(workspace, target_env)
+                if not already_ignored:
+                    messages.append(
+                        f"Added {target_env.name} to .gitignore "
+                        "(gitignore updated to protect the env file)."
+                    )
+                messages.append(
+                    "NOTE: MCP hosts do not auto-source .env files; "
+                    "`source` the env file (or export its variables) "
+                    "before launching the host."
+                )
             applied.append(name)
         elif name == "harden-config":
             harden_config(data)
             applied.append(name)
-    return data, [*applied, *notes]
+    return data, applied, messages

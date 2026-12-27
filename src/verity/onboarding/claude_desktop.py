@@ -93,7 +93,7 @@ class ClaudeDesktopPatcher:
         config = (
             dict(server_config)
             if server_config is not None
-            else dict(_DEFAULT_SERVER_CONFIG)
+            else _default_server_config()
         )
         path.parent.mkdir(parents=True, exist_ok=True)
         existed = path.is_file()
@@ -270,3 +270,13 @@ def _line_indent(text: str, index: int) -> str:
     line_start = text.rfind("\n", 0, index) + 1
     prefix = text[line_start:index]
     return prefix[: len(prefix) - len(prefix.lstrip(" \t"))]
+
+
+def _default_server_config() -> dict[str, Any]:
+    from verity.onboarding.controller import resolve_durable_mcp_command
+
+    resolved = resolve_durable_mcp_command()
+    return {
+        "command": resolved["command"],
+        "args": list(resolved["args"]),
+    }

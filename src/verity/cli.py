@@ -2731,16 +2731,22 @@ def _cmd_fix(args: argparse.Namespace) -> int:
         print(f"Failed to read config {config_file}: {exc}", file=sys.stderr)
         return 2
 
-    write = bool(getattr(args, "write", False))
+    write_flag = bool(getattr(args, "write", False))
+    write = apply_flag or write_flag
+    strict_pin = apply_flag and not write_flag
     env_file_arg = getattr(args, "env_file", None)
     env_file = Path(env_file_arg) if env_file_arg else None
-    updated, applied = apply_strategies(
+    updated, applied, messages = apply_strategies(
         data,
         strategies,
         workspace=Path.cwd(),
         write=write,
         env_file=env_file,
+        config_path=config_path,
+        strict_pin=strict_pin,
     )
+    for message in messages:
+        print(message)
 
     if not write:
         print(
@@ -2749,10 +2755,15 @@ def _cmd_fix(args: argparse.Namespace) -> int:
         )
         return 0
 
+    serialized = serialize_config(updated)
+    if serialized == config_path.read_text(encoding="utf-8"):
+        print(f"Applied strategies: {', '.join(applied)} (no changes).")
+        return 0
+
     from verity.onboarding.backup import AtomicBackupManager
 
     backup_path = AtomicBackupManager().create_backup(config_path)
-    config_path.write_text(serialize_config(updated), encoding="utf-8")
+    config_path.write_text(serialized, encoding="utf-8")
     print(f"Applied strategies: {', '.join(applied)}.")
     print(f"Backup saved to {backup_path}.")
     return 0
@@ -2924,6 +2935,23 @@ def _cmd_drift_watch(args: argparse.Namespace) -> int:
     if output and buffered:
         Path(output).write_text("\n".join(buffered) + "\n", encoding="utf-8")
     return 2 if any_drift else 0
+
+
+def _cmd_mcp_install(args: argparse.Namespace) -> int:
+    from verity.onboarding.mcp_install import install_mcp
+
+    return install_mcp(
+        Path.cwd(),
+        client=getattr(args, "client", None),
+        scope=getattr(args, "scope", "project") or "project",
+        transport=getattr(args, "transport", "stdio") or "stdio",
+    )
+
+
+def _cmd_mcp_rollback(args: argparse.Namespace) -> int:
+    from verity.onboarding.mcp_install import rollback_mcp
+
+    return rollback_mcp(Path.cwd())
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -3386,6 +3414,38 @@ def build_parser() -> argparse.ArgumentParser:
         help="Automatically approve non-interactive registration.",
     )
     init.set_defaults(func=_cmd_init)
+
+    mcp = subparsers.add_parser(
+        "mcp", help="Install or roll back the Verity MCP server."
+    )
+    mcp_sub = mcp.add_subparsers(dest="mcp_action", required=True)
+
+    mcp_install = mcp_sub.add_parser(
+        "install", help="Register the Verity MCP server in client configs."
+    )
+    mcp_install.add_argument(
+        "--client",
+        default=None,
+        help="Target MCP client (cursor, vscode, claude-code, ...).",
+    )
+    mcp_install.add_argument(
+        "--scope",
+        choices=("project", "user"),
+        default="project",
+        help="Registration scope (default: project).",
+    )
+    mcp_install.add_argument(
+        "--transport",
+        choices=("stdio", "http"),
+        default="stdio",
+        help="MCP transport (default: stdio).",
+    )
+    mcp_install.set_defaults(func=_cmd_mcp_install)
+
+    mcp_rollback = mcp_sub.add_parser(
+        "rollback", help="Restore the most recent MCP install backup."
+    )
+    mcp_rollback.set_defaults(func=_cmd_mcp_rollback)
 
     fix = subparsers.add_parser(
         "fix",
