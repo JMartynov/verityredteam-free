@@ -6,8 +6,13 @@ import contextlib
 import json
 import logging
 import os
+import shutil
+import signal
 import subprocess
+import sys
+import tempfile
 import time
+from pathlib import Path
 from typing import Any
 
 from verity.discovery.models import DiscoveredServerConfig, LiveServerCapability
@@ -16,44 +21,150 @@ from verity.discovery.transports.base import BaseDiscoveryTransport
 logger = logging.getLogger("verity.discovery.transports.stdio")
 
 
+_SHELL_DENYLIST = frozenset(
+    {"sh", "bash", "zsh", "cmd", "cmd.exe", "powershell", "powershell.exe"}
+)
+_SHELL_FLAG_DENYLIST = frozenset({"-c", "/c", "-command", "eval"})
+_SAFE_ENV_KEYS = frozenset(
+    {
+        "PATH",
+        "LANG",
+        "LC_ALL",
+        "LC_CTYPE",
+        "TERM",
+        "PYTHONUTF8",
+        "NODE_NO_WARNINGS",
+        "SYSTEMROOT",
+    }
+)
+_SECRET_ENV_KEY_MARKERS = (
+    "api_key",
+    "apikey",
+    "secret",
+    "password",
+    "token",
+    "credential",
+)
+
+
 class StdioDiscoveryTransport(BaseDiscoveryTransport):
     """Safely spawns child process with sanitized environment to inspect JSON-RPC capabilities."""
 
     def __init__(
         self,
-        timeout_seconds: float = 5.0,
+        timeout_seconds: float = 10.0,
         strip_secrets: bool = True,
         identify_as: str = "VerityDiscovery",
+        allow_untrusted_exec: bool = False,
+        require_os_sandbox: bool = False,
+        use_os_sandbox: bool = True,
+        max_line_bytes: int = 1024 * 1024,
     ) -> None:
         super().__init__(timeout_seconds=timeout_seconds)
         self.strip_secrets = strip_secrets
         self.identify_as = identify_as or "VerityDiscovery"
+        self.allow_untrusted_exec = allow_untrusted_exec
+        self.require_os_sandbox = require_os_sandbox
+        self.use_os_sandbox = use_os_sandbox
+        self.max_line_bytes = max_line_bytes
 
-    def _sanitize_env(self, custom_env: dict[str, str]) -> dict[str, str]:
+    def _blocked_shell_reason(
+        self, config: DiscoveredServerConfig
+    ) -> str | None:
+        """Return a reason when the command looks like a denylisted shell wrapper."""
+        command = (config.command or "").strip()
+        if not command:
+            return None
+        basename = os.path.basename(command).lower()
+        if basename in _SHELL_DENYLIST:
+            return f"Blocked shell wrapper command '{command}'."
+        for arg in config.args:
+            token = str(arg).strip().lower()
+            if token in _SHELL_FLAG_DENYLIST:
+                return (
+                    f"Blocked shell wrapper argument '{arg}' for "
+                    f"'{command}'."
+                )
+        return None
+
+    def _resolve_sandbox(self) -> tuple[str, str] | None:
+        """Return ``(name, path)`` of an available OS sandbox binary, if any."""
+        candidates = ["sandbox-exec", "bwrap"]
+        if sys.platform.startswith("linux"):
+            candidates = ["bwrap", "sandbox-exec"]
+        for name in candidates:
+            path = shutil.which(name)
+            if path:
+                return name, path
+        return None
+
+    @staticmethod
+    def _wrap_sandbox(name: str, path: str, cmd: list[str]) -> list[str]:
+        """Wrap ``cmd`` in the requested OS sandbox invocation."""
+        if name == "sandbox-exec":
+            profile = "(version 1)(allow default)(deny network*)"
+            return [path, "-p", profile, *cmd]
+        return [
+            path,
+            "--ro-bind",
+            "/",
+            "/",
+            "--dev",
+            "/dev",
+            "--proc",
+            "/proc",
+            "--tmpfs",
+            "/tmp",
+            "--die-with-parent",
+            "--",
+            *cmd,
+        ]
+
+    @staticmethod
+    def _terminate_process_group(proc: Any) -> None:
+        """Best-effort teardown of ``proc`` and its entire process group."""
+        pid = getattr(proc, "pid", None)
+        if pid is not None:
+            with contextlib.suppress(
+                ProcessLookupError, PermissionError, OSError
+            ):
+                os.killpg(os.getpgid(pid), signal.SIGTERM)
+        with contextlib.suppress(Exception):
+            proc.terminate()
+        with contextlib.suppress(Exception):
+            proc.wait(timeout=0.5)
+        if pid is not None:
+            with contextlib.suppress(
+                ProcessLookupError, PermissionError, OSError
+            ):
+                os.killpg(os.getpgid(pid), signal.SIGKILL)
+        with contextlib.suppress(Exception):
+            proc.kill()
+
+    def _sanitize_env(
+        self,
+        custom_env: dict[str, str],
+        isolated_root: Path | None = None,
+    ) -> dict[str, str]:
         """Create minimal, safe environment for child process without leaking parent credentials."""
-        safe_keys = {
-            "PATH",
-            "HOME",
-            "USER",
-            "LOGNAME",
-            "SHELL",
-            "TMPDIR",
-            "TMP",
-            "TEMP",
-            "NODE_PATH",
-            "PYTHONPATH",
-            "VIRTUAL_ENV",
-            "LANG",
-            "LC_ALL",
+        sanitized = {
+            k: v for k, v in os.environ.items() if k in _SAFE_ENV_KEYS
         }
-        sanitized = {k: v for k, v in os.environ.items() if k in safe_keys}
-        if not self.strip_secrets:
-            sanitized.update(custom_env)
-        else:
-            # Only include explicit server env vars that don't match sensitive API key patterns
-            for k, v in custom_env.items():
-                if not any(sub in k.lower() for sub in ("api_key", "secret", "password", "token")):
-                    sanitized[k] = v
+        if isolated_root is not None:
+            home_dir = isolated_root / "home"
+            tmp_dir = isolated_root / "tmp"
+            home_dir.mkdir(parents=True, exist_ok=True)
+            tmp_dir.mkdir(parents=True, exist_ok=True)
+            sanitized["HOME"] = str(home_dir)
+            sanitized["TMPDIR"] = str(tmp_dir)
+            sanitized["TMP"] = str(tmp_dir)
+            sanitized["TEMP"] = str(tmp_dir)
+        for k, v in custom_env.items():
+            if self.strip_secrets and any(
+                marker in k.lower() for marker in _SECRET_ENV_KEY_MARKERS
+            ):
+                continue
+            sanitized[k] = v
         return sanitized
 
     def inspect(self, config: DiscoveredServerConfig) -> LiveServerCapability:
@@ -65,11 +176,37 @@ class StdioDiscoveryTransport(BaseDiscoveryTransport):
                 error_message="Missing execution command in configuration",
             )
 
-        cmd = [config.command, *config.args]
-        env = self._sanitize_env(config.env)
+        blocked_reason = self._blocked_shell_reason(config)
+        if blocked_reason and not self.allow_untrusted_exec:
+            return LiveServerCapability(
+                server_name=config.server_name,
+                is_responsive=False,
+                error_message=blocked_reason,
+            )
+
+        base_cmd = [config.command, *config.args]
+        cmd = base_cmd
+        if self.require_os_sandbox or self.use_os_sandbox:
+            sandbox = self._resolve_sandbox()
+            if sandbox is None:
+                if self.require_os_sandbox:
+                    return LiveServerCapability(
+                        server_name=config.server_name,
+                        is_responsive=False,
+                        error_message=(
+                            "OS sandbox required but no sandbox binary "
+                            "(sandbox-exec/bwrap) is available."
+                        ),
+                    )
+            else:
+                cmd = self._wrap_sandbox(sandbox[0], sandbox[1], base_cmd)
+
         start_time = time.perf_counter()
 
         proc = None
+        isolated_dir = tempfile.TemporaryDirectory(prefix="verity-stdio-")
+        isolated_root = Path(isolated_dir.name)
+        env = self._sanitize_env(config.env, isolated_root)
         try:
             proc = subprocess.Popen(
                 cmd,
@@ -79,6 +216,7 @@ class StdioDiscoveryTransport(BaseDiscoveryTransport):
                 text=True,
                 env=env,
                 bufsize=0,
+                start_new_session=True,
             )
 
             # 1. Send 'initialize' request
@@ -178,12 +316,9 @@ class StdioDiscoveryTransport(BaseDiscoveryTransport):
                 response_time_ms=elapsed,
             )
         finally:
-            if proc:
-                with contextlib.suppress(Exception):
-                    proc.terminate()
-                    proc.wait(timeout=0.5)
-                with contextlib.suppress(Exception):
-                    proc.kill()
+            if proc is not None:
+                self._terminate_process_group(proc)
+            isolated_dir.cleanup()
 
     def _read_jsonrpc_response(
         self, proc: subprocess.Popen, timeout: float
@@ -195,6 +330,12 @@ class StdioDiscoveryTransport(BaseDiscoveryTransport):
         while time.time() - start < timeout:
             line = proc.stdout.readline()
             if line:
+                if len(line.encode("utf-8")) > self.max_line_bytes:
+                    logger.warning(
+                        "Rejecting oversized JSON-RPC line (> %d bytes)",
+                        self.max_line_bytes,
+                    )
+                    return None
                 line_str = line.strip()
                 if line_str.startswith("{") and line_str.endswith("}"):
                     try:

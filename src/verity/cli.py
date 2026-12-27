@@ -884,6 +884,8 @@ def _collect_config_findings(
     target_clients: list[Any] | None = None,
     scan_global: bool = False,
     min_reputation_score: int | None = None,
+    allow_untrusted_exec: bool = False,
+    require_os_sandbox: bool = False,
 ) -> tuple[list[dict[str, Any]], set[str], list[Any]]:
     from verity.discovery.auditor import ConsolidatedSecurityAuditor
     from verity.discovery.config_scanner import (
@@ -1000,12 +1002,11 @@ def _collect_config_findings(
         auditor = None
         if configs:
             try:
-                if min_reputation_score is None:
-                    auditor = ConsolidatedSecurityAuditor()
-                else:
-                    auditor = ConsolidatedSecurityAuditor(
-                        min_reputation_score=min_reputation_score
-                    )
+                auditor = ConsolidatedSecurityAuditor(
+                    min_reputation_score=min_reputation_score,
+                    allow_untrusted_exec=allow_untrusted_exec,
+                    require_os_sandbox=require_os_sandbox,
+                )
             except Exception:
                 auditor = None
 
@@ -1307,6 +1308,12 @@ def _collect_scan_data(
                     target_clients=target_clients,
                     scan_global=scan_global,
                     min_reputation_score=min_reputation_score,
+                    allow_untrusted_exec=bool(
+                        getattr(args, "allow_untrusted_exec", False)
+                    ),
+                    require_os_sandbox=bool(
+                        getattr(args, "require_os_sandbox", False)
+                    ),
                 )
             )
             findings.extend(config_findings)
@@ -2316,7 +2323,15 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
             command=parts[0] if parts else "",
             args=tuple(parts[1:]) if len(parts) > 1 else (),
         )
-        stdio_transport = StdioDiscoveryTransport(identify_as=identify_as)
+        stdio_transport = StdioDiscoveryTransport(
+            identify_as=identify_as,
+            allow_untrusted_exec=bool(
+                getattr(args, "allow_untrusted_exec", False)
+            ),
+            require_os_sandbox=bool(
+                getattr(args, "require_os_sandbox", False)
+            ),
+        )
         results.append(_probe_config(config, stdio_transport, "stdio_transport_probe"))
         if not baseline_both:
             rc = _run_rug_pull_cli(
@@ -3058,6 +3073,81 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     )
 
 
+def _cmd_lock(args: argparse.Namespace) -> int:
+    """Write or verify the ``.verity/mcp-lock.json`` supply-chain lockfile."""
+    from verity.discovery.config_scanner import MultiClientConfigScanner
+    from verity.discovery.transports.stdio import StdioDiscoveryTransport
+    from verity.ucp import lockfile
+
+    lock_path = Path(
+        getattr(args, "lock_file", None) or ".verity/mcp-lock.json"
+    )
+    transport = StdioDiscoveryTransport(
+        allow_untrusted_exec=bool(
+            getattr(args, "allow_untrusted_exec", False)
+        ),
+        require_os_sandbox=bool(getattr(args, "require_os_sandbox", False)),
+    )
+
+    entries: list[dict[str, Any]] = []
+    try:
+        configs, _ = MultiClientConfigScanner.scan_all()
+    except Exception as exc:  # pragma: no cover - defensive
+        print(f"Discovery failed: {exc}", file=sys.stderr)
+        configs = []
+
+    for config in configs:
+        tools: list[dict[str, Any]] = []
+        if getattr(config, "command", None):
+            try:
+                capability = transport.inspect(config)
+            except Exception:
+                capability = None
+            if capability is not None and capability.is_responsive:
+                tools = [
+                    tool
+                    for tool in capability.tools
+                    if isinstance(tool, dict)
+                ]
+        raw_config = getattr(config, "raw_config", None) or {}
+        version = (
+            raw_config.get("version")
+            if isinstance(raw_config, dict)
+            and isinstance(raw_config.get("version"), str)
+            else None
+        )
+        entries.append(
+            lockfile.build_lock_entry(
+                server_name=getattr(config, "server_name", ""),
+                command=getattr(config, "command", "") or "",
+                args=getattr(config, "args", ()) or (),
+                declared_package_version=version,
+                server_info={},
+                tools=tools,
+            )
+        )
+
+    if getattr(args, "verify_only", False):
+        findings, exit_code = lockfile.verify_lockfile(lock_path, entries)
+        payload = {
+            "lock_file": str(lock_path),
+            "findings": findings,
+            "exit_code": exit_code,
+        }
+        _emit(
+            json.dumps(payload, indent=2, default=str),
+            getattr(args, "output", None),
+        )
+        return exit_code
+
+    written = lockfile.write_lockfile(lock_path, entries)
+    _emit(
+        f"Wrote MCP lockfile with {len(entries)} server(s) to {written}.",
+        getattr(args, "output", None),
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the Verity argument parser."""
     parser = argparse.ArgumentParser(prog="verity", description="Verity MCP security toolkit.")
@@ -3155,6 +3245,26 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Actively probe configured MCP servers to fingerprint live "
             "capabilities (opt-in, slower)."
+        ),
+    )
+    scan.add_argument(
+        "--allow-untrusted-exec",
+        dest="allow_untrusted_exec",
+        action="store_true",
+        default=False,
+        help=(
+            "Permit spawning denylisted shell wrappers during live probes "
+            "(unsafe; opt-in)."
+        ),
+    )
+    scan.add_argument(
+        "--require-os-sandbox",
+        dest="require_os_sandbox",
+        action="store_true",
+        default=False,
+        help=(
+            "Fail closed when no OS sandbox binary (sandbox-exec/bwrap) is "
+            "available for live probes."
         ),
     )
     scan.add_argument(
@@ -3339,6 +3449,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     test.add_argument("--url", default=None, help="SSE endpoint to probe.")
     test.add_argument("--command", default=None, help="Stdio MCP command to probe.")
+    test.add_argument(
+        "--allow-untrusted-exec",
+        dest="allow_untrusted_exec",
+        action="store_true",
+        default=False,
+        help="Permit spawning denylisted shell wrappers during probes.",
+    )
+    test.add_argument(
+        "--require-os-sandbox",
+        dest="require_os_sandbox",
+        action="store_true",
+        default=False,
+        help="Fail closed when no OS sandbox binary is available.",
+    )
     test.add_argument(
         "--header",
         action="append",
@@ -3817,6 +3941,39 @@ def build_parser() -> argparse.ArgumentParser:
         help="Include a consolidated audit summary in each report.",
     )
     drift_watch.set_defaults(func=_cmd_drift_watch)
+
+    lock = subparsers.add_parser(
+        "lock",
+        help="Write or verify .verity/mcp-lock.json supply-chain pins.",
+    )
+    lock.add_argument(
+        "--lock-file",
+        default=".verity/mcp-lock.json",
+        help="Path to the MCP lockfile (default: .verity/mcp-lock.json).",
+    )
+    lock.add_argument(
+        "--verify-only",
+        action="store_true",
+        help="Verify current configuration against the existing lockfile.",
+    )
+    lock.add_argument(
+        "--allow-untrusted-exec",
+        dest="allow_untrusted_exec",
+        action="store_true",
+        default=False,
+        help="Permit spawning denylisted shell wrappers during live probing.",
+    )
+    lock.add_argument(
+        "--require-os-sandbox",
+        dest="require_os_sandbox",
+        action="store_true",
+        default=False,
+        help="Fail closed when no OS sandbox binary is available.",
+    )
+    lock.add_argument(
+        "--output", default=None, help="Write output to this path."
+    )
+    lock.set_defaults(func=_cmd_lock)
 
     return parser
 

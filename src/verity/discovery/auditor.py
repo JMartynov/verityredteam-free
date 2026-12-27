@@ -199,12 +199,23 @@ class ConsolidatedSecurityAuditor:
         vuln_dir: str | Path = "data/vulnerabilities",
         transport: BaseDiscoveryTransport | None = None,
         min_reputation_score: int | None = None,
+        allow_untrusted_exec: bool = False,
+        require_os_sandbox: bool = False,
+        use_os_sandbox: bool = True,
     ) -> None:
         self.fingerprint_dir = Path(fingerprint_dir)
         self.vuln_dir = Path(vuln_dir)
         self.matcher = HybridDiscoveryMatcher(self.fingerprint_dir)
         self.vuln_engine = VulnerabilityLookupEngine.from_auto(self.vuln_dir)
-        self.transport = transport or StdioDiscoveryTransport(timeout_seconds=5.0)
+        self.allow_untrusted_exec = allow_untrusted_exec
+        self.require_os_sandbox = require_os_sandbox
+        self.use_os_sandbox = use_os_sandbox
+        self.transport = transport or StdioDiscoveryTransport(
+            timeout_seconds=5.0,
+            allow_untrusted_exec=allow_untrusted_exec,
+            require_os_sandbox=require_os_sandbox,
+            use_os_sandbox=use_os_sandbox,
+        )
         self.min_reputation_score = min_reputation_score
         self.enable_reputation = min_reputation_score is not None
         if min_reputation_score is not None:
@@ -870,6 +881,16 @@ class ConsolidatedSecurityAuditor:
             info_count=info_c,
             server_records=records,
         )
+
+    def verify_lock(
+        self,
+        lock_path: str | Path,
+        entries: list[dict[str, Any]],
+    ) -> tuple[list[dict[str, Any]], int]:
+        """Verify server entries against ``.verity/mcp-lock.json``."""
+        from verity.ucp import lockfile
+
+        return lockfile.verify_lockfile(lock_path, entries)
 
     @classmethod
     def render_markdown(cls, report: ConsolidatedAuditReport) -> str:
