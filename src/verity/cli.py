@@ -2375,6 +2375,8 @@ def _cmd_init(args: argparse.Namespace) -> int:
         assume_yes=bool(getattr(args, "assume_yes", False)),
         register_mcp=bool(getattr(args, "register_mcp", False)),
         auto_approve=bool(getattr(args, "auto_approve", False)),
+        no_skill=bool(getattr(args, "no_skill", False)),
+        update_agents_md=bool(getattr(args, "update_agents_md", False)),
     )
 
 
@@ -3422,6 +3424,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--auto-approve",
         action="store_true",
         help="Automatically approve non-interactive registration.",
+    )
+    init.add_argument(
+        "--no-skill",
+        dest="no_skill",
+        action="store_true",
+        help="Skip writing .agents/skills/verity-security/SKILL.md.",
+    )
+    init.add_argument(
+        "--update-agents-md",
+        dest="update_agents_md",
+        action="store_true",
+        help="Append a short Verity section to AGENTS.md.",
     )
     init.set_defaults(func=_cmd_init)
 

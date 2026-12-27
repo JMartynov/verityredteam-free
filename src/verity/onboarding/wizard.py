@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 from verity.onboarding.controller import resolve_durable_mcp_command
 from verity.onboarding.jsonc_patcher import JsoncPatcher
+from verity.onboarding.skill_template import (
+    AGENTS_MD_SECTION,
+    VERITY_SKILL_MD,
+    VERITY_SKILL_REL_PATH,
+)
 
 __all__ = ["run_init"]
 
@@ -42,16 +48,30 @@ def run_init(
     assume_yes: bool = False,
     register_mcp: bool = False,
     auto_approve: bool = False,
+    no_skill: bool = False,
+    update_agents_md: bool = False,
 ) -> int:
     root = Path(workspace_root)
     root.mkdir(parents=True, exist_ok=True)
-    _scaffold_project(root)
+    _effective_non_interactive = (
+        non_interactive or assume_yes or not _stdin_is_tty()
+    )
+    _scaffold_project(root, no_skill=no_skill)
+    if update_agents_md:
+        _update_agents_md(root)
     if register_mcp:
         _register_mcp(root)
     return 0
 
 
-def _scaffold_project(root: Path) -> None:
+def _stdin_is_tty() -> bool:
+    try:
+        return bool(sys.stdin.isatty())
+    except Exception:
+        return False
+
+
+def _scaffold_project(root: Path, *, no_skill: bool = False) -> None:
     project_name = _safe_toml_string(root.name or "verity-project")
     _write_if_missing(
         root / "verity.toml",
@@ -62,6 +82,23 @@ def _scaffold_project(root: Path) -> None:
         root / ".agents" / "policies.yaml",
         _DEFAULT_POLICIES_YAML,
     )
+    if not no_skill:
+        _write_if_missing(root / VERITY_SKILL_REL_PATH, VERITY_SKILL_MD)
+
+
+def _update_agents_md(root: Path) -> None:
+    path = root / "AGENTS.md"
+    section_bytes = AGENTS_MD_SECTION.encode("utf-8")
+    marker = b"## Verity Security Scanner"
+    if path.exists():
+        existing = path.read_bytes()
+        if marker in existing:
+            return
+        separator = b"\n" if existing and not existing.endswith(b"\n") else b""
+        path.write_bytes(existing + separator + b"\n" + section_bytes)
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(section_bytes)
 
 
 def _register_mcp(root: Path) -> None:
