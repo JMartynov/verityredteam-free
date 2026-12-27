@@ -357,14 +357,32 @@ def test_scan_sarif_still_pro_gated_per_m40(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    """AC-31.4: --format sarif remains Pro-gated (exit 2) per M40; Pro _stdlib_sarif_exporter emits partialFingerprints."""
+    """AC-56.1: --format sarif is Free (exit 0/1); _stdlib_sarif_exporter still emits partialFingerprints."""
     monkeypatch.setattr(cli, "_pro_plugin_available", lambda: False)
-    out_file = tmp_path / "blocked.sarif"
-    rc = cli.main(["scan", "--format", "sarif", "--output", str(out_file)])
-    payload = json.loads(capsys.readouterr().out)
-    assert rc == 2
-    assert payload["error"] == "PRO_FEATURE_REQUIRED"
-    assert not out_file.exists()
+    monkeypatch.setattr(cli, "_iter_plugin_entry_points", lambda: [])
+    config_path = tmp_path / "mcp.json"
+    config_path.write_text(json.dumps({"mcpServers": {}}), encoding="utf-8")
+    out_file = tmp_path / "free.sarif"
+    rc = cli.main(
+        [
+            "scan",
+            "--config-file",
+            str(config_path),
+            "--format",
+            "sarif",
+            "--output",
+            str(out_file),
+            "--offline",
+        ]
+    )
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert captured.err == ""
+    exported_text = out_file.read_text(encoding="utf-8")
+    assert "PRO_FEATURE_REQUIRED" not in exported_text
+    exported = json.loads(exported_text)
+    assert exported["version"] == "2.1.0"
+    assert exported["runs"][0]["results"] == []
 
     sarif = cli._stdlib_sarif_exporter(
         {

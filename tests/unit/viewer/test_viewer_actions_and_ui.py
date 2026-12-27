@@ -379,6 +379,7 @@ def test_interactive_actions_and_pro_gates(
         )
 
         monkeypatch.setattr("verity.cli._pro_plugin_available", lambda: False)
+        monkeypatch.setattr("verity.cli._iter_plugin_entry_points", lambda: [])
 
         status, _, body = _request(
             port,
@@ -386,8 +387,11 @@ def test_interactive_actions_and_pro_gates(
             f"/api/v1/runs/{run_id}/export?fmt=sarif",
             headers={"Host": host_header},
         )
-        assert status == HTTP_FORBIDDEN
-        assert json.loads(body.decode("utf-8"))["error"] == "PRO_FEATURE_REQUIRED"
+        assert status == HTTP_OK
+        sarif_export = json.loads(body.decode("utf-8"))
+        assert sarif_export["version"] == "2.1.0"
+        assert sarif_export["runs"][0]["results"]
+        assert "PRO_FEATURE_REQUIRED" not in body.decode("utf-8")
 
         status, _, body = _post_json(
             port,

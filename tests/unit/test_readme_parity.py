@@ -177,29 +177,18 @@ def test_mcp_tool_benign_control() -> None:
 
 
 def test_readme_sarif_pro_badge() -> None:
-    """AC-110.5: --format sarif has [Pro] badge and PRO_FEATURE_REQUIRED / exit code 2 note."""
+    """AC-56.3: single-repo --format sarif is Free (no [Pro] badge); Pro matrix stays intact."""
     text = _read_readme("README.md")
-    idx = text.find("--format sarif")
-    assert idx != -1, "README must document --format sarif"
-    line_start = text.rfind("\n", 0, idx) + 1
-    line_end = text.find("\n", idx)
-    if line_end == -1:
-        line_end = len(text)
-    sarif_line = text[line_start:line_end]
-    window = text[idx : idx + 200]
-    assert "[Pro]" in sarif_line or "[Pro]" in window
+    assert "--format sarif" in text, "README must document --format sarif"
 
-    # Locate the enclosing section for PRO_FEATURE_REQUIRED and exit code 2
-    section_start = text.rfind("\n## ", 0, idx)
-    section_end = text.find("\n## ", idx)
-    section = text[max(0, section_start) : len(text) if section_end == -1 else section_end]
-    assert "PRO_FEATURE_REQUIRED" in section
-    assert "exit code 2" in section
-
-    for fmt in ("terminal", "json", "markdown", "html"):
+    for fmt in ("terminal", "json", "markdown", "html", "sarif"):
         for line in text.splitlines():
             if f"--format {fmt}" in line:
-                assert "[Pro]" not in line, f"Free format {fmt!r} must not carry [Pro]: {line!r}"
+                assert "[Pro]" not in line, f"Format {fmt!r} must not carry [Pro]: {line!r}"
+
+    # Pro-only framing (fleet governance, drift, signed bundles, autofix) remains documented.
+    assert "PRO_FEATURE_REQUIRED" in text
+    assert "verity-pro" in text
 
 
 def test_readme_pro_section_matrix_and_link() -> None:

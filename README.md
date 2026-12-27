@@ -711,12 +711,13 @@ verity test --command 'python3 server.py' --visualize-ansi-codes
 
 ### Output, offline mode & exit codes
 
-- `--format` supports `terminal`, `json`, `markdown`, `html`, `cyclonedx` (CycloneDX 1.6 SBOM), and `spdx` (SPDX 2.3 SBOM); `--output` writes to a file. SBOM exports run in inventory-only mode by default and enrich `cyclonedx` with `vulnerabilities[]` plus reachability-mapped `analysis.state` when `--scanners vuln` is passed.
-- `--format sarif` [Pro] — In Verity Free, `--format sarif` returns a deterministic `PRO_FEATURE_REQUIRED` JSON payload (`"ok": false`, `"verdict": "PRO_REQUIRED"`, `"error": "PRO_FEATURE_REQUIRED"`) with exit code 2 and zero partial file writes even when `--output` is supplied; SARIF v2.1.0 export requires `verity-pro`.
+- `--format` supports `terminal`, `json`, `markdown`, `html`, `sarif` (OASIS SARIF v2.1.0, Free), `cyclonedx` (CycloneDX 1.6 SBOM), and `spdx` (SPDX 2.3 SBOM); `--output` writes to a file atomically. SBOM exports run in inventory-only mode by default and enrich `cyclonedx` with `vulnerabilities[]` plus reachability-mapped `analysis.state` when `--scanners vuln` is passed.
+- `--format sarif` — single-repo OASIS SARIF v2.1.0 export is Free (no `verity-pro`): emits `version: "2.1.0"`, `$schema`, `runs[0].tool.driver.version == verity.__version__`, preserves `artifactLocation.uri` and `region.startLine` (fallback `1`), writes `--output` atomically, and exits `0` (clean) or `1` (findings) while honouring `--fail-on-findings` / `--fail-on-severity`. Clean targets emit `runs[0].results == []`.
+- `[Pro]` fleet/multi-repo SARIF governance adds PR baseline drift (`partialFingerprints` (`verity/v1`) / `suppressions[]` from `verity.baseline`) and signed compliance audit bundles.
 - `--fail-on-severity` / `--fail-on` gates CI at `CRITICAL|HIGH|MEDIUM|LOW|INFO` (`--fail-on-findings` aliases `INFO`); `--path` accepts multiple mixed files (`.py` + `.json`/`.yaml`/`.yml`) and discovers nested monorepo configs.
 - `--save-baseline` / `--baseline` / `--fail-on-new` enable brownfield finding baseline diffing (`.verity-baseline.json` with pre-redaction `verity:v1:` fingerprints), paired with `.verityignore`, `verity.toml` (`[[ignore]]` / `[[allowlists]]`), and inline `# verity-ignore` / `# nosemgrep` suppressions.
 - `--offline` disables remote snapshot fetching and uses local caches only. Verity also ships bundled offline snapshots (`6,643` MCP server passports and `934` OSV v1.6.0 vulnerabilities in `src/verity/data/`), verifies remote snapshot fetches via a Sigstore bundle or SHA-256 manifest (`verify_snapshot_sigstore`, `validate_snapshot_payload` in `verity.data_fetcher`), and shares a single `MultiClientConfigScanner` engine across `StaticConfigScanner`.
-- Exit codes: `0` success, `1` findings, non-compliant scorecard (`--fail-on-non-compliant`), or new findings exceeding the configured gate (or a failing probe), `2` usage/policy/baseline-schema error, inventory drift (`--fail-on-drift`), or gated Pro-only feature such as SARIF export.
+- Exit codes: `0` success, `1` findings, non-compliant scorecard (`--fail-on-non-compliant`), or new findings exceeding the configured gate (or a failing probe), `2` usage/policy/baseline-schema error, inventory drift (`--fail-on-drift`), or a gated Pro-only capability.
 
 ### LLM-Safe JSON Envelope & Structured Errors
 
@@ -862,7 +863,7 @@ These thirteen capabilities are requested by teams that already run Tier 1 in CI
 
 | Feature | Edition | Value Proposition |
 | --- | --- | --- |
-| OASIS SARIF v2.1.0 Enterprise Compliance Exporter | [Pro] | Emits SARIF 2.1.0 for code-scanning dashboards plus multi-framework compliance bundles. |
+| OASIS SARIF v2.1.0 Exporter | Free | Emits single-repo SARIF 2.1.0 for code-scanning dashboards; fleet governance, PR drift, and signed compliance bundles live in Pro. |
 | Snowflake Cloud Warehouse Guard (`SnowflakeSecurityGuard`) | [Pro] | Enforces role, stage, and time-travel boundaries on warehouse queries before execution. |
 | Zero-Docker In-Memory Demo Targets (`verity test --demo`) | Free | Reproduces SQL injection, BOLA, NoSQL injection, and unsafe execution in-process for safe CI demos. |
 | Remote Snapshot Fetcher (ETag) & Air-Gap Fallback | Free | Keeps fingerprint and advisory snapshots current without breaking air-gapped installations. |
@@ -909,7 +910,7 @@ For brownfield repositories (PR-diff gating against base commit findings) or air
 ```
 
 - **Outputs:** `findings-count`, `critical-count`, `high-count`, `has-critical-or-high`, `json-file`, `sarif-file`, `sarif-generated`, and `exit-code`.
-- **`[Pro]` SARIF v2.1.0 Upload:** When `verity-pro` is supplied via `extra-packages`, `action.yml` automatically emits `%SRCROOT%`-normalized SARIF v2.1.0 (`sarif-generated=true`) and uploads it via `github/codeql-action/upload-sarif@v3`. In Free, `--format sarif` `[Pro]` returns `PRO_FEATURE_REQUIRED` with exit code `2` and zero partial files, so `sarif-generated` stays `false` and the upload step is skipped cleanly.
+- **SARIF v2.1.0 Upload (Free):** `action.yml` emits `%SRCROOT%`-normalized OASIS SARIF v2.1.0 (`sarif-generated=true`) and uploads it via `github/codeql-action/upload-sarif@v3` in Free without `verity-pro`. `[Pro]` adds fleet/multi-repo governance, PR baseline drift (`partialFingerprints` / `suppressions[]`), and signed compliance audit bundles.
 
 Or invoke the CLI directly in your own job step:
 
@@ -962,12 +963,12 @@ Regenerate the animated demo with [`scripts/record_demo_gif.sh`](scripts/record_
 
 ## Verity Pro Enterprise Features
 
-Verity RedTeam Free is Apache-2.0 licensed and covers the Tier 1 and Tier 2 customer core. Verity RedTeam Pro is the commercial edition: it adds cloud warehouse and NoSQL guards, OASIS SARIF v2.1.0 compliance export, an extended `verity_remediation_ops` action set, and multi-turn Socratic red-teaming. Pro capabilities fail closed — the Free engine returns a structured `PRO_FEATURE_REQUIRED` error instead of approximating the check. Enterprise features are discovered via plugins; see [`docs/extensibility.md`](docs/extensibility.md).
+Verity RedTeam Free is Apache-2.0 licensed and covers the Tier 1 and Tier 2 customer core. Verity RedTeam Pro is the commercial edition: it adds cloud warehouse and NoSQL guards, fleet/multi-repo SARIF governance (PR baseline drift and signed compliance audit bundles), an extended `verity_remediation_ops` action set, closed-loop worktree autofix, and multi-turn Socratic red-teaming. Pro capabilities fail closed — the Free engine returns a structured `PRO_FEATURE_REQUIRED` error instead of approximating the check. Enterprise features are discovered via plugins; see [`docs/extensibility.md`](docs/extensibility.md).
 
 | Capability Domain | Verity RedTeam Free (Apache-2.0) | Verity RedTeam Pro (Commercial) |
 | --- | --- | --- |
 | Database AST Guarding | `SqlSecurityGuard` with seven SQL dialects | [Pro] Cloud warehouse and NoSQL suite (`SnowflakeSecurityGuard`, `CloudWarehousePolicyEngine`, `FilterSecurityGuard`, `VolumePolicyGuard`) |
-| Reporting & CI/CD Formats | `--format` with `terminal`, `json`, `markdown`, `html` | [Pro] OASIS SARIF v2.1.0 (`--format sarif`) and multi-framework compliance bundles; Free returns `PRO_FEATURE_REQUIRED` with exit code 2 |
+| Reporting & CI/CD Formats | `--format` with `terminal`, `json`, `markdown`, `html`, `sarif`, plus `verity view` and `action.yml` single-repo OASIS SARIF v2.1.0 export | [Pro] Fleet/multi-repo governance, PR baseline drift (`partialFingerprints` / `suppressions[]`), and signed multi-framework compliance audit bundles |
 | Agent-Native MCP Server (verity serve) | Base four tools (`verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, `verity_remediation_ops`) | [Pro] Unlocks `validate_role_assignment`, `validate_snowflake_query`, `validate_nosql_filter`, `enforce_volume_policy`, `export_sarif`, `generate_guard_patch`, `generate_wrapper_config`, `generate_safe_parameterized_query`, `check_canary_proof`, `synthesize_verified_patch`, `explain_finding_context` |
 | Adversarial Verification & Red-Teaming | Four zero-Docker `--demo` targets with single-turn probes | [Pro] Adaptive N-turn Socratic red-teaming (`verity-lite discovery --max-turns 1..6`, `SocraticTurnProposal` + `PolicyGatekeeper` + `DatabaseVerificationOracle` convergence), pure-stdlib `ollama` & `deepseek` providers, real stdio `tools/call` `meta-audit` (`AgenticAuditSessionRunner`), indirect injection (`IndirectInjectionHarness`), and payload converters (`PayloadConverterChain`) |
 
@@ -1111,7 +1112,19 @@ flowchart TD
 
 **Threat and purpose.** Security review stalls when MCP findings live only in terminal scrollback, and an attacker benefits from every finding that never reaches a tracked dashboard.
 
-**Free vs. Pro delta.** In Verity Free, `--format sarif` emits a deterministic `PRO_FEATURE_REQUIRED` JSON payload (`"ok": false`, `"verdict": "PRO_REQUIRED"`, `"error": "PRO_FEATURE_REQUIRED"`) with exit code 2 and zero partial file writes even when `--output` is supplied. When `verity-pro` is installed, `--format sarif` and `ComplianceReportEngine.generate_bundle()` preserve exact `physicalLocation.region.startLine` (falling back to `startLine: 1` when line info is absent) and `artifactLocation.uri`, write the SARIF artifact atomically, and emit OSV v1.6.0 records with `AIVSS` under `database_specific.aivss`. Pro `SarifExporter` and `SarifReportBuilder` also emit `partialFingerprints` (`verity/v1`) and `suppressions` (`kind` `"inSource"` or `"external"`, with optional `justification`) from `verity.baseline`.
+**Free vs. Pro delta.** Single-repo OASIS SARIF v2.1.0 export is **Free**:
+`verity scan --format sarif`, `verity test --format sarif`, `verity view` export, and
+`action.yml` `upload-sarif` emit `version: "2.1.0"`, `$schema`,
+`runs[0].tool.driver.version == verity.__version__`, exact
+`physicalLocation.region.startLine` (falling back to `startLine: 1`), and
+`artifactLocation.uri`, write the artifact atomically, and exit `0` (clean) / `1`
+(findings) while honouring `--fail-on-findings` / `--fail-on-severity`.
+
+`[Pro]` adds fleet/multi-repo governance, PR baseline drift (`partialFingerprints`
+(`verity/v1`) and `suppressions` (`kind` `"inSource"` or `"external"`, with optional
+`justification`) from `verity.baseline`), and signed compliance audit bundles
+(`ComplianceReportEngine.generate_bundle()`, OSV v1.6.0 `AIVSS` under
+`database_specific.aivss`).
 
 ```python
 import json
@@ -1126,13 +1139,12 @@ print(f"{len(findings)} findings ready for SARIF export")
 verity scan --path . --format sarif --output verity-results.sarif --fail-on-findings
 ```
 
-- `--format sarif` [Pro] — requires `verity-pro`.
-
 ```mermaid
 flowchart LR
-    SCAN[verity scan] --> ED{verity-pro installed}
-    ED -- no --> ERR[PRO_FEATURE_REQUIRED exit 2]
-    ED -- yes --> WRITE[Write SARIF artifact atomically]
+    SCAN[verity scan] --> BUILD[Build SARIF 2.1.0 log]
+    BUILD --> WRITE[Write artifact atomically]
+    WRITE --> DASH[Upload to code scanning]
+    DASH --> PRO[Pro: fleet governance, PR drift, signed bundles]
 ```
 
 ### Pro verity_remediation_ops

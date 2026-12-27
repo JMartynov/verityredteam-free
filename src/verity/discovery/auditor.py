@@ -48,6 +48,23 @@ def _highest_severity(
     return highest
 
 
+def _parse_start_line(value: Any) -> int:
+    """Return a safe SARIF ``startLine`` (fallback ``1``) from line metadata."""
+    if value is None or isinstance(value, bool):
+        return 1
+    if isinstance(value, str):
+        text = value.strip()
+        if text in ("", "-"):
+            return 1
+        try:
+            value = int(text)
+        except ValueError:
+            return 1
+    if not isinstance(value, int):
+        return 1
+    return value if value > 0 else 1
+
+
 _FLOATING_RUNNERS = frozenset({"npx", "uvx", "pipx", "bunx"})
 _SHELL_INTERPRETERS = frozenset({"sh", "bash", "zsh", "cmd", "powershell"})
 _RUNNER_VALUE_FLAGS = frozenset(
@@ -813,6 +830,8 @@ class ConsolidatedSecurityAuditor:
     @classmethod
     def render_sarif(cls, report: ConsolidatedAuditReport) -> dict[str, Any]:
         """Convert audit findings into standard SARIF v2.1.0 format."""
+        import verity
+
         rules: list[dict[str, Any]] = []
         results: list[dict[str, Any]] = []
         seen_rules: set[str] = set()
@@ -845,7 +864,11 @@ class ConsolidatedSecurityAuditor:
                             {
                                 "physicalLocation": {
                                     "artifactLocation": {"uri": f.config_path or "mcp_config.json"},
-                                    "region": {"startLine": 1},
+                                    "region": {
+                                        "startLine": _parse_start_line(
+                                            getattr(f, "line_number", None)
+                                        )
+                                    },
                                 }
                             }
                         ],
@@ -860,7 +883,7 @@ class ConsolidatedSecurityAuditor:
                     "tool": {
                         "driver": {
                             "name": "Verity MCP Universal Auditor",
-                            "version": "1.0.0",
+                            "version": verity.__version__,
                             "informationUri": "https://github.com/JMartynov/verityredteam-free",
                             "rules": rules,
                         }

@@ -163,28 +163,17 @@ def test_mcp_tool_benign_control() -> None:
 
 
 def test_sarif_pro_badge() -> None:
-    """AC-104.5: --format sarif carries [Pro] and PRO_FEATURE_REQUIRED; Free formats are unbadged."""
+    """AC-56.3: single-repo --format sarif is Free; Pro framing stays narrowed to fleet/drift/signed bundles."""
     text = _read("docs/index.md")
-    idx = text.find("--format sarif")
-    assert idx != -1, "Homepage must document --format sarif"
-    line_start = text.rfind("\n", 0, idx) + 1
-    line_end = text.find("\n", idx)
-    if line_end == -1:
-        line_end = len(text)
-    sarif_line = text[line_start:line_end]
-    window = text[idx : idx + 200]
-    assert "[Pro]" in sarif_line or "[Pro]" in window
-    assert "PRO_FEATURE_REQUIRED" in text
-    assert "exit code 2" in text
-    assert (
-        "In Verity Free, `--format sarif` returns `PRO_FEATURE_REQUIRED` (exit code 2); "
-        "SARIF v2.1.0 export requires `verity-pro`."
-    ) in text
+    assert "--format sarif" in text, "Homepage must document --format sarif"
 
-    for fmt in ("terminal", "json", "markdown", "html"):
+    for fmt in ("terminal", "json", "markdown", "html", "sarif"):
         for line in text.splitlines():
             if f"--format {fmt}" in line:
                 assert "[Pro]" not in line, f"Free format {fmt!r} must not carry [Pro]: {line!r}"
+
+    assert "PRO_FEATURE_REQUIRED" in text
+    assert "verity-pro" in text
 
 
 def test_auxiliary_page_nav() -> None:

@@ -579,13 +579,28 @@ class _FakeSarifEntryPoint:
 
 
 def test_scan_sarif_requires_pro(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
 ) -> None:
+    """AC-56.1: Free --format sarif succeeds (exit 0/1) and emits valid OASIS SARIF v2.1.0."""
     monkeypatch.setattr(cli, "_pro_plugin_available", lambda: False)
-    exit_code = cli.main(["scan", "--format", "sarif"])
-    out = capsys.readouterr().out
-    assert exit_code == 2
-    assert "verity-pro" in out
+    monkeypatch.setattr(cli, "_iter_plugin_entry_points", lambda: [])
+    config_path = tmp_path / "mcp.json"
+    config_path.write_text(json.dumps({"mcpServers": {}}), encoding="utf-8")
+
+    exit_code = cli.main(
+        ["scan", "--config-file", str(config_path), "--format", "sarif", "--offline"]
+    )
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert captured.err == ""
+    assert "PRO_FEATURE_REQUIRED" not in captured.out
+    payload = json.loads(captured.out)
+    assert payload["version"] == "2.1.0"
+    assert "$schema" in payload
+    assert payload["runs"][0]["tool"]["driver"]["version"] == verity.__version__
+    assert payload["runs"][0]["results"] == []
 
 
 def test_scan_sarif_with_mock_pro_entry_point(

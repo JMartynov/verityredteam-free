@@ -36,7 +36,7 @@ inputs:
     required: false
     default: 'false'
   upload-sarif:
-    description: "Upload SARIF to GitHub Code Scanning (requires Pro SARIF exporter)."
+    description: "Upload OASIS SARIF v2.1.0 to GitHub Code Scanning (single-repo export runs in Free; no verity-pro required)."
     required: false
     default: 'true'
   sarif-category:
@@ -78,7 +78,7 @@ outputs:
     description: "Whether any CRITICAL or HIGH finding exists."
     value: ${{ steps.scan.outputs.has-critical-or-high }}
   sarif-file:
-    description: "Path to the generated SARIF file (empty when no Pro exporter)."
+    description: "Path to the generated OASIS SARIF v2.1.0 file."
     value: ${{ steps.scan.outputs.sarif-file }}
   json-file:
     description: "Path to the raw JSON scan report."

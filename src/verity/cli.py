@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib.metadata
 import json
 import logging
@@ -10,6 +11,7 @@ import os
 import re
 import shlex
 import sys
+import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -354,14 +356,14 @@ def _stdlib_sarif_exporter(report: dict[str, Any]) -> dict[str, Any]:
 
 
 def _load_sarif_exporter() -> Any:
-    """Return a SARIF exporter callable from a ``verity.plugins`` entry point."""
+    """Return a SARIF exporter callable (Pro plugin first, core stdlib fallback)."""
     entry_points = _iter_plugin_entry_points()
     for ep in entry_points:
         if getattr(ep, "name", "") in ("sarif", "sarif_export"):
             try:
                 return ep.load()
             except Exception:  # pragma: no cover - defensive
-                return None
+                continue
 
     for ep in entry_points:
         try:
@@ -373,9 +375,7 @@ def _load_sarif_exporter() -> Any:
             if callable(candidate):
                 return candidate
 
-    if _pro_plugin_available():
-        return _stdlib_sarif_exporter
-    return None
+    return _stdlib_sarif_exporter
 
 
 def _print_pro_message(feature: str, message: str) -> None:
@@ -711,7 +711,19 @@ def _build_report(
 
 def _emit(text: str, output: str | None) -> None:
     if output:
-        Path(output).write_text(text, encoding="utf-8")
+        target = Path(output)
+        fd, tmp_name = tempfile.mkstemp(
+            prefix=f".{target.name}-", suffix=".tmp", dir=str(target.parent)
+        )
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            os.chmod(tmp_name, 0o644)
+            os.replace(tmp_name, target)
+        except Exception:
+            with contextlib.suppress(OSError):
+                os.unlink(tmp_name)
+            raise
     else:
         sys.stdout.write(text if text.endswith("\n") else text + "\n")
 
@@ -1291,10 +1303,7 @@ def _collect_scan_data(
 
 
 def _export_sarif(report: dict[str, Any], output: str | None) -> int:
-    exporter = _load_sarif_exporter()
-    if exporter is None:
-        _print_pro_message("export_sarif", SARIF_MISSING_MESSAGE)
-        return 2
+    exporter = _load_sarif_exporter() or _stdlib_sarif_exporter
     payload = exporter(report) if callable(exporter) else report
     text = payload if isinstance(payload, str) else json.dumps(payload, indent=2)
     _emit(text, output)
@@ -1425,10 +1434,6 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
         merged_paths = _as_str_list(getattr(args, "path", None))
         merged_paths = list(dict.fromkeys([*positional_targets, *merged_paths]))
         args.path = merged_paths or None
-
-    if args.format == "sarif" and not _pro_plugin_available():
-        _print_pro_message("export_sarif", SARIF_MISSING_MESSAGE)
-        return 2
 
     raw_clients = getattr(args, "client", None)
     if raw_clients:

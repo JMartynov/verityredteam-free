@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import verity
 from verity import cli
 
 
@@ -57,12 +58,19 @@ def test_sarif_preserves_line(
                 "message": "Zero line falls back to 1",
                 "line_number": 0,
             },
+            {
+                "rule_id": "VERITY-NEGATIVE-LINE",
+                "severity": "INFO",
+                "title": "Negative Line Fallback",
+                "message": "Negative line falls back to 1",
+                "line_number": -7,
+            },
         ]
     }
 
     sarif = cli._stdlib_sarif_exporter(report)
     results = sarif["runs"][0]["results"]
-    assert len(results) == 5
+    assert len(results) == 6
 
     loc0 = results[0]["locations"][0]["physicalLocation"]
     assert loc0["artifactLocation"]["uri"] == "src/server.py"
@@ -83,6 +91,10 @@ def test_sarif_preserves_line(
     loc4 = results[4]["locations"][0]["physicalLocation"]
     assert loc4["artifactLocation"]["uri"] == "mcp_config.json"
     assert loc4["region"]["startLine"] == 1
+
+    loc5 = results[5]["locations"][0]["physicalLocation"]
+    assert loc5["artifactLocation"]["uri"] == "mcp_config.json"
+    assert loc5["region"]["startLine"] == 1
 
     # End-to-end AST scan through `verity scan --path ... --format sarif`
     py_file = tmp_path / "vuln_mcp.py"
@@ -108,7 +120,7 @@ def test_sarif_preserves_line(
     config_file.write_text(json.dumps({"mcpServers": {}}), encoding="utf-8")
     sarif_out = tmp_path / "scan.sarif"
 
-    monkeypatch.setattr(cli, "_pro_plugin_available", lambda: True)
+    monkeypatch.setattr(cli, "_pro_plugin_available", lambda: False)
     monkeypatch.setattr(cli, "_iter_plugin_entry_points", lambda: [])
 
     rc = cli.main(
@@ -136,3 +148,43 @@ def test_sarif_preserves_line(
         and res["locations"][0]["physicalLocation"]["region"]["startLine"] == 10
     ]
     assert matched, f"Expected finding at {py_file}:10, got {exported_results}"
+
+
+def test_auditor_render_sarif_preserves_line_and_driver_version() -> None:
+    """AC-56.2: ConsolidatedSecurityAuditor.render_sarif keeps uri, startLine, and driver.version."""
+    from types import SimpleNamespace
+
+    from verity.discovery.auditor import ConsolidatedSecurityAuditor
+    from verity.discovery.models import FindingSeverity
+
+    def _finding(line_value: object) -> SimpleNamespace:
+        return SimpleNamespace(
+            issue_id="VERITY-AST-CWE-94-EVAL",
+            severity=FindingSeverity.CRITICAL,
+            title="Unsafe Dynamic Code Evaluation (eval/exec)",
+            description="eval() on tool input.",
+            remediation="Replace eval with an allowlist.",
+            config_path="src/server.py",
+            line_number=line_value,
+        )
+
+    record = SimpleNamespace(
+        server_name="demo",
+        findings=(
+            _finding(42),
+            _finding(None),
+            _finding("-"),
+            _finding(0),
+            _finding(-3),
+        ),
+    )
+    report = SimpleNamespace(server_records=(record,))
+
+    sarif = ConsolidatedSecurityAuditor.render_sarif(report)
+    assert sarif["runs"][0]["tool"]["driver"]["version"] == verity.__version__
+    physical = [
+        res["locations"][0]["physicalLocation"]
+        for res in sarif["runs"][0]["results"]
+    ]
+    assert [p["artifactLocation"]["uri"] for p in physical] == ["src/server.py"] * 5
+    assert [p["region"]["startLine"] for p in physical] == [42, 1, 1, 1, 1]

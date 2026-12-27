@@ -437,7 +437,7 @@ function renderInspector(mainHost, inspectorHost, row, runId, ctx) {
     ["HTML", "html"],
     ["CycloneDX 1.6", "cyclonedx"],
     ["SPDX 2.3", "spdx"],
-    ["SARIF v2.1.0 [Pro]", "sarif"],
+    ["SARIF v2.1.0", "sarif"],
   ];
   for (const [label, fmt] of formats) {
     exportFlyout.appendChild(

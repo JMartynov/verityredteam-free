@@ -722,11 +722,7 @@ def export_run_artifact(
     audit_records = list(run_record.get("audit_records") or [])
 
     if normalized == "sarif":
-        if not _cli._pro_plugin_available():
-            raise ProFeatureRequiredError(
-                "sarif_export", _cli.SARIF_MISSING_MESSAGE
-            )
-        exporter = _cli._load_sarif_exporter()
+        exporter = _cli._load_sarif_exporter() or _cli._stdlib_sarif_exporter
         raw = exporter(payload) if callable(exporter) else payload
         body = raw if isinstance(raw, str) else json.dumps(raw, indent=2)
         return ("application/sarif+json", f"{run_id}.sarif.json", body.encode("utf-8"))

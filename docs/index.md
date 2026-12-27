@@ -48,7 +48,7 @@ CI. They deepen coverage without changing the install story.
 
 | Feature | Edition | Value Proposition |
 | --- | --- | --- |
-| OASIS SARIF v2.1.0 Enterprise Compliance Exporter | [Pro] | Emits SARIF 2.1.0 for code-scanning dashboards plus multi-framework compliance bundles. |
+| OASIS SARIF v2.1.0 Exporter | Free | Emits single-repo SARIF 2.1.0 for code-scanning dashboards; fleet governance, PR drift, and signed bundles are covered in the Pro guide. |
 | Snowflake Cloud Warehouse Guard (`SnowflakeSecurityGuard`) | [Pro] | Enforces role, stage, and time-travel boundaries on warehouse queries before execution. |
 | Zero-Docker In-Memory Demo Targets (`verity test --demo`) | Free | Reproduces SQL injection, BOLA, NoSQL injection, and unsafe execution in-process for safe CI demos. |
 | Remote Snapshot Fetcher (ETag) & Air-Gap Fallback | Free | Keeps fingerprint and advisory snapshots current (6,643 passports + 934 OSV v1.6.0 vulnerabilities) with Sigstore bundle & SHA-256 manifest verification, without breaking air-gapped installations. |
@@ -67,8 +67,8 @@ CI. They deepen coverage without changing the install story.
 ## Verity Pro
 
 !!! note "Commercial capabilities live in the Pro guide"
-    Cloud warehouse and NoSQL guards, OASIS SARIF v2.1.0 compliance export, the extended
-    `verity_remediation_ops` action set, and multi-turn Socratic red-teaming are documented —
+    Cloud warehouse and NoSQL guards, fleet SARIF governance with signed compliance bundles, the
+    extended `verity_remediation_ops` action set, and multi-turn Socratic red-teaming are documented —
     together with the graceful degradation contract — in
     [Verity Pro Enterprise Features](pro/enterprise_features.md).
 
@@ -149,7 +149,7 @@ Or invoke the CLI directly in any pipeline:
 verity scan --path . --format json --output verity.json --fail-on-findings
 ~~~
 
-A non-zero exit fails the job when medium-or-higher findings exist, while `[Pro]` SARIF v2.1.0 (`--format sarif`, returning `PRO_FEATURE_REQUIRED` with exit code `2` in Free) preserves rule metadata for code-scanning dashboards.
+A non-zero exit fails the job when medium-or-higher findings exist, while single-repo OASIS SARIF v2.1.0 (`verity scan --path . --format sarif --output results.sarif`) preserves rule metadata for code-scanning dashboards in Free — Pro adds fleet governance, PR baseline drift, and signed compliance bundles.
 
 ---
 
@@ -307,9 +307,9 @@ verity serve --transport stdio --unified-only
 | `--format json` | Free | Machine-readable artifact for pipelines and triage. |
 | `--format markdown` | Free | Pull request comment body. |
 | `--format html` | Free | Self-contained report for reviewers. |
-| `--format sarif` | [Pro] | OASIS SARIF v2.1.0 upload for code-scanning dashboards. |
+| `--format sarif` | Free | OASIS SARIF v2.1.0 upload for code-scanning dashboards. |
 
-In Verity Free, `--format sarif` returns `PRO_FEATURE_REQUIRED` (exit code 2); SARIF v2.1.0 export requires `verity-pro`. Specifically, Free emits `"ok": false`, `"verdict": "PRO_REQUIRED"`, and `"error": "PRO_FEATURE_REQUIRED"` with zero partial file writes even when `--output` is supplied; when `verity-pro` is installed, `--format sarif` and `ComplianceReportEngine.generate_bundle()` preserve exact `physicalLocation.region.startLine` (falling back to `startLine: 1` when line info is absent) and `artifactLocation.uri`, Pro `SarifExporter` and `SarifReportBuilder` also emit `partialFingerprints` (`verity/v1`) and `suppressions` (`kind` `"inSource"` or `"external"`, with optional `justification`) from `verity.baseline`, and OSV v1.6.0 records store `AIVSS` under `database_specific.aivss`.
+In Verity Free, `--format sarif` emits a valid OASIS SARIF v2.1.0 document (`version: "2.1.0"`, `$schema`, `runs[0].tool.driver.version == verity.__version__`) and exits `0` (clean) or `1` (findings) — never `PRO_FEATURE_REQUIRED`; clean targets emit `runs[0].results == []` and `--output` writes atomically. Single-repo export preserves exact `physicalLocation.region.startLine` (falling back to `startLine: 1` when line info is absent) and `artifactLocation.uri`. Fleet/multi-repo governance, PR baseline drift (`partialFingerprints` (`verity/v1`) and `suppressions` (`kind` `"inSource"` or `"external"`, with optional `justification`) from `verity.baseline`), and signed compliance audit bundles (`ComplianceReportEngine.generate_bundle()`, OSV v1.6.0 records store `AIVSS` under `database_specific.aivss`) require `verity-pro`.
 
 ---
 
