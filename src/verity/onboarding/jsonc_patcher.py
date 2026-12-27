@@ -383,7 +383,21 @@ def _strip_jsonc_comments(text: str) -> str:
 
 def _normalize_jsonc(text: str) -> str:
     stripped = _strip_jsonc_comments(text)
-    return _JSONC_TRAILING_COMMA_RE.sub(r"\1", stripped)
+    tokens = tokenize_jsonc(stripped)
+    out: list[str] = []
+    for idx, tok in enumerate(tokens):
+        if tok.kind == "punctuation" and tok.value == ",":
+            j = idx + 1
+            while j < len(tokens) and tokens[j].kind == "whitespace":
+                j += 1
+            if (
+                j < len(tokens)
+                and tokens[j].kind == "punctuation"
+                and tokens[j].value in ("}", "]")
+            ):
+                continue
+        out.append(tok.value)
+    return "".join(out)
 
 
 def _validate_jsonc(text: str) -> None:

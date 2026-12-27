@@ -349,28 +349,39 @@ class ConsolidatedSecurityAuditor:
             if isinstance(raw_args_value, (list, tuple)):
                 mount_tokens.extend(str(arg).strip() for arg in raw_args_value)
         for token in mount_tokens:
-            if token in ("/", "~", "/*", "~/*"):
-                findings.append(
-                    SecurityAuditFinding(
-                        issue_id="SEC-STATIC-WILDCARD-MOUNT",
-                        severity=FindingSeverity.HIGH,
-                        title="Wildcard Filesystem Mount",
-                        description=(
-                            "Server exposes filesystem access to wildcard "
-                            f"path '{token}'."
-                        ),
-                        server_name=config.server_name,
-                        client_type=config.client_type,
-                        config_path=config.config_path,
-                        cwe_ids=("CWE-22",),
-                        remediation=(
-                            "Scope filesystem mounts to a dedicated "
-                            "least-privilege directory."
-                        ),
-                        redacted_evidence=f"mount: {token}",
-                    )
+            candidates = [token]
+            if "=" in token:
+                candidates.append(token.split("=", 1)[1].strip())
+            matched: str | None = None
+            for value in candidates:
+                if value == "~/":
+                    value = "~"
+                if value in ("/", "~", "/*", "~/*"):
+                    matched = value
+                    break
+            if matched is None:
+                continue
+            findings.append(
+                SecurityAuditFinding(
+                    issue_id="SEC-STATIC-WILDCARD-MOUNT",
+                    severity=FindingSeverity.HIGH,
+                    title="Wildcard Filesystem Mount",
+                    description=(
+                        "Server exposes filesystem access to wildcard "
+                        f"path '{matched}'."
+                    ),
+                    server_name=config.server_name,
+                    client_type=config.client_type,
+                    config_path=config.config_path,
+                    cwe_ids=("CWE-22",),
+                    remediation=(
+                        "Scope filesystem mounts to a dedicated "
+                        "least-privilege directory."
+                    ),
+                    redacted_evidence=f"mount: {matched}",
                 )
-                break
+            )
+            break
 
         control_blobs = list(mount_tokens)
         env_sources: list[Any] = [*config.env.values()]

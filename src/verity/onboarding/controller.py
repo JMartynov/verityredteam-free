@@ -158,7 +158,12 @@ def resolve_durable_mcp_command() -> dict[str, Any]:
     if in_venv:
         warning: str | None = None
         parts = [part.lower() for part in Path(sys.prefix).parts]
-        if any(part in ("uv", "uvx", "archive") for part in parts):
+        prefix_lower = str(sys.prefix).lower().replace("\\", "/")
+        ephemeral = any(part in ("uv", "uvx") for part in parts) or any(
+            token in prefix_lower
+            for token in (".cache/uv", "uv/cache", "archive-v", "uvx")
+        )
+        if ephemeral:
             warning = (
                 "Detected an ephemeral uv/uvx environment; the configured "
                 "command may disappear. Install verity into a durable "
