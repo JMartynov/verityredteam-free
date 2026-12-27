@@ -321,7 +321,7 @@ def test_zero_init_project_scan_ignores_home(
     monkeypatch.chdir(project)
 
     code, out, err = _run_verity(
-        ["scan", ".", "--json"], monkeypatch, capsys
+        ["scan", ".", "--format", "json", "--offline"], monkeypatch, capsys
     )
     assert code == 0, f"zero-init scan failed:\n{err}\n{out}"
     assert opened_home == [], f"scan read $HOME files: {opened_home}"
@@ -366,7 +366,7 @@ def test_global_opt_in_downgrades_stale_configs(
     monkeypatch.chdir(project)
 
     code, out, err = _run_verity(
-        ["scan", ".", "--json"], monkeypatch, capsys
+        ["scan", ".", "--format", "json", "--offline"], monkeypatch, capsys
     )
     assert code == 0, f"default project scan failed:\n{err}\n{out}"
     default_report = _parse_json_output(out)
@@ -375,7 +375,9 @@ def test_global_opt_in_downgrades_stale_configs(
 
     for flag in ("--global", "--all-clients"):
         code, out, err = _run_verity(
-            ["scan", ".", "--json", flag], monkeypatch, capsys
+            ["scan", ".", "--format", "json", "--offline", flag],
+            monkeypatch,
+            capsys,
         )
         assert code == 0, f"{flag} scan failed:\n{err}\n{out}"
         report = _parse_json_output(out)
@@ -420,7 +422,7 @@ def test_global_opt_in_downgrades_stale_configs(
     for flag in ("--global", "--all-clients"):
         start = len(captured)
         _run_verity(
-            ["scan", ".", "--json", flag, "--llm-assist"],
+            ["scan", ".", "--format", "json", "--offline", flag, "--llm-assist"],
             monkeypatch,
             capsys,
         )
@@ -457,10 +459,10 @@ def test_loopback_dev_noise_tuning_and_negative_controls(
     monkeypatch.chdir(project)
 
     scan_variants = [
-        ["scan", ".", "--json"],
-        ["scan", ".", "--json", "--fail-on-findings"],
-        ["scan", ".", "--json", "--fail-on-severity", "high"],
-        ["scan", ".", "--json", "--fail-on-severity", "medium"],
+        ["scan", ".", "--format", "json", "--offline"],
+        ["scan", ".", "--format", "json", "--offline", "--fail-on-findings"],
+        ["scan", ".", "--format", "json", "--offline", "--fail-on-severity", "high"],
+        ["scan", ".", "--format", "json", "--offline", "--fail-on-severity", "medium"],
     ]
     for args in scan_variants:
         code, out, err = _run_verity(args, monkeypatch, capsys)
@@ -551,8 +553,8 @@ def test_loopback_dev_noise_tuning_and_negative_controls(
         _write_json(case_dir / ".mcp.json", config)
         monkeypatch.chdir(case_dir)
         for args in (
-            ["scan", ".", "--json", "--fail-on-findings"],
-            ["scan", ".", "--json", "--fail-on-severity", "high"],
+            ["scan", ".", "--format", "json", "--offline", "--fail-on-findings"],
+            ["scan", ".", "--format", "json", "--offline", "--fail-on-severity", "high"],
         ):
             code, out, err = _run_verity(args, monkeypatch, capsys)
             assert code == 1, (
