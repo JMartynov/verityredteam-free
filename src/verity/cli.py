@@ -362,13 +362,23 @@ def _load_sarif_exporter() -> Any:
         if getattr(ep, "name", "") in ("sarif", "sarif_export"):
             try:
                 return ep.load()
-            except Exception:  # pragma: no cover - defensive
+            except Exception as exc:  # pragma: no cover - defensive
+                logger.warning(
+                    "Failed to load SARIF exporter entry point %r: %s",
+                    getattr(ep, "name", "?"),
+                    exc,
+                )
                 continue
 
     for ep in entry_points:
         try:
             loaded = ep.load()
-        except Exception:
+        except Exception as exc:
+            logger.warning(
+                "Failed to load plugin entry point %r for SARIF export: %s",
+                getattr(ep, "name", "?"),
+                exc,
+            )
             continue
         for attr in ("export_sarif", "sarif_exporter"):
             candidate = getattr(loaded, attr, None)
@@ -712,6 +722,7 @@ def _build_report(
 def _emit(text: str, output: str | None) -> None:
     if output:
         target = Path(output)
+        target.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp_name = tempfile.mkstemp(
             prefix=f".{target.name}-", suffix=".tmp", dir=str(target.parent)
         )
@@ -2402,6 +2413,11 @@ def _cmd_test(args: argparse.Namespace) -> int:
 def _cmd_serve_impl(args: argparse.Namespace) -> int:
     from verity.mcp_server.server import run_server
 
+    auth_token = (
+        getattr(args, "auth_token", None)
+        or os.environ.get("VERITY_MCP_AUTH_TOKEN")
+        or None
+    )
     run_server(
         host=args.host,
         port=args.port,
@@ -2410,6 +2426,7 @@ def _cmd_serve_impl(args: argparse.Namespace) -> int:
         enable_workflow_fsm=getattr(args, "enable_workflow_fsm", False),
         legacy_tools=getattr(args, "legacy_tools", False),
         profile=getattr(args, "profile", None),
+        auth_token=auth_token,
     )
     return 0
 
@@ -3581,6 +3598,14 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         default=False,
         help="Expose opt-in verity_workflow_* FSM gatekeeper tools on tools/list.",
+    )
+    serve.add_argument(
+        "--auth-token",
+        default=None,
+        help=(
+            "Bearer token for HTTP/SSE transports "
+            "(default: $VERITY_MCP_AUTH_TOKEN or auto-generated)."
+        ),
     )
     _add_telemetry_args(serve)
     serve.set_defaults(func=_cmd_serve)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -863,6 +864,29 @@ def create_http_sse_server(
                     },
                 )
             elif self.path in ("/sse", "/events"):
+                host_header = self.headers.get("Host") or (
+                    f"127.0.0.1:{origin_state['port']}"
+                )
+                host_only = host_header
+                if host_only.startswith("["):
+                    end = host_only.find("]")
+                    if end != -1:
+                        host_only = host_only[: end + 1]
+                elif ":" in host_only:
+                    host_only = host_only.split(":", 1)[0]
+                bind_host = str(host).lower()
+                if bind_host.startswith("[") and bind_host.endswith("]"):
+                    bind_host = bind_host[1:-1]
+                allowed_hosts = {
+                    "127.0.0.1",
+                    "localhost",
+                    "[::1]",
+                    "::1",
+                    bind_host,
+                }
+                if host_only.lower() not in allowed_hosts:
+                    self._reject(400)
+                    return
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
                 self.send_header("Cache-Control", "no-cache")
@@ -872,9 +896,7 @@ def create_http_sse_server(
                     self.send_header("Access-Control-Allow-Origin", origin)
                     self.send_header("Vary", "Origin")
                 self.end_headers()
-                client_host = self.headers.get("Host") or (
-                    f"127.0.0.1:{origin_state['port']}"
-                )
+                client_host = host_header
                 endpoint_event = f"event: endpoint\ndata: http://{client_host}/messages\n\n"
                 self.wfile.write(endpoint_event.encode("utf-8"))
                 self.wfile.flush()
@@ -906,7 +928,18 @@ def create_http_sse_server(
             if not secrets.compare_digest(auth_header, expected):
                 self._reject(401)
                 return
-            content_len = int(self.headers.get("Content-Length", 0))
+            content_len_header = self.headers.get("Content-Length", "0")
+            try:
+                content_len = int(content_len_header)
+            except (TypeError, ValueError):
+                self._reject(400)
+                return
+            if content_len < 0:
+                self._reject(400)
+                return
+            if content_len > 10 * 1024 * 1024:
+                self._reject(413)
+                return
             post_body = self.rfile.read(content_len) if content_len > 0 else b"{}"
             try:
                 req = json.loads(post_body.decode("utf-8"))
@@ -963,6 +996,14 @@ def run_http_sse_server(
     auth_token: str | None = None,
 ) -> None:
     """Run lightweight HTTP/SSE JSON-RPC 2.0 server using Python standard library."""
+    import secrets as _secrets
+
+    if auth_token is None:
+        auth_token = _secrets.token_urlsafe(32)
+        print(
+            f"VERITY_HTTP_TOKEN={auth_token}",
+            file=sys.stderr,
+        )
     httpd = create_http_sse_server(
         host=host,
         port=port,
@@ -990,6 +1031,7 @@ def run_server(
     enable_workflow_fsm: bool = False,
     legacy_tools: bool = False,
     profile: str | None = None,
+    auth_token: str | None = None,
 ) -> None:
     """Entrypoint to run the server in stdio or SSE/HTTP mode."""
     if transport == "stdio":
@@ -1009,6 +1051,7 @@ def run_server(
             enable_workflow_fsm=enable_workflow_fsm,
             legacy_tools=legacy_tools,
             profile=profile,
+            auth_token=auth_token,
         )
 
 
@@ -1019,7 +1062,7 @@ def create_mcp_server() -> Callable[..., None]:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Verity MCP Security Auditor Server")
-    parser.add_argument("--host", default="0.0.0.0", help="Host address")
+    parser.add_argument("--host", default="127.0.0.1", help="Host address")
     parser.add_argument("--port", type=int, default=8765, help="Port number")
     parser.add_argument("--transport", default="stdio", choices=["stdio", "sse", "http"])
     args = parser.parse_args()

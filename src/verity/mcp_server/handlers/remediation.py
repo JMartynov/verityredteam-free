@@ -47,6 +47,24 @@ class RemediationHandlerMixin:
         if raw_path:
             candidate = Path(str(raw_path))
             target = candidate if candidate.is_absolute() else (base / candidate)
+            try:
+                base_resolved = base.resolve()
+                target_resolved = target.resolve()
+            except OSError:
+                return {
+                    "ok": False,
+                    "error": "Unable to resolve preview path.",
+                }
+            if not target_resolved.is_relative_to(base_resolved):
+                return {
+                    "ok": False,
+                    "error": (
+                        f"Path traversal rejected: {raw_path!r} resolves "
+                        "outside repo_root."
+                    ),
+                }
+            target = target_resolved
+            base = base_resolved
 
         rel_name = "preview"
         original = ""

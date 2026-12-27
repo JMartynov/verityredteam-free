@@ -156,7 +156,12 @@ class AtomicBackupManager:
                 backup_name = entry.get("backup")
                 if not backup_name:
                     continue
-                data = (backup_dir / backup_name).read_bytes()
+                backup_file = (backup_dir / backup_name).resolve()
+                if not backup_file.is_relative_to(backup_dir.resolve()):
+                    raise ValueError(
+                        f"Invalid backup path in manifest: {backup_name!r}"
+                    )
+                data = backup_file.read_bytes()
                 expected = entry.get("sha256")
                 if expected and hashlib.sha256(data).hexdigest() != expected:
                     raise ValueError(f"Backup digest mismatch for {target}")
