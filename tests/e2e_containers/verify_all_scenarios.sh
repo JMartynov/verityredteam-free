@@ -181,11 +181,11 @@ fi
 
 # ---------------- Scenario 1: workstation scan ----------------
 cd "$WORK_DIR"
-verity scan --format json --output "$OUT_DIR/workstation_all.json" \
+verity scan --global --format json --output "$OUT_DIR/workstation_all.json" \
   > "$OUT_DIR/workstation_scan.txt" 2>&1 || true
-verity scan > "$OUT_DIR/workstation_terminal.txt" 2>&1 || true
-verity scan --format markdown --output "$OUT_DIR/scan.md" > "$OUT_DIR/s1_md.txt" 2>&1 || true
-verity scan --format html --output "$OUT_DIR/scan.html" > "$OUT_DIR/s1_html.txt" 2>&1 || true
+verity scan --global > "$OUT_DIR/workstation_terminal.txt" 2>&1 || true
+verity scan --global --format markdown --output "$OUT_DIR/scan.md" > "$OUT_DIR/s1_md.txt" 2>&1 || true
+verity scan --global --format html --output "$OUT_DIR/scan.html" > "$OUT_DIR/s1_html.txt" 2>&1 || true
 
 expect_exit 1 "scan cursor --fail-on-findings" "$OUT_DIR/s1_cursor.txt" \
   verity scan --config-file "$HOME/.cursor/mcp.json" --fail-on-findings
@@ -241,7 +241,7 @@ PY
 expect_exit 1 "scan aws credentials --fail-on-findings" "$OUT_DIR/s1_aws.txt" \
   verity scan --config-file "$HOME/.cursor/mcp.json" --format json \
   --output "$OUT_DIR/aws_scan.json" --fail-on-findings
-verity scan --format markdown --output "$OUT_DIR/aws_scan.md" \
+verity scan --config-file "$HOME/.cursor/mcp.json" --format markdown --output "$OUT_DIR/aws_scan.md" \
   > "$OUT_DIR/s1_aws_md.txt" 2>&1 || true
 [ -s "$OUT_DIR/aws_scan.json" ] || fail "aws_scan.json empty"
 [ -s "$OUT_DIR/aws_scan.md" ] || fail "aws_scan.md empty"
@@ -287,7 +287,7 @@ PY
 expect_exit 1 "dsn scan --fail-on-findings" "$OUT_DIR/s1_dsn.txt" \
   verity scan --config-file "$HOME/.cursor/mcp.json" --format json \
   --output "$OUT_DIR/dsn_scan.json" --fail-on-findings
-verity scan --format markdown --output "$OUT_DIR/dsn_scan.md" \
+verity scan --config-file "$HOME/.cursor/mcp.json" --format markdown --output "$OUT_DIR/dsn_scan.md" \
   > "$OUT_DIR/s1_dsn_md.txt" 2>&1 || true
 [ -s "$OUT_DIR/dsn_scan.json" ] || fail "dsn_scan.json empty"
 [ -s "$OUT_DIR/dsn_scan.md" ] || fail "dsn_scan.md empty"
