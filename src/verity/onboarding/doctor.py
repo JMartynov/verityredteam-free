@@ -313,7 +313,9 @@ def _run_smoke(enabled: bool, ollama: dict[str, Any]) -> dict[str, Any]:
             ) as response:
                 raw = response.read()
             data = json.loads(raw.decode("utf-8")) if raw else {}
-            message = data.get("message") if isinstance(data, dict) else None
+            message = (
+                data.get("message") if isinstance(data, dict) else None
+            )
             content = (
                 message.get("content")
                 if isinstance(message, dict)
