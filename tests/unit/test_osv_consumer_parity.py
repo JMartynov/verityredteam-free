@@ -216,3 +216,46 @@ def test_osv_consumer_matches_vulnerability_index(tmp_path: Path) -> None:
     finally:
         for index in indexes:
             index.close()
+
+
+def test_osv_archive_missing_checksum_entry_fails(tmp_path: Path) -> None:
+    """AC-75.3: archives without a matching SHA256SUMS entry fail verification."""
+    pkg = _package_osv_feed()
+    records_dir = tmp_path / "osv-records"
+    dist_dir = tmp_path / "dist"
+    pkg.export_osv_records({VULN_ID: _osv_record()}, records_dir)
+    artifacts = pkg.package_osv_feed(records_dir, dist_dir, compat_alias=True)
+
+    sums_path = tmp_path / "missing-sums" / "SHA256SUMS"
+    sums_path.parent.mkdir()
+    sums_path.write_text(
+        f"{'0' * 64}  some-other-archive.zip\n", encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError):
+        verify_sha256sums(artifacts["zip"], sums_path)
+    with pytest.raises(ValueError):
+        load_osv_archive_offline(artifacts["zip"], sums_path)
+
+
+def test_osv_archive_rejects_unsafe_member_paths(tmp_path: Path) -> None:
+    """AC-75.4: zip members escaping the extraction root are rejected."""
+    malicious_dir = tmp_path / "unsafe"
+    malicious_dir.mkdir()
+    malicious_zip = malicious_dir / "osv-records.zip"
+    with zipfile.ZipFile(
+        malicious_zip, "w", compression=zipfile.ZIP_DEFLATED
+    ) as bundle:
+        bundle.writestr(f"{VULN_ID}.json", json.dumps(_osv_record()))
+        bundle.writestr(
+            "../evil.json", json.dumps(_osv_record("MCP-2026-9999"))
+        )
+        bundle.writestr(
+            "/abs/evil.json", json.dumps(_osv_record("MCP-2026-9998"))
+        )
+    digest = hashlib.sha256(malicious_zip.read_bytes()).hexdigest()
+    sums_path = malicious_dir / "SHA256SUMS"
+    sums_path.write_text(f"{digest}  osv-records.zip\n", encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        load_osv_archive_offline(malicious_zip, sums_path)

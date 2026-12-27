@@ -44,6 +44,12 @@ def terminate_process_tree(proc: Any, *, grace_s: float = 1.0) -> None:
     pid = getattr(proc, "pid", None)
     if pid is None:
         return
+    if isinstance(proc, subprocess.Popen):
+        with contextlib.suppress(
+            OSError, AttributeError, subprocess.SubprocessError
+        ):
+            if proc.poll() is not None:
+                return
     if sys.platform == "win32":  # pragma: no cover - platform dependent
         with contextlib.suppress(OSError, subprocess.SubprocessError):
             subprocess.run(
@@ -75,6 +81,12 @@ def terminate_process_tree(proc: Any, *, grace_s: float = 1.0) -> None:
     except (OSError, ProcessLookupError):
         with contextlib.suppress(OSError, AttributeError):
             proc.kill()
+    wait = getattr(proc, "wait", None)
+    if callable(wait):
+        with contextlib.suppress(
+            OSError, AttributeError, subprocess.SubprocessError
+        ):
+            wait(timeout=1.0)
 
 
 class HeadlessCliBackend:

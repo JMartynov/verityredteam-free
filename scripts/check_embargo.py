@@ -43,7 +43,25 @@ REVIEW_GATED_STATES: frozenset[str] = frozenset({"disclosed", "metadata-issue-op
 
 
 def _load_mentions_helper() -> Callable[[str], list[str]]:
-    """Load ``find_unquoted_mentions`` from the sibling trailers script."""
+    """Load ``find_disallowed_mentions`` from the sibling mention linter.
+
+    Falls back to ``find_unquoted_mentions`` from ``check_git_trailers.py``
+    when the linter cannot be imported.
+    """
+    lint_path = _SCRIPT_DIR / "lint_mentions.py"
+    if lint_path.is_file():
+        spec = importlib.util.spec_from_file_location(
+            "lint_mentions", lint_path
+        )
+        if spec is not None and spec.loader is not None:
+            try:
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+                finder = getattr(module, "find_disallowed_mentions", None)
+                if callable(finder):
+                    return finder
+            except Exception:  # pragma: no cover - defensive fallback
+                pass
     spec = importlib.util.spec_from_file_location(
         "check_git_trailers", _SCRIPT_DIR / "check_git_trailers.py"
     )
@@ -54,7 +72,9 @@ def _load_mentions_helper() -> Callable[[str], list[str]]:
     return module.find_unquoted_mentions
 
 
-find_unquoted_mentions = _load_mentions_helper()
+find_disallowed_mentions = _load_mentions_helper()
+# Backwards-compatible alias for callers that imported the old name.
+find_unquoted_mentions = find_disallowed_mentions
 
 
 def _walk_strings(value: Any, path: str = "$") -> Iterator[tuple[str, str]]:
@@ -73,7 +93,7 @@ def _mention_errors(data: Any, *, source: str) -> list[str]:
     """Return errors for any unquoted ``@mention`` found in ``data``."""
     errors: list[str] = []
     for path, text in _walk_strings(data):
-        for mention in find_unquoted_mentions(text):
+        for mention in find_disallowed_mentions(text):
             errors.append(f"unquoted @mention {mention} at {source}{path[1:]}")
     return errors
 
@@ -151,7 +171,7 @@ def validate_record(
 
 def check_template_text(text: str, *, source: str) -> tuple[bool, list[str]]:
     """Validate that ``text`` contains no unquoted ``@username`` mentions."""
-    mentions = find_unquoted_mentions(text)
+    mentions = find_disallowed_mentions(text)
     errors = [f"unquoted @mention {m} in {source}" for m in mentions]
     return (not errors, errors)
 

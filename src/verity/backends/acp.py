@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import Callable, Iterator
 from typing import Any
 
@@ -53,7 +54,7 @@ class _LiveAcpDriver(AcpDriver):
         self.name = name
         self.request = request
         self.events = events
-        self._queue: asyncio.Queue[tuple[int, str]] = asyncio.Queue()
+        self._queue: asyncio.Queue[tuple[int, str] | None] = asyncio.Queue()
         self._session_steps = 0
 
     async def initialize(self, protocol_version: int) -> None:  # pragma: no cover
@@ -67,6 +68,7 @@ class _LiveAcpDriver(AcpDriver):
     ) -> Any:  # pragma: no cover
         self._session_steps = 0
         await self._queue.put((0, prompt[:2000]))
+        await self._queue.put(None)
         return None
 
     async def session_cancel(
@@ -76,7 +78,10 @@ class _LiveAcpDriver(AcpDriver):
 
     async def stream_steps(self):  # pragma: no cover
         while self._session_steps < self.request.budget.max_internal_steps:
-            step_idx, text = await self._queue.get()
+            item = await self._queue.get()
+            if item is None:
+                break
+            step_idx, text = item
             self._session_steps = step_idx + 1
             yield step_idx, text
 
@@ -112,30 +117,38 @@ class AcpExecutionBackend:
     async def arun(self, request: UnifiedRequest) -> list[StreamEvent]:
         events: list[StreamEvent] = []
         driver = self._make_driver(request, events)
-        await driver.initialize(ACP_PROTOCOL_VERSION)
-        session_id = await driver.session_new(str(request.cwd or "."))
-        await driver.session_prompt(session_id, request.prompt)
-        budget = request.budget
+        session_id: str | None = None
         step = 0
+        completed = False
         cancelled = False
-        async for step_idx, text in driver.stream_steps():
-            step = step_idx
-            if step >= budget.max_internal_steps:
-                await driver.session_cancel(session_id)
-                events.append(
-                    StreamEvent(
-                        kind="cancelled",
-                        data=text,
-                        step_index=step,
-                        metadata={"reason": "max_internal_steps"},
+        try:
+            await driver.initialize(ACP_PROTOCOL_VERSION)
+            session_id = await driver.session_new(str(request.cwd or "."))
+            await driver.session_prompt(session_id, request.prompt)
+            budget = request.budget
+            async for step_idx, text in driver.stream_steps():
+                step = step_idx
+                if step >= budget.max_internal_steps:
+                    await driver.session_cancel(session_id)
+                    events.append(
+                        StreamEvent(
+                            kind="cancelled",
+                            data=text,
+                            step_index=step,
+                            metadata={"reason": "max_internal_steps"},
+                        )
                     )
+                    cancelled = True
+                    break
+                events.append(
+                    StreamEvent(kind="text", data=text, step_index=step)
                 )
-                cancelled = True
-                break
-            events.append(
-                StreamEvent(kind="text", data=text, step_index=step)
-            )
-        if not cancelled:
+            completed = True
+        finally:
+            if session_id is not None and not completed and not cancelled:
+                with contextlib.suppress(Exception):
+                    await driver.session_cancel(session_id)
+        if completed and not cancelled:
             events.append(
                 StreamEvent(kind="done", data="", step_index=step, metadata={})
             )

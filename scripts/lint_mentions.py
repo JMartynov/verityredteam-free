@@ -32,8 +32,16 @@ AUDIT_MESSAGE = f"AUDIT: mention check bypassed via label '{BYPASS_LABEL}'"
 _FENCED_RE = re.compile(r"```.*?```", re.DOTALL)
 _INLINE_CODE_RE = re.compile(r"`[^`]*`")
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-\[\]]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
+_NPM_VERSION_RE = (
+    r"(?:"
+    r"v?\d+(?:\.\d+){0,2}(?:[-+][0-9A-Za-z.-]+)?"  # semver / numeric version
+    r"|latest|next|beta|alpha|rc|canary|nightly|stable"  # dist-tags
+    r"|[\^~<>=]*v?\d+(?:\.\d+){0,2}(?:\.x)?"  # semver ranges
+    r"|\*"  # wildcard
+    r")"
+)
 _NPM_SCOPE_RE = re.compile(
-    r"@[A-Za-z0-9._-]+/[A-Za-z0-9._-]+(?:@[A-Za-z0-9.\-+_~^<>=*]+)?"
+    r"@[A-Za-z0-9._-]+/[A-Za-z0-9._-]+(?:@" + _NPM_VERSION_RE + r")?"
 )
 
 
@@ -131,22 +139,25 @@ def _resolve_labels(args: argparse.Namespace) -> list[str]:
     return labels
 
 
-def _collect_errors(args: argparse.Namespace) -> list[str]:
+def _collect_errors(
+    args: argparse.Namespace, *, skip_text: bool = False
+) -> list[str]:
     """Scan all requested text sources and JSON metadata files."""
     errors: list[str] = []
-    for env_name in args.text_env:
-        text = os.environ.get(env_name, "")
-        if text:
-            errors.extend(scan_text(text, source=f"env:{env_name}"))
-    for file_name in args.text_file:
-        path = Path(file_name)
-        try:
-            text = path.read_text(encoding="utf-8")
-        except OSError as exc:
-            errors.append(f"failed to read {path}: {exc}")
-            continue
-        if text:
-            errors.extend(scan_text(text, source=str(path)))
+    if not skip_text:
+        for env_name in args.text_env:
+            text = os.environ.get(env_name, "")
+            if text:
+                errors.extend(scan_text(text, source=f"env:{env_name}"))
+        for file_name in args.text_file:
+            path = Path(file_name)
+            try:
+                text = path.read_text(encoding="utf-8")
+            except OSError as exc:
+                errors.append(f"failed to read {path}: {exc}")
+                continue
+            if text:
+                errors.extend(scan_text(text, source=str(path)))
     for pattern in args.json_paths:
         for matched in sorted(glob(pattern, recursive=True)):
             path = Path(matched)
@@ -190,11 +201,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    if has_bypass_label(_resolve_labels(args)):
+    bypass = has_bypass_label(_resolve_labels(args))
+    if bypass:
         print(AUDIT_MESSAGE)
-        return 0
 
-    errors = _collect_errors(args)
+    errors = _collect_errors(args, skip_text=bypass)
     for error in errors:
         print(f"::error::{error}", file=sys.stderr)
     if errors:

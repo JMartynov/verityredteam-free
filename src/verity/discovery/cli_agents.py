@@ -317,6 +317,12 @@ def discover_targets(
         else {}
     )
     now = time.time()
+    origin_ts: dict[str, float] = {}
+    for key, entry in cli_cache.items():
+        if isinstance(entry, dict) and isinstance(
+            entry.get("timestamp"), (int, float)
+        ):
+            origin_ts[key] = float(entry["timestamp"])
 
     def _run_agent(name: str) -> TargetProbe:
         entry = cli_cache.get(name)
@@ -370,8 +376,9 @@ def discover_targets(
         new_cli: dict[str, Any] = {}
         for probe in ordered:
             key = probe.name if probe.kind == "cli_agent" else "ollama"
+            ts = origin_ts.get(key, now) if probe.cached else now
             new_cli[key] = {
-                "timestamp": now,
+                "timestamp": ts,
                 "ttl_seconds": PROBE_CACHE_TTL_SECONDS,
                 "probe": probe.to_dict(),
             }

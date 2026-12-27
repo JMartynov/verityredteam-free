@@ -28,6 +28,7 @@ jobs:
   build-binaries:
     name: Build ${{ matrix.artifact }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -76,6 +77,12 @@ jobs:
       - name: Clone PyApp
         shell: bash
         run: git clone --branch v0.24.0 --depth 1 https://github.com/ofek/pyapp.git pyapp-src
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pyapp-src
+          cache-targets: true
 
       - name: Build PyApp binary
         working-directory: pyapp-src

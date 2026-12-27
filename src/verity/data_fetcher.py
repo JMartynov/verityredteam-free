@@ -255,6 +255,16 @@ def verify_sha256sums(
     return True
 
 
+def _validate_archive_member_paths(names: list[str]) -> None:
+    """Raise if any archive member escapes the extraction root."""
+    for name in names:
+        normalized = name.replace("\\", "/")
+        if not normalized or normalized.startswith("/"):
+            raise ValueError(f"Unsafe archive member path: {name!r}")
+        if ".." in normalized.split("/"):
+            raise ValueError(f"Unsafe archive member path: {name!r}")
+
+
 def load_osv_archive_offline(
     archive_path: Path | str,
     sha256sums_path: Path | str | None = None,
@@ -270,7 +280,9 @@ def load_osv_archive_offline(
 
     records: dict[str, Any] = {}
     with zipfile.ZipFile(archive, "r") as bundle:
-        for name in sorted(bundle.namelist()):
+        namelist = bundle.namelist()
+        _validate_archive_member_paths(namelist)
+        for name in sorted(namelist):
             if not name.endswith(".json"):
                 continue
             data = json.loads(bundle.read(name).decode("utf-8"))
