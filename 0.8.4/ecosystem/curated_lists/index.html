@@ -1617,6 +1617,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#upstream-osv-feed-assets-mcp-vulnerabilities-v1833" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upstream OSV feed assets (mcp-vulnerabilities v1.8.33)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#external-submission-tracking-pending" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        External submission tracking (pending)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1675,6 +1697,42 @@ maintainers while keeping the catalog accurate.</p>
   contribution guide instead.</li>
 <li>Link to the upstream project page rather than to release artifacts.</li>
 </ul>
+<h2 id="upstream-osv-feed-assets-mcp-vulnerabilities-v1833">Upstream OSV feed assets (<code>mcp-vulnerabilities</code> <code>v1.8.33</code>)<a class="headerlink" href="#upstream-osv-feed-assets-mcp-vulnerabilities-v1833" title="Permanent link">&para;</a></h2>
+<p>For OSV.dev and downstream consumer onboarding, reference the published release
+assets from <code>https://github.com/JMartynov/mcp-vulnerabilities/releases/tag/v1.8.33</code>:</p>
+<ul>
+<li><code>all.zip</code> — per-record OSV v1.6.0 JSON archive (matches the <code>all.zip</code>
+  compatibility alias emitted by <code>scripts/package_osv_feed.py</code>, alongside
+  <code>osv-records.zip</code> and <code>mcp-vulnerabilities-osv.zip</code>).</li>
+<li><code>manifest.json</code> — feed metadata (<code>count</code>, <code>updated</code>, <code>sha256</code>).</li>
+<li><code>vulnerabilities.json.gz</code> — gzip-compressed consolidated vulnerability dataset.</li>
+<li><code>SHA256SUMS.txt</code> — SHA-256 checksums covering the release assets (note:
+  <code>scripts/package_osv_feed.py</code> writes <code>SHA256SUMS</code> for local packaging bundles).</li>
+</ul>
+<h2 id="external-submission-tracking-pending">External submission tracking (pending)<a class="headerlink" href="#external-submission-tracking-pending" title="Permanent link">&para;</a></h2>
+<p>Fill in the URLs below only after the corresponding submission has been opened
+by a maintainer. Do not populate placeholder entries with unverified URLs.</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Status</th>
+<th>Submitted URL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>awesome-mcp-servers</code> (single PR)</td>
+<td>Pending</td>
+<td><code>TBD</code></td>
+</tr>
+<tr>
+<td>OSV.dev feed registration (<code>mcp-vulnerabilities</code> <code>v1.8.33</code> <code>all.zip</code>)</td>
+<td>Pending</td>
+<td><code>TBD</code></td>
+</tr>
+</tbody>
+</table>
 
 
 
