@@ -44,7 +44,7 @@ UPLOAD_SARIF_ACTION = "github/codeql-action/upload-sarif"
 EXPECTED_CHECKOUT_REF = f"{CHECKOUT_ACTION}@v5"
 EXPECTED_SETUP_UV_REF = f"{SETUP_UV_ACTION}@v7"
 EXPECTED_CACHE_REF = f"{CACHE_ACTION}@v6"
-EXPECTED_UPLOAD_SARIF_REF = f"{UPLOAD_SARIF_ACTION}@v3"
+EXPECTED_UPLOAD_SARIF_REF = f"{UPLOAD_SARIF_ACTION}@v4"
 FORBIDDEN_ACTION_FRAGMENTS = (
     "checkout@v4",
     "setup-uv@v4",
@@ -53,6 +53,7 @@ FORBIDDEN_ACTION_FRAGMENTS = (
     "cache@v4",
     "upload-artifact@v4",
     "download-artifact@v4",
+    f"{UPLOAD_SARIF_ACTION}@v3",
 )
 EXPECTED_JOB_NAMES = {
     "test-and-build",
@@ -895,13 +896,13 @@ def test_action_uses_setup_uv_and_cache() -> None:
 
 
 def test_action_single_pass_scan() -> None:
-    """AC-81.7: action.yml runs single-pass JSON scan, preserves M40 SARIF Pro gate, renders summary."""
+    """AC-81.7: action.yml runs single-pass JSON scan, uses _load_sarif_exporter (Free single-repo SARIF v2.1.0), renders summary."""
     action = _load_action()
     raw = ACTION_PATH.read_text(encoding="utf-8")
     assert "--format json" in raw
     assert "--format sarif" not in raw
     assert "_stdlib_sarif_exporter" not in raw, (
-        "action.yml must never bypass M40 Pro gate via _stdlib_sarif_exporter"
+        "action.yml must delegate SARIF export through _load_sarif_exporter rather than calling _stdlib_sarif_exporter directly"
     )
     assert "_load_sarif_exporter" in raw
     assert "render_scan_markdown" in raw
@@ -936,7 +937,7 @@ def test_action_writes_only_to_runner_temp() -> None:
 
 
 def test_action_conditional_sarif_upload() -> None:
-    """AC-81.9: upload-sarif@v3 runs only when upload-sarif=='true' and sarif-generated=='true'."""
+    """AC-81.9: upload-sarif@v4 runs only when upload-sarif=='true' and sarif-generated=='true'."""
     action = _load_action()
     steps = action["runs"]["steps"]
     upload_steps = [
@@ -1077,7 +1078,7 @@ def test_action_fail_on_severity_exit_code_gate(
 
 
 def test_action_benign_and_malicious_fixture_contracts(tmp_path: Path) -> None:
-    """AC-81.12: real CLI JSON scan + post-processor handles benign, vulnerable, and Pro SARIF."""
+    """AC-81.12: real CLI JSON scan + post-processor handles benign, vulnerable, and plugin-override SARIF."""
     from verity import cli
 
     clean_ws = tmp_path / "clean_ws"
@@ -1130,7 +1131,7 @@ def test_action_benign_and_malicious_fixture_contracts(tmp_path: Path) -> None:
     assert (dir_v / "verity-results.sarif").is_file()
     assert "VERITY-AST-CWE-94-EVAL" in sum_v
 
-    # Mock Pro SARIF plugin exporter -> emits SARIF with %SRCROOT% and sarif-generated=true
+    # Simulated plugin SARIF exporter hook (Free already emits stdlib SARIF) -> emits %SRCROOT% and sarif-generated=true
     pro_patch = (
         "import verity.cli as _vc\n"
         "_vc._load_sarif_exporter = lambda: _vc._stdlib_sarif_exporter\n"
@@ -1173,6 +1174,50 @@ def test_test_action_workflow_contract() -> None:
     assert "version: local" in raw or "version: 'local'" in raw or 'version: "local"' in raw
     assert "GITHUB_STEP_SUMMARY" in raw
     assert "git status --porcelain" in raw
+
+
+def test_test_action_sarif_wiring_assertions() -> None:
+    """AC-78.1: test_action.yml sarif-validation asserts SARIF wiring via env bindings and JSON validation.
+
+    Note: AC-78.2 (upload-sarif@v4 bump) is enforced by test_action_conditional_sarif_upload.
+    """
+    wf = load_workflow(TEST_ACTION_WORKFLOW_PATH)
+    sarif_job = wf["jobs"]["sarif-validation"]
+    assert sarif_job.get("continue-on-error") is not True
+
+    steps = sarif_job["steps"]
+    action_step = next(
+        (step for step in steps if isinstance(step, dict) and step.get("id") == "verity"),
+        None,
+    )
+    assert action_step is not None
+    assert action_step.get("continue-on-error") is not True
+    assert action_step.get("with", {}).get("upload-sarif") == "true"
+
+    check_step = next(
+        (
+            step
+            for step in steps
+            if isinstance(step, dict) and step.get("name") == "Check sarif output wiring"
+        ),
+        None,
+    )
+    assert check_step is not None
+
+    env = check_step.get("env", {})
+    assert env.get("SARIF_GENERATED") == "${{ steps.verity.outputs.sarif-generated }}"
+    assert env.get("SARIF_FILE") == "${{ steps.verity.outputs.sarif-file }}"
+    assert env.get("JSON_FILE") == "${{ steps.verity.outputs.json-file }}"
+
+    run_body = str(check_step.get("run", ""))
+    assert "${{" not in run_body
+    assert 'test "$SARIF_GENERATED" = "true"' in run_body
+    assert 'test -s "$SARIF_FILE"' in run_body
+    assert 'test -s "$JSON_FILE"' in run_body
+    assert '"2.1.0"' in run_body
+    assert '"runs"' in run_body
+    assert 'os.environ["SARIF_FILE"]' in run_body
+    assert '= "false"' not in run_body
 
 
 def test_sync_scan_action_workflow_contract() -> None:

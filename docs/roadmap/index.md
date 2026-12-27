@@ -1,4 +1,4 @@
-# Milestone Roadmap (M01-M77)
+# Milestone Roadmap (M01-M78)
 
 This roadmap is generated from `TASK_BOARD.md` by
 `scripts/build_docs_portal.py`. It reflects the shipped milestones,
@@ -220,8 +220,9 @@ Unified verity scan CLI (SBOM & drift), local web viewer, interactive init/fix, 
 | M75 | OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`) | Done | End-to-end ingestion check of `mcp-vulnerabilities-osv.zip` / `osv-records.zip` via `osv-scanner` offline/feed mode in CI / `.github/workflows/e2e-containers.yml` + `tests/unit/test_osv_consumer_parity.py` |
 | M76 | 15-Client MCP Config Parity & Zed Command Unwrapping (`TASK-133-FREE`) | Done | Unwrap nested `command` dicts for Zed (`path`/`args`/`env`) & VS Code/Copilot (`command`/`args`/`env`), add Linux Claude Desktop + Windows Zed/Goose paths, include `<cwd>/.cursor/mcp.json` under `ClientType.CURSOR`, add `tests/unit/test_config_scanner_parity.py` |
 | M77 | SqlSecurityGuard ORDER BY Subquery, Conditional & Sleep AST Guard (`TASK-134-FREE`) | Done | Block `exp.Subquery`, `exp.Select`, `exp.Case`, `exp.If`, and `SLEEP`/`PG_SLEEP`/`BENCHMARK` inside `exp.Order` clauses across all 7 SQL dialects (`rule_id=DISALLOW_ORDER_BY_SUBQUERY`), merged at `99ae9b6`, add `tests/unit/test_sql_guard_order_by.py` |
+| M78 | Fix `verity-scan-action` SARIF Output Wiring Assertion & `v0.8.4` Release (`TASK-135-FREE`) | In Progress | `verityredteam-free` `v0.8.3` is already tagged & on PyPI; fix failing `verity-scan-action` run `52125895192` (`Check sarif output wiring` in `test_action.yml:120`), bump `github/codeql-action/upload-sarif@v3` -> `@v4` in `action.yml:425`, run full parity sweep, and ship `v0.8.4` (incl. `903544e`, `0b1a2ac`) to unblock `verity-scan-action` sync release |
 
-## Milestone Table (M01-M77)
+## Milestone Table (M01-M78)
 
 | # | Title | Phase | Status | Project Item | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -302,6 +303,7 @@ Unified verity scan CLI (SBOM & drift), local web viewer, interactive init/fix, 
 | M75 | OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Done | `PVTI_lAHOD-xmQM4Br351zhPiH6U` | [M75_TASK_132_FREE_OSV_CONSUMER_VERIFICATION.md](../tasks/M75_TASK_132_FREE_OSV_CONSUMER_VERIFICATION.md) |
 | M76 | 15-Client MCP Config Parity & Zed Command Unwrapping (`TASK-133-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Done | `PVTI_lAHOD-xmQM4Br351zhQpz-s` | [M76_15_client_mcp_config_parity.md](../tasks/M76_15_client_mcp_config_parity.md) |
 | M77 | SqlSecurityGuard ORDER BY Subquery, Conditional & Sleep AST Guard (`TASK-134-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | Done | `PVTI_lAHOD-xmQM4Br351zhTclzc` | [M77_sql_guard_order_by_hardening.md](../tasks/M77_sql_guard_order_by_hardening.md) |
+| M78 | Fix `verity-scan-action` SARIF Output Wiring Assertion & `v0.8.4` Release (`TASK-135-FREE`) | Next-Gen SAST, UX & Supply-Chain Roadmap | In Progress | `PVTI_lAHOD-xmQM4Br351zhVkt3Q` | [M78_TASK_135_FREE_FIX_ACTION_SARIF_WIRING_AND_V083_RELEASE.md](../tasks/M78_TASK_135_FREE_FIX_ACTION_SARIF_WIRING_AND_V083_RELEASE.md) |
 
 ## Documentation Guide
 

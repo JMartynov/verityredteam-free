@@ -89,7 +89,7 @@ Use **Scan Studio** to visually compose any `verity scan` invocation, run it in-
 2. **Filter and sort** — Use the **Search findings…** box (press `/` anywhere outside an input to jump to it), filter by **All scanners** or **All CWEs**, toggle severity pills in the Posture Ribbon, and click any column header (**Severity**, **Rule ID**, **Location**, **Scanner**, **CWE**, **Status**) to sort ascending or descending.
 3. **Inspect evidence** — Click any finding row (or press `Enter` / `Space` while focused on a row) to open it in the right-hand inspector and switch between **Evidence**, **Remediation**, and **Raw JSON**.
 4. **Suppress or ignore** — Click **Suppress in Baseline** (or **Unsuppress** on suppressed rows) to update your local baseline store, or click **Copy `# verity-ignore`** to copy `# verity-ignore: <RULE_ID>` for inline source suppression.
-5. **Export reports** — Click **Export ▾** and choose **JSON**, **Markdown**, **HTML**, **CycloneDX 1.6**, or **SPDX 2.3**. (**SARIF v2.1.0 [Pro]** and **Explain Finding [Pro]** require Verity Pro; opening existing `.sarif` files works offline in Free.)
+5. **Export reports** — Click **Export ▾** and choose **JSON**, **Markdown**, **HTML**, **CycloneDX 1.6**, **SPDX 2.3**, or **SARIF v2.1.0** (single-repo SARIF export works in Free via stdlib fallback; **Explain Finding [Pro]** requires Verity Pro, and opening existing `.sarif` files works offline in Free.)
 
 ---
 
@@ -174,7 +174,7 @@ The Control Center supports both exporting findings from local scans and inspect
 - **Client-side `.sarif`, `.json`, and `.jsonl` loading** — Drag and drop an existing report onto **Drop .json / .sarif / .jsonl** in the Posture Ribbon (or click **Open File**) to parse and triage it directly in your browser. Loaded `.sarif` artifacts populate the **Findings & Reports** table, severity filters, and inspector views completely offline.
 - **Indexing archived report folders at launch** — Pass one or more directories or files to `verity view` (for example, `verity view ./artifacts ~/.verity/reports --read-only`) to browse historical runs side by side in the run selector without allowing accidental baseline edits or new scans.
 - **Exporting deliverables for teams and audits** — From **Findings & Reports**, use **Export ▾** to save **JSON**, **Markdown**, **HTML**, **CycloneDX 1.6**, or **SPDX 2.3** outputs. You can also export dedicated **CycloneDX 1.6** and **SPDX 2.3** SBOM files directly from the **SBOM, Drift & Baseline** tab.
-- **Free vs. Pro report capabilities** — Viewing and filtering existing `.sarif` files works out of the box in `verity-redteam-core` (Free). Generating new **SARIF v2.1.0** exports and running **Explain Finding** require **Verity Pro** (`verity-pro`).
+- **Free vs. Pro report capabilities** — Viewing, filtering, and exporting single-repo **SARIF v2.1.0** reports work out of the box in `verity-redteam-core` (Free; uses the Pro exporter when installed). Running **Explain Finding**, fleet/multi-repo governance, `verity drift check --format sarif`, and signed multi-framework compliance bundles require **Verity Pro** (`verity-pro`).
 - **Sharing views safely across tabs** — Because session authentication uses `#token=...` in the URL fragment, use **Copy Session URL** in the header (or `⌘K` → **Copy Session URL**) whenever you open a second browser tab against a running instance.
 
 ---

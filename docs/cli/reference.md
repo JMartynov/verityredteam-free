@@ -18,18 +18,18 @@ verity
 ## Global conventions
 
 - Long options only. Both `--flag=value` and `--flag value` are accepted.
-- `--format` accepts `terminal`, `json`, `markdown`, `html`, `cyclonedx`, `spdx`, or `sarif` for `scan` (`sarif` is `[Pro]`); `test` accepts `terminal`, `json`, `markdown`, or `html`.
+- `--format` accepts `terminal`, `json`, `markdown`, `html`, `cyclonedx`, `spdx`, or `sarif` for `scan` (single-repo `sarif` is Free); `test` accepts `terminal`, `json`, `markdown`, or `html`.
 - `terminal` is the default for both `scan` and `test`.
 - Color is enabled only when stderr is a TTY and `NO_COLOR` is unset.
 - Reports go to stdout (or `--output`); diagnostics and progress go to stderr.
-- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.8.3` and exits `0`).
+- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.8.4` and exits `0`).
 - Repeated scans and tests are deterministic: the same input produces the same fingerprints.
 
 ### Global options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-V`, `--version` | flag | — | Print `verity 0.8.3` and exit 0 |
+| `-V`, `--version` | flag | — | Print `verity 0.8.4` and exit 0 |
 | `--help` | flag | — | Print help for the command and exit 0 |
 
 ### Exit codes
@@ -137,7 +137,7 @@ Statically audits discovered MCP/LLM configuration files (across 17 clients with
 | `--save-inventory-baseline` | path | — | Persist a deterministic server inventory snapshot JSON to this path |
 | `--compare-inventory-baseline` | path | — | Diff current discovered server inventory against a saved inventory baseline |
 | `--fail-on-drift` | flag | off | Exit `2` when `--compare-inventory-baseline` detects added, removed, or modified servers |
-| `--format` | enum | `terminal` | `terminal`, `json`, `markdown`, `html`, `cyclonedx` (CycloneDX 1.6), `spdx` (SPDX 2.3), or `sarif` (`[Pro]`) |
+| `--format` | enum | `terminal` | `terminal`, `json`, `markdown`, `html`, `cyclonedx` (CycloneDX 1.6), `spdx` (SPDX 2.3), or `sarif` (single-repo Free) |
 | `--output` | path | stdout | Write the report to a file |
 | `--fail-on-findings` | flag | off | Exit `1` when at least one active finding is present (alias for `--fail-on-severity INFO`) |
 | `--fail-on-severity`, `--fail-on` | enum | — | Exit `1` when any active finding meets or exceeds `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, or `INFO` (case-insensitive) |
@@ -251,7 +251,7 @@ verity scan --min-reputation-score 60 --live-probe
 ### Terminal output
 
 ~~~text
-verity 0.8.3 — scan
+verity 0.8.4 — scan
 root: /Users/ivan/app
 mode: offline (no live probes)
 
@@ -308,7 +308,7 @@ Finding object fields:
   "status": "findings_detected",
   "exit_code": 1,
   "command_succeeded": true,
-  "tool": { "name": "verity", "version": "0.8.3" },
+  "tool": { "name": "verity", "version": "0.8.4" },
   "scan": {
     "path": "/Users/ivan/app",
     "offline": true,
@@ -342,9 +342,9 @@ Passing `--compliance owasp-mcp-top-10` or `--compliance owasp-llm-2025` attache
 
 Markdown reports render the matrix as a `### Control Coverage Matrix` section (`src/verity/reporting/markdown.py`).
 
-### SARIF output (`[Pro]`)
+### SARIF output
 
-SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro`. When `verity-pro` is absent, Free emits the deterministic `PRO_FEATURE_REQUIRED` JSON payload (`"ok": false`, `"verdict": "PRO_REQUIRED"`, `"error": "PRO_FEATURE_REQUIRED"`), exits with code `2`, and writes zero partial files even when `--output` is supplied. When `verity-pro` is installed, `--format sarif` and `ComplianceReportEngine.generate_bundle()` emit one `run` per invocation, one `rule` per finding identifier, and one `result` per finding with exact `physicalLocation.region.startLine` (falling back to `1` when line info is absent) and `artifactLocation.uri`, alongside OSV v1.6.0 records storing `AIVSS` under `database_specific.aivss`. Pro `SarifExporter` and `SarifReportBuilder` also emit `partialFingerprints` (`verity/v1`) and `suppressions` (`inSource` or `external` with optional `justification`) from `verity.baseline`.
+Single-repo OASIS SARIF 2.1.0 export (`verity scan --format sarif`) works in Open-Core Free without `verity-pro`: it emits one `run` per invocation, one `rule` per finding identifier, and one `result` per finding with exact `physicalLocation.region.startLine` (falling back to `1` when line info is absent), `artifactLocation.uri`, `partialFingerprints["verity/v1"]`, and `suppressions[]` (`kind` `"inSource"` / `"external"` with optional `justification` when present on findings). Fleet/multi-repo SARIF governance, `verity drift check --format sarif`, and signed multi-framework compliance audit bundles (`ComplianceReportEngine.generate_bundle()`, pairing SARIF 2.1.0 with OSV v1.6.0 `AIVSS` under `database_specific.aivss`) require `[Pro]` (`verity-pro`).
 
 | Field | Value |
 | --- | --- |
@@ -362,7 +362,7 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
 {
   "version": "2.1.0",
   "runs": [{
-    "tool": { "driver": { "name": "verity", "version": "0.8.3" } },
+    "tool": { "driver": { "name": "verity", "version": "0.8.4" } },
     "results": [{
       "ruleId": "VERITY-STATIC-SHELL-DROPPER",
       "level": "error",
@@ -385,7 +385,7 @@ SARIF 2.1.0 export (`--format sarif`) is a `[Pro]` feature requiring `verity-pro
 | --- | --- |
 | `0` | Scan completed; no blocking active findings (or gate threshold not exceeded) |
 | `1` | Active findings met or exceeded `--fail-on-severity`/`--fail-on`/`--fail-on-findings`, `--fail-on-non-compliant` failed, or new findings appeared with `--baseline --fail-on-new` |
-| `2` | Usage error, missing `--config-file`/`--config`/`--ignore-file`/`--baseline`, baseline schema mismatch, `--strict-policy` error, inventory drift (`--fail-on-drift`), or gated `[Pro]` feature such as `--format sarif` (`PRO_FEATURE_REQUIRED`, zero partial file writes) |
+| `2` | Usage error, missing `--config-file`/`--config`/`--ignore-file`/`--baseline`, baseline schema mismatch, `--strict-policy` error, inventory drift (`--fail-on-drift`), or gated `[Pro]` feature such as `--explain` (`PRO_FEATURE_REQUIRED`, zero partial file writes) |
 | `3` | Invalid config, schema, or output path |
 | `4` | `--live-probe` could not reach a referenced target |
 | `5` | Internal error |
@@ -478,7 +478,7 @@ verity test --command 'python3 server.py' --baseline .verity-test-baseline.json
 ### Terminal output
 
 ~~~text
-verity 0.8.3 — test
+verity 0.8.4 — test
 mode: demo (4 cases)
 
 CWE-89   SQL injection            vulnerable  payload: ' OR 1=1 --        result: bypass
@@ -515,7 +515,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
   "status": "findings_detected",
   "exit_code": 1,
   "command_succeeded": true,
-  "tool": { "name": "verity", "version": "0.8.3" },
+  "tool": { "name": "verity", "version": "0.8.4" },
   "suite": "demo",
   "results": [],
   "cases": [
@@ -845,20 +845,19 @@ verity drift watch --interval 2.0 --max-cycles 3 --format jsonl
 
 ---
 
-## SARIF output (`[Pro]`)
+## SARIF output
 
-- Requires `verity-pro`; in Free, `--format sarif` emits `"ok": false`, `"verdict": "PRO_REQUIRED"`, `"error": "PRO_FEATURE_REQUIRED"`, exits with code `2`, and writes no partial file even when `--output` is supplied.
-- When `verity-pro` is installed, emitted as OASIS SARIF 2.1.0 with exact `physicalLocation.region.startLine` (falling back to `1` when line info is absent) and `artifactLocation.uri`, suitable for GitHub code scanning, Azure DevOps, and DefectDojo.
-- `ComplianceReportEngine.generate_bundle()` additionally pairs SARIF 2.1.0 with OSV v1.6.0 records that store `AIVSS` under `database_specific.aivss`.
+- Single-repo OASIS SARIF 2.1.0 export (`verity scan --format sarif`) runs in Free without `verity-pro`, with exact `physicalLocation.region.startLine` (falling back to `1` when line info is absent) and `artifactLocation.uri`, suitable for GitHub code scanning, Azure DevOps, and DefectDojo.
+- Fleet/multi-repo SARIF governance, `verity drift check --format sarif`, and `ComplianceReportEngine.generate_bundle()` (which pairs SARIF 2.1.0 with OSV v1.6.0 records storing `AIVSS` under `database_specific.aivss`) require `verity-pro`.
 - `tool.driver.rules` is populated once per distinct finding identifier.
 - `results[].partialFingerprints["verity/v1"]` enables deduplication across runs.
-- `results[].suppressions[]` records `kind` (`inSource` or `external`) with optional `justification` from `verity.baseline`, emitted by Pro `SarifExporter` and `SarifReportBuilder`.
+- `results[].suppressions[]` records `kind` (`inSource` or `external`) with optional `justification` when present on findings (emitted by both the Free stdlib SARIF exporter and Pro `SarifExporter` / `SarifReportBuilder`).
 - Severity mapping is fixed: `critical`/`high` → `error`, `medium` → `warning`, `low`/`info` → `note`.
 
 GitHub Actions upload:
 
 ~~~yaml
-- uses: github/codeql-action/upload-sarif@v3
+- uses: github/codeql-action/upload-sarif@v4
   with:
     sarif_file: verity.sarif
 ~~~
@@ -870,7 +869,7 @@ GitHub Actions upload:
 ### GitHub Actions
 
 !!! tip "Dedicated CI/CD & GitHub Action Guide"
-    For the complete 13-input & 8-output reference tables, Mermaid pipeline architecture, 6 copy-paste workflow recipes (`diff-pr`, `.verity-baseline.json`, air-gapped `offline`, downstream step outputs, `[Pro]` SARIF v2.1.0 Code Scanning upload), and companion pre-commit hooks, see [GitHub Action & Pre-Commit Hooks](../ci/github-actions.md).
+    For the complete 14-input & 8-output reference tables, Mermaid pipeline architecture, 6 copy-paste workflow recipes (`diff-pr`, `.verity-baseline.json`, air-gapped `offline`, downstream step outputs, SARIF v2.1.0 Code Scanning upload), and companion pre-commit hooks, see [GitHub Action & Pre-Commit Hooks](../ci/github-actions.md).
 
 Use the official composite action [`JMartynov/verity-scan-action@v1`](https://github.com/JMartynov/verity-scan-action) for cached `uv` execution, single-pass JSON/summary generation, and `${{ runner.temp }}/verity/` artifact isolation:
 
@@ -901,8 +900,8 @@ Enable brownfield PR-diff mode (`diff-pr: "true"` with `fetch-depth: 0`) or air-
           fail-on-severity: HIGH
 ~~~
 
-- **Inputs & Outputs:** Supports 13 inputs (`path`, `config-file`, `schema-file`, `fail-on-severity`, `offline`, `live-probe`, `upload-sarif`, `sarif-category`, `diff-pr`, `version`, `python-version`, `cache`, `extra-packages`) and emits 8 step outputs (`findings-count`, `critical-count`, `high-count`, `has-critical-or-high`, `sarif-file`, `json-file`, `sarif-generated`, `exit-code`). See the [complete inputs and outputs tables](../ci/github-actions.md#complete-action-inputs-reference).
-- **`[Pro]` SARIF v2.1.0 upload:** Supply `verity-pro` via `extra-packages` to emit SARIF v2.1.0 (`sarif-generated=true`) and trigger `github/codeql-action/upload-sarif@v3`. In Free, `--format sarif` `[Pro]` returns `PRO_FEATURE_REQUIRED` (exit code `2`) with zero partial files, leaving `sarif-generated=false`.
+- **Inputs & Outputs:** Supports 14 inputs (`path`, `config-file`, `schema-file`, `fail-on-severity`, `offline`, `live-probe`, `explain`, `upload-sarif`, `sarif-category`, `diff-pr`, `version`, `python-version`, `cache`, `extra-packages`) and emits 8 step outputs (`findings-count`, `critical-count`, `high-count`, `has-critical-or-high`, `sarif-file`, `json-file`, `sarif-generated`, `exit-code`). See the [complete inputs and outputs tables](../ci/github-actions.md#complete-action-inputs-reference).
+- **SARIF v2.1.0 upload (Free):** `action.yml` emits `%SRCROOT%`-normalized OASIS SARIF v2.1.0 (`sarif-generated=true`) and triggers `github/codeql-action/upload-sarif@v4` without `verity-pro`. Supply `verity-pro` via `extra-packages` for `[Pro]` fleet/multi-repo governance, `verity drift check --format sarif`, and signed multi-framework compliance bundles (with OSV v1.6.0 `AIVSS`).
 
 Direct CLI alternative (`actions/checkout@v5` + `astral-sh/setup-uv@v6`):
 
@@ -935,7 +934,7 @@ jobs:
             tests.json
 ~~~
 
-Install `verity-pro` in the job to enable `--format sarif` `[Pro]`. Without it, `--format sarif` `[Pro]` returns `PRO_FEATURE_REQUIRED` (exit code `2`) and writes no file, so use `--format json` and upload the JSON report.
+Single-repo `--format sarif` works in Free without `verity-pro`. Install `verity-pro` in the job for fleet/multi-repo SARIF governance, PR baseline drift, or signed compliance bundles.
 
 ### GitLab CI
 
@@ -955,7 +954,7 @@ verity:
   allow_failure: false
 ~~~
 
-Emit `scan.sarif` with `[Pro]` (`verity-pro` installed) when GitLab's SAST report ingestion is required.
+Emit `scan.sarif` in Free with `--format sarif --output scan.sarif` when GitLab's SAST report ingestion is required (add `verity-pro` for fleet governance or signed compliance bundles).
 
 ### pre-commit
 
@@ -964,7 +963,7 @@ Use the official `.pre-commit-hooks.yaml` repository in `.pre-commit-config.yaml
 ~~~yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.8.3
+    rev: v0.8.4
     hooks:
       - id: verity-scan
       # Optional:

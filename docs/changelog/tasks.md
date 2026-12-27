@@ -1,4 +1,4 @@
-# Task Changelog (M01 - M77)
+# Task Changelog (M01 - M78)
 
 This changelog is generated from `TASK_BOARD.md` and
 `docs/tasks/*.md` by `scripts/build_docs_portal.py`. It merges the
@@ -7,7 +7,7 @@ any behaviour back to a milestone and a verification command.
 
 Discovered task specifications with frontmatter `task_id`:
 
-`M30`, `M31`, `M32`, `M33`, `M34`, `M35`, `M36`, `M37`, `TASK-94`, `M39`, `M40`, `M41`, `M42`, `M43`, `M44`, `M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`, `M55`, `M56`, `M57`, `M58`, `M59`, `M60`, `M61`, `M62`, `M63`, `M64`, `M65`, `M66`, `M67`, `M68`, `M69`, `M70`, `M71`, `M72`, `M73`, `M74`, `M75`, `M76`, `M77`
+`M30`, `M31`, `M32`, `M33`, `M34`, `M35`, `M36`, `M37`, `TASK-94`, `M39`, `M40`, `M41`, `M42`, `M43`, `M44`, `M45`, `M46`, `M47`, `M48`, `M49`, `M50`, `M51`, `M52`, `M53`, `M54`, `M55`, `M56`, `M57`, `M58`, `M59`, `M60`, `M61`, `M62`, `M63`, `M64`, `M65`, `M66`, `M67`, `M68`, `M69`, `M70`, `M71`, `M72`, `M73`, `M74`, `M75`, `M76`, `M77`, `M78`
 
 ## Release Notes
 
@@ -256,7 +256,7 @@ documentation updates for unified MCP server mode and Pro skill workflows:
   (Local Repo Coding & PR Hardening) workflows across `README.md`,
   `docs/mcp/server-and-ides.md`, and `docs/pro/enterprise_features.md`.
 
-### Continuous Engineering Ledger (M12-M77)
+### Continuous Engineering Ledger (M12-M78)
 
 Every change after the 0.2.0 cut lands as a tracked milestone:
 
@@ -326,6 +326,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M75** — OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`) (Done)
 - **M76** — 15-Client MCP Config Parity & Zed Command Unwrapping (`TASK-133-FREE`) (Done)
 - **M77** — SqlSecurityGuard ORDER BY Subquery, Conditional & Sleep AST Guard (`TASK-134-FREE`) (Done)
+- **M78** — Fix `verity-scan-action` SARIF Output Wiring Assertion & `v0.8.4` Release (`TASK-135-FREE`) (In Progress)
 
 ## Task Verification Matrix
 
@@ -408,6 +409,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-132 | M75 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-133 | M76 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-134 | M77 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-135 | M78 | In Progress | `uv run pytest tests/ -q && uv run ruff check src tests` |
 
 ## Detailed Engineering Notes
 
@@ -1025,6 +1027,14 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **Status:** Done
 - **Scope:** Block `exp.Subquery`, `exp.Select`, `exp.Case`, `exp.If`, and `SLEEP`/`PG_SLEEP`/`BENCHMARK` inside `exp.Order` clauses across all 7 SQL dialects (`rule_id=DISALLOW_ORDER_BY_SUBQUERY`), merged at `99ae9b6`, add `tests/unit/test_sql_guard_order_by.py`
 - **Task references:** TASK-134
+- **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
+
+### M78 — Fix `verity-scan-action` SARIF Output Wiring Assertion & `v0.8.4` Release (`TASK-135-FREE`)
+
+- **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
+- **Status:** In Progress
+- **Scope:** `verityredteam-free` `v0.8.3` is already tagged & on PyPI; fix failing `verity-scan-action` run `52125895192` (`Check sarif output wiring` in `test_action.yml:120`), bump `github/codeql-action/upload-sarif@v3` -> `@v4` in `action.yml:425`, run full parity sweep, and ship `v0.8.4` (incl. `903544e`, `0b1a2ac`) to unblock `verity-scan-action` sync release
+- **Task references:** TASK-135
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
 ## Customer Upgrade Guide

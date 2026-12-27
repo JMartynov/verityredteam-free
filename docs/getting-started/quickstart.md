@@ -272,9 +272,9 @@ verity scan --config-file .mcp.json --path server --format terminal
 
 No blocking findings remain, so `--fail-on-findings` exits 0.
 
-### Emit SARIF for code scanning `[Pro]`
+### Emit SARIF for code scanning
 
-SARIF export requires `verity-pro`. In Free, `--format sarif` exits `2` with `PRO_FEATURE_REQUIRED` and writes no file.
+Single-repo OASIS SARIF v2.1.0 export works in Free (`verity-redteam-core`) with no `verity-pro` plugin required (exits `0` when clean or `1` when findings trigger `--fail-on-findings`).
 
 ~~~bash
 verity scan --config-file .mcp.json --path server \
@@ -470,5 +470,5 @@ See the [Local Web Control Center guide](../web-ui/index.md) for the full tour, 
 - Full flag reference: [CLI reference](../cli/reference.md).
 - GitHub Actions: drop in [`JMartynov/verity-scan-action@v1`](../ci/github-actions.md) (`fail-on-severity: HIGH`, `diff-pr: "true"`, `offline: "true"`).
 - Pre-commit: enable `verity-scan`, `verity-scan-configs`, or `verity-scan-uvx` via [`.pre-commit-hooks.yaml`](../ci/github-actions.md#companion-pre-commit-hooks) (`rev: v0.2.8`).
-- Machine output: `--format json` (SARIF via `--format sarif` is `[Pro]`).
+- Machine output: `--format json` or single-repo OASIS SARIF v2.1.0 via `--format sarif` (both available in Free).
 - Keep probes offline unless you are explicitly testing a live target.

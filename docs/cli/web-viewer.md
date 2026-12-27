@@ -107,7 +107,7 @@ suppressed).
 
 | View | What you can do |
 | --- | --- |
-| **Findings & Reports** | Sortable findings table (keyboard `j` / `k`, `/` to search), filters, finding inspector (Evidence / Remediation / Raw JSON), one-click baseline suppress / unsuppress, copy `# verity-ignore: <RULE>`, export JSON / Markdown / HTML / CycloneDX 1.6 / SPDX 2.3 (SARIF `[Pro]`). |
+| **Findings & Reports** | Sortable findings table (keyboard `j` / `k`, `/` to search), filters, finding inspector (Evidence / Remediation / Raw JSON), one-click baseline suppress / unsuppress, copy `# verity-ignore: <RULE>`, export JSON / Markdown / HTML / CycloneDX 1.6 / SPDX 2.3 / SARIF v2.1.0. |
 | **Scan Studio** | Visual builder for every `verity scan` option: target paths, config / schema files, 17 client toggles, `--scan-global`, composable `--scanners`, `--typosquat-threshold`, `--call-analysis`, `--reachable-only`, `--live-probe`, `--offline`, `--compliance`, `--fail-on-severity` — with a live equivalent CLI command and GitHub Action YAML to copy. |
 | **SQL & Runtime Guards** | 7-dialect `SqlSecurityGuard` workbench (`postgres`, `mysql`, `sqlite`, `duckdb`, `tsql`, `bigquery`, `snowflake`) with presets, params, timeout, projection allowlist, and `LIKE` sanitizer; demo traps; live URL / stdio probes; UCP rug-pull hash save and diff. Pro guard cards are shown as previews. |
 | **Passports & CVEs** | Offline OSV advisory lookup (package, version, CVE / GHSA, tool, CWE) and MCP server passport matching from tool definitions. |
@@ -176,7 +176,7 @@ Additional hardening:
 | `/api/v1/health` | `GET` | Version, Pro status, read-only / watch flags, artifact count, workspace. |
 | `/api/v1/runs` | `GET` | Indexed artifacts with posture summaries. |
 | `/api/v1/runs/<id>` | `GET` | Run detail with `?offset=&limit=` pagination. |
-| `/api/v1/runs/<id>/export?fmt=` | `GET` | `json`, `md`, `html`, `cyclonedx`, `spdx`; `sarif` requires Pro. |
+| `/api/v1/runs/<id>/export?fmt=` | `GET` | `json`, `md`, `html`, `cyclonedx`, `spdx`, `sarif` (uses Pro exporter when installed, otherwise falls back to Free stdlib SARIF v2.1.0). |
 | `/api/v1/activity` | `GET` | Activity ring buffer. |
 | `/api/v1/events` | `GET` | Server-sent events: `activity`, `scan_progress`, `artifact_added`, `artifact_updated`, keep-alive pings. |
 | `/api/v1/tabs` | `GET` | Extra view tabs registered by plugins. |

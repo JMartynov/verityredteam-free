@@ -239,7 +239,7 @@ steps:
       fail-on-severity: HIGH
 ~~~
 
-Supply `verity-pro` via `extra-packages` to enable `[Pro]` SARIF v2.1.0 upload (`github/codeql-action/upload-sarif@v3`). See the [GitHub Action & Pre-Commit guide](../ci/github-actions.md) for all 13 inputs, 8 outputs, and workflow recipes.
+Single-repo SARIF v2.1.0 upload (`github/codeql-action/upload-sarif@v4`) runs in Free without `verity-pro`; supply `verity-pro` via `extra-packages` for `[Pro]` fleet governance, PR baseline drift, and signed compliance bundles. See the [GitHub Action & Pre-Commit guide](../ci/github-actions.md) for all 14 inputs, 8 outputs, and workflow recipes.
 
 ### Official Pre-Commit Hooks (`.pre-commit-hooks.yaml`)
 

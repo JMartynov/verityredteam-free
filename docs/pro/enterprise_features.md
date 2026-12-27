@@ -55,7 +55,7 @@ Apache-2.0 installation can do today.
 | Capability Domain | Verity RedTeam Free (Apache-2.0) | Verity RedTeam Pro (Commercial) |
 | --- | --- | --- |
 | Database AST Guarding | `SqlSecurityGuard` with seven SQL dialects | [Pro] Cloud warehouse and NoSQL suite (`SnowflakeSecurityGuard`, `FilterSecurityGuard`, `VolumePolicyGuard`) |
-| Reporting & CI/CD Formats | `--format terminal`, `--format json`, `--format markdown`, `--format html`, plus single-repo OASIS SARIF v2.1.0 export (`verity scan`, `verity test`, `verity view`, `action.yml`) | [Pro] Fleet/multi-repo governance, PR baseline drift (`partialFingerprints` / `suppressions[]`), and signed multi-framework compliance audit bundles |
+| Reporting & CI/CD Formats | `--format terminal`, `--format json`, `--format markdown`, `--format html` (`verity test` supports these four formats), plus single-repo OASIS SARIF v2.1.0 export (`verity scan . --format sarif`, web viewer export, `action.yml`) including `partialFingerprints` and `suppressions[]` | [Pro] Fleet/multi-repo governance, `verity drift check --format sarif`, and signed multi-framework compliance audit bundles (with OSV v1.6.0 `AIVSS`) |
 | Agent-Native MCP Server (verity serve) | Base four tools (`verity_security_scan`, `verity_database_guard`, `verity_database_oracle`, `verity_remediation_ops`) | [Pro] Unlocks `validate_role_assignment`, `validate_snowflake_query`, `validate_nosql_filter`, `enforce_volume_policy`, `export_sarif`, `generate_guard_patch`, `generate_wrapper_config`, `generate_safe_parameterized_query`, `check_canary_proof`, `synthesize_verified_patch`, `explain_finding_context` |
 | Adversarial Verification & Red-Teaming | Four zero-Docker `--demo` targets with single-turn probes | [Pro] Adaptive N-turn Socratic red-teaming (`verity-lite discovery --max-turns 1..6`, `DiscoverySessionRunner`, `SocraticTurnProposal` + `PolicyGatekeeper` + `DatabaseVerificationOracle` early convergence), pure-stdlib `ollama` & `deepseek` providers, real stdio `tools/call` `meta-audit` (`AgenticAuditSessionRunner`), indirect prompt injection harness (`IndirectInjectionHarness`), and stackable payload converters (`PayloadConverterChain`) |
 
@@ -236,12 +236,13 @@ flowchart TD
 ## Compliance & SARIF Reporting
 
 Compliance teams need findings in the format their code-scanning dashboard
-already ingests. Free prints JSON, Markdown, HTML, terminal summaries, and writes
-single-repo OASIS SARIF v2.1.0 (`verity scan --format sarif`,
-`verity test --format sarif`, `verity view` export, `action.yml` `upload-sarif`).
-Pro adds fleet/multi-repo governance, PR baseline drift (`partialFingerprints` /
-`suppressions[]`), and signed multi-framework compliance audit bundles that map
-the same evidence onto external control sets.
+already ingests. Free prints JSON, Markdown, HTML, terminal summaries (`verity test`
+supports `terminal`, `json`, `markdown`, and `html`), and writes single-repo
+OASIS SARIF v2.1.0 (`verity scan . --format sarif`, `verity view` export,
+`action.yml` `upload-sarif`), including `partialFingerprints` and `suppressions[]`
+when present. Pro adds fleet/multi-repo governance, `verity drift check --format sarif`,
+and signed multi-framework compliance audit bundles (with OSV v1.6.0 `AIVSS`) that
+map the same evidence onto external control sets.
 
 ### OASIS SARIF v2.1.0 & Compliance Bundles
 
@@ -251,17 +252,18 @@ a tracked dashboard. The exporter turns each finding into a stable SARIF result
 with rule metadata, locations, and remediation text so it can be uploaded,
 deduplicated, and triaged.
 
-**Free vs. Pro delta.** Free `verity scan --format sarif`, `verity test --format sarif`,
-`verity view` single-run export, and `action.yml` `upload-sarif` emit OASIS SARIF v2.1.0
-with `version: "2.1.0"`, `$schema`, `runs[0].tool.driver.version == verity.__version__`,
-exact `physicalLocation.region.startLine` (falling back to `startLine: 1` when line info
-is absent) and `artifactLocation.uri`, and write the artifact atomically — exit `0` (clean)
-or `1` (findings), never `PRO_FEATURE_REQUIRED`. Fleet/multi-repo governance, PR baseline
-drift (`partialFingerprints` `verity/v1` and `suppressions` with `kind` `"inSource"` or
-`"external"` from `verity.baseline`), and signed compliance audit bundles
-(`ComplianceReportEngine.generate_bundle()`, OSV v1.6.0 `AIVSS` under
-`database_specific.aivss`, keeping `CVSS_V3` in top-level `severity[]`) stay Pro-only and
-return `PRO_FEATURE_REQUIRED` (exit code 2) in Free.
+**Free vs. Pro delta.** Free `verity scan . --format sarif`, `verity view` single-run
+export, and `action.yml` `upload-sarif` (`verity test` supports `terminal|json|markdown|html`)
+emit OASIS SARIF v2.1.0 with `version: "2.1.0"`, `$schema`,
+`runs[0].tool.driver.version == verity.__version__`, exact
+`physicalLocation.region.startLine` (falling back to `startLine: 1` when line info is absent),
+`artifactLocation.uri`, `partialFingerprints` (`verity/v1`), and `suppressions` (`kind`
+`"inSource"` or `"external"` with optional `justification` when present on findings), and
+write the artifact atomically — exit `0` (clean) or `1` (findings), never
+`PRO_FEATURE_REQUIRED`. Fleet/multi-repo governance, `verity drift check --format sarif`,
+and signed multi-framework compliance audit bundles (`ComplianceReportEngine.generate_bundle()`,
+OSV v1.6.0 `AIVSS` under `database_specific.aivss`, keeping `CVSS_V3` in top-level
+`severity[]`) stay Pro-only and return `PRO_FEATURE_REQUIRED` (exit code 2) in Free.
 
 ```python
 from verity_pro.reporting.sarif import SarifExporter
@@ -284,7 +286,7 @@ flowchart LR
 ```
 
 !!! tip "Automated GitHub Code Scanning Upload"
-    [`JMartynov/verity-scan-action@v1`](../ci/github-actions.md#6-github-code-scanning-sarif-v210-upload-pro) emits `%SRCROOT%`-normalized OASIS SARIF v2.1.0 and uploads it via `github/codeql-action/upload-sarif@v3` in Free (`upload-sarif: "true"`, `sarif-generated=true`) without `verity-pro`. Pro fleet governance and signed compliance bundles additionally require `extra-packages: "verity-pro"`.
+    [`JMartynov/verity-scan-action@v1`](../ci/github-actions.md#6-github-code-scanning-sarif-v210-upload) emits `%SRCROOT%`-normalized OASIS SARIF v2.1.0 and uploads it via `github/codeql-action/upload-sarif@v4` in Free (`upload-sarif: "true"`, `sarif-generated=true`) without `verity-pro`. Pro fleet governance and signed compliance bundles additionally require `extra-packages: "verity-pro"`.
 
 ## Agent-Native MCP Server Actions
 

@@ -4,7 +4,7 @@
 > **GitHub Project Board**: [Project #5: Verity RedTeam Free Task Board](https://github.com/users/JMartynov/projects/5)  
 > **Target Repository (Free Core)**: [`/Users/ivan/Project/3t.tools.intellij/verityredteam-free`](file:///Users/ivan/Project/3t.tools.intellij/verityredteam-free) (`JMartynov/verityredteam-free`)  
 > **Source Repository (Enterprise Pro)**: [`/Users/ivan/Project/3t.tools.intellij/verityredteam`](file:///Users/ivan/Project/3t.tools.intellij/verityredteam)  
-> **Status**: Shipped — Wave 1 (`M1`–`M6`), Wave 2 (`M7`–`M11`), Runtime Hardening (`M12`–`M29`), Distribution (`M30`), CI & Brownfield Baselines (`M31`), GitHub Action & Pre-Commit (`M32`), TypeScript/JS MCP SAST (`M33`), Agent Skill Scanner & Toxic Flows (`M34`), Authenticated Remote Probing & Bait-and-Switch (`M35`), ANSI Terminal & Unicode Deception (`M36`), MCP Schema-Handler Drift & Structured Agent Guidance (`M37`), Docs Portal (`M38`), Realism (`M39`–`M45`), Unified Scan CLI (`M46`), Local Web Viewer (`M47`), Interactive Onboarding & Safe Config Fix (`M48`), Opt-In LLM Semantic Alignment (`M49`), Pro Autofix/Explain Hooks (`M50`), Bundled Snapshot Sync, Sigstore & Dedup (`M51`), Multi-Framework Agent SAST & Optional YARA (`M52`), Pre-Boot Reputation Scoring (`M53`), CI/Release Automation (`M54`–`M55`), Upstream Attribution Wave (`M67`–`M70`), Sync PR Startup Failure Fix (`M74`), 15-Client MCP Config Parity (`M76`), SqlSecurityGuard ORDER BY AST Hardening (`M77`) [76 / 77 Done]; Active / Queued — `M73` (`Partially Done` — ready for external submission)  
+> **Status**: Shipped — Wave 1 (`M1`–`M6`), Wave 2 (`M7`–`M11`), Runtime Hardening (`M12`–`M29`), Distribution (`M30`), CI & Brownfield Baselines (`M31`), GitHub Action & Pre-Commit (`M32`), TypeScript/JS MCP SAST (`M33`), Agent Skill Scanner & Toxic Flows (`M34`), Authenticated Remote Probing & Bait-and-Switch (`M35`), ANSI Terminal & Unicode Deception (`M36`), MCP Schema-Handler Drift & Structured Agent Guidance (`M37`), Docs Portal (`M38`), Realism (`M39`–`M45`), Unified Scan CLI (`M46`), Local Web Viewer (`M47`), Interactive Onboarding & Safe Config Fix (`M48`), Opt-In LLM Semantic Alignment (`M49`), Pro Autofix/Explain Hooks (`M50`), Bundled Snapshot Sync, Sigstore & Dedup (`M51`), Multi-Framework Agent SAST & Optional YARA (`M52`), Pre-Boot Reputation Scoring (`M53`), CI/Release Automation (`M54`–`M55`), Upstream Attribution Wave (`M67`–`M70`), Sync PR Startup Failure Fix (`M74`), 15-Client MCP Config Parity (`M76`), SqlSecurityGuard ORDER BY AST Hardening (`M77`) [76 / 78 Done]; Active / Queued — `M73` (`Partially Done` — ready for external submission), `M78` (`In Progress` — P0)  
 > **Target Baseline**: `v0.1.0` (`M1`–`M6`) / `v0.2.0` (`M7`–`M11`) / `v0.2.1` (`M12`–`M29`, `M38`–`M45`) / `v0.2.2` (`M30`, `M31`, `M46`) / `v0.2.3` (`M32`, `M54`, `M55` — `verity-redteam-core==0.2.3` & `JMartynov/verity-scan-action@v1`) / `v0.2.4` (`M47` — `verity-redteam-core==0.2.4`) / `v0.2.5` (`M33` — `verity-redteam-core==0.2.5`) / `v0.2.6` (`M34` — `verity-redteam-core==0.2.6`) / `v0.2.7` (`M35` — `verity-redteam-core==0.2.7`) / `v0.2.8` (`M36` — `verity-redteam-core==0.2.8`) / `v0.2.9` (`M37` — `verity-redteam-core==0.2.9`) / `v0.2.10` (`M48` — `verity-redteam-core==0.2.10`) / `v0.2.11` (`M49` — `verity-redteam-core==0.2.11`) / `v0.2.12` (`M50` — `verity-redteam-core==0.2.12`) / `v0.2.13` (`M51` — `verity-redteam-core==0.2.13`) / `v0.2.14` (`M52` — `verity-redteam-core==0.2.14`) / `v0.2.15` (`M53` — `verity-redteam-core==0.2.15`) / `v0.2.16` (`M67`–`M69` — `verity-redteam-core==0.2.16`) / `v0.2.17` (`verity-redteam-core==0.2.17`) / `v0.2.18` (`M70` — `verity-redteam-core==0.2.18`) / `v0.2.19` (`M76` — `verity-redteam-core==0.2.19`) / `v0.3.0`–`v0.5.0` (see shipped summary below; `v0.5.1` `fe8f39f` and `v0.5.2` `1c1b6ac` tagged)  
 > **Verification Suite**: `uv run pytest tests/` (`933+ passed, 1 skipped`), `uv run ruff check src tests scripts`, `uv run mkdocs build --strict`  
 > **Architecture Plan**: [`open_core_migration_plan.md`](file:///Users/ivan/Project/3t.tools.intellij/verityredteam/docs/plans/open_core_migration_plan.md)  
@@ -99,9 +99,9 @@ flowchart TD
 
 ## Executive Priority & Decision Grouping Dashboard
 
-- **Completion Snapshot (`76 / 77` `Done`, `1` Partially Done)**: `M1`–`M72`, `M74`–`M77` (`Done`); `M73` (`Partially Done` — ready for external submission).
+- **Completion Snapshot (`76 / 78` `Done`, `1` Partially Done, `1` In Progress)**: `M1`–`M72`, `M74`–`M77` (`Done`); `M73` (`Partially Done` — ready for external submission); `M78` (`In Progress` — P0).
 
-### Shipped Releases Summary (`v0.3.0`–`v0.8.0`)
+### Shipped Releases Summary (`v0.3.0`–`v0.8.4`)
 
 - **`v0.3.0` (`859b7f4`)**: Opt-in FSM workflow gatekeeper (`TASK-43`) + README parity check update.
 - **`v0.4.0` (`f660e8d`)**: `EPIC-2` continuous workstation config drift & secret daemon (`verity drift snapshot|check|watch`).
@@ -122,6 +122,10 @@ flowchart TD
 - **`v0.6.0`**: `M57` (`TASK-114-FREE`) default ANSI/Unicode sanitization & nonce-framed untrusted evidence (`699d799`, `db3952b`).
 - **`v0.7.0`**: `M58` (`TASK-115-FREE`) LLM-safe JSON envelope, `ERR_*` codes & compliance control matrix (`75b9ba7`).
 - **`v0.8.0`**: `M56`, `M59`–`M66`, `M71`–`M72`, `M75` complete (merged at `691cf89`; 1,542 passed, 0 failed, 1 skipped; `ruff` clean; `--demo` 4/4).
+- **`v0.8.1`** (`b830c13`, tag `14ffdc9`, `2026-12-27`): Linux CI stdio `bwrap` `/tmp` mount (`src/verity/discovery/transports/stdio.py`), SARIF action test (`.github/workflows/test_action.yml`), and e2e collapsed surface (`tests/e2e_containers/verify_all_scenarios.sh`) (`7689d40`).
+- **`v0.8.2`** (`e34117f`, tag `7f30670`, `2026-12-27`): Review hardening batches B1–B3 (`9143405`, `d7be2d7`/`e53f750`, `8dd66f0`, `4dd0622`), PyApp `Swatinem/rust-cache@v2` and `timeout-minutes: 30` in `.github/workflows/release.yml` (`9143405`), e2e M57 sanitized `SEC-STATIC-UNPINNED-PACKAGE` message (`a7cf9a4`), and `tests/unit/test_review_fixes_b1.py`.
+- **`v0.8.3`** (`5daf9a5`, tag `9921bae`, `2026-12-27`): Shell denylist expansion (`src/verity/discovery/transports/stdio.py`), CA fallback warning (`src/verity/scanner/semantic_assist.py`), and e2e Scenario 9 update for M56 free SARIF v2.1.0 (`10f5de7`). Tagged and published on PyPI.
+- **`v0.8.4`** (`In Progress — releasing now`, `2026-12-27`): `M78` — `github/codeql-action/upload-sarif@v4` (`action.yml:425`), full SARIF doc/action parity sweep, plus `903544e` (`fix(review): selector-bounded stdio reader, grounding dedup, embargo trigger`) and `0b1a2ac` (`test(e2e): pass --global / --config-file for M61 project-scoped scan default`).
 
 ### High Priority (`P0`) Focus Queue (All `Done`)
 
@@ -190,7 +194,7 @@ flowchart TD
 | **M28** | **Fix Retired `verity-core` Package Name in `AGENTS.md` & Extend Documentation Parity Guard** | Replace `verity-core` with `verity-redteam-core` in `AGENTS.md` and extend `test_no_stale_package_references` | [M28_fix_agents_md_retired_package_name.md](docs/tasks/M28_fix_agents_md_retired_package_name.md) | `Done` | [View Item #M28](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhKQXFA`) |
 | **M29** | **Populate Exact GitHub Project #5 Item IDs & Links Across `TASK_BOARD.md` (`M1`–`M29`)** | Harvest `PVTI_…` item IDs via `gh project item-list 5`, backfill `M1`–`M11` rows/sections, add dynamic parity guard | [M29_exact_task_board_project_links.md](docs/tasks/M29_exact_task_board_project_links.md) | `Done` | [View Item #M29](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhKQXJA`) |
 
-### 📦 Wave 1 Adoption, Docs Portal, Feature Realism & Next-Gen Roadmap (`M30`–`M77`)
+### 📦 Wave 1 Adoption, Docs Portal, Feature Realism & Next-Gen Roadmap (`M30`–`M78`)
 
 > Canonical technical specs and ATDD matrices live in [`docs/tasks/`](docs/tasks). Each row below tracks the `verityredteam-free` deliverable on [Project #5](https://github.com/users/JMartynov/projects/5).
 
@@ -244,6 +248,7 @@ flowchart TD
 | **M75** | **OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`)** | End-to-end ingestion check of `mcp-vulnerabilities-osv.zip` / `osv-records.zip` via `osv-scanner` offline/feed mode in CI / `.github/workflows/e2e-containers.yml` + `tests/unit/test_osv_consumer_parity.py` | [M75_TASK_132_FREE_OSV_CONSUMER_VERIFICATION.md](docs/tasks/M75_TASK_132_FREE_OSV_CONSUMER_VERIFICATION.md) | `Done` | [View Item #M75](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhPiH6U`) |
 | **M76** | **15-Client MCP Config Parity & Zed Command Unwrapping (`TASK-133-FREE`)** | Unwrap nested `command` dicts for Zed (`path`/`args`/`env`) & VS Code/Copilot (`command`/`args`/`env`), add Linux Claude Desktop + Windows Zed/Goose paths, include `<cwd>/.cursor/mcp.json` under `ClientType.CURSOR`, add `tests/unit/test_config_scanner_parity.py` | [M76_15_client_mcp_config_parity.md](docs/tasks/M76_15_client_mcp_config_parity.md) | `Done` | [View Item #M76](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhQpz-s`) |
 | **M77** | **SqlSecurityGuard ORDER BY Subquery, Conditional & Sleep AST Guard (`TASK-134-FREE`)** | Block `exp.Subquery`, `exp.Select`, `exp.Case`, `exp.If`, and `SLEEP`/`PG_SLEEP`/`BENCHMARK` inside `exp.Order` clauses across all 7 SQL dialects (`rule_id=DISALLOW_ORDER_BY_SUBQUERY`), merged at `99ae9b6`, add `tests/unit/test_sql_guard_order_by.py` | [M77_sql_guard_order_by_hardening.md](docs/tasks/M77_sql_guard_order_by_hardening.md) | `Done` | [View Item #M77](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhTclzc`) |
+| **M78** | **Fix `verity-scan-action` SARIF Output Wiring Assertion & `v0.8.4` Release (`TASK-135-FREE`)** | `verityredteam-free` `v0.8.3` is already tagged & on PyPI; fix failing `verity-scan-action` run `52125895192` (`Check sarif output wiring` in `test_action.yml:120`), bump `github/codeql-action/upload-sarif@v3` -> `@v4` in `action.yml:425`, run full parity sweep, and ship `v0.8.4` (incl. `903544e`, `0b1a2ac`) to unblock `verity-scan-action` sync release | [M78_TASK_135_FREE_FIX_ACTION_SARIF_WIRING_AND_V083_RELEASE.md](docs/tasks/M78_TASK_135_FREE_FIX_ACTION_SARIF_WIRING_AND_V083_RELEASE.md) | `In Progress` | [View Item #M78](https://github.com/users/JMartynov/projects/5) (`PVTI_lAHOD-xmQM4Br351zhVkt3Q`) |
 
 ---
 
@@ -1521,3 +1526,12 @@ Plan: [`FEATURE_REALISM_ACTION_PLAN_AND_TASKS.md`](docs/reports/FEATURE_REALISM_
 - Block `exp.Subquery`, `exp.Select`, `exp.Case`, `exp.If`, and `DISALLOWED_ORDER_BY_FUNCTIONS` (`SLEEP`, `PG_SLEEP`, `BENCHMARK`) inside `exp.Order` clauses across all 7 SQL dialects (`rule_id="DISALLOW_ORDER_BY_SUBQUERY"`) in `src/verity/mcp_library/sql_guard.py`.
 - Merged on `main` at `99ae9b6`; verified with `141` ATDD tests in `tests/unit/test_sql_guard_order_by.py`, `1387 passed, 1 skipped` full Free suite, `74 passed` Pro regression, and clean `ruff check`.
 
+### M78: Fix `verity-scan-action` SARIF Output Wiring Assertion & `v0.8.4` Release (`TASK-135-FREE`)
+
+**Task Spec**
+- [`M78_TASK_135_FREE_FIX_ACTION_SARIF_WIRING_AND_V083_RELEASE.md`](docs/tasks/M78_TASK_135_FREE_FIX_ACTION_SARIF_WIRING_AND_V083_RELEASE.md) (GitHub Project #5 Item: `PVTI_lAHOD-xmQM4Br351zhVkt3Q`)
+
+**Status & Deliverables**
+- **Status:** `In Progress` (P0, S) — `verityredteam-free` `v0.8.3` (`5daf9a5`, tag `9921bae`) is already tagged and published on PyPI.
+- Fix failing `JMartynov/verity-scan-action` run `52125895192` (`Verify E2E Action Workflows / sarif-validation` -> `Check sarif output wiring` in `.github/workflows/test_action.yml:120`), which still asserts `sarif-generated == "false"` while Free `action.yml` now emits single-repo OASIS SARIF v2.1.0 (`sarif-generated=true`).
+- Bump `github/codeql-action/upload-sarif@v3` -> `@v4` in `verityredteam-free/action.yml:425` (auto-synced source of truth) to resolve the Node.js 20 / CodeQL Action v3 deprecation warning, complete a full docs/action parity sweep, and ship `verityredteam-free` `v0.8.4` (also including the 2 commits already on `main` ahead of `v0.8.3`: `903544e` and `0b1a2ac`) to unblock the `verity-scan-action` sync release.

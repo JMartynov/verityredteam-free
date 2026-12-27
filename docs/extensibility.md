@@ -27,16 +27,17 @@ enterprise = "verity_pro.plugin:register_pro_extensions"
 
 ## Graceful degradation contract
 
-When no plugin is installed, Pro-only actions (for example SARIF export or Snowflake RBAC
-guards) return a structured `PRO_FEATURE_REQUIRED` payload instead of raising
-`ImportError`. This guarantees that `verity-redteam-core` always runs completely
-standalone:
+When no plugin is installed, Pro-only actions (for example `verity drift check --format sarif`
+or Snowflake RBAC guards) return a structured `PRO_FEATURE_REQUIRED` payload instead of
+raising `ImportError`. Single-repo OASIS SARIF v2.1.0 export (`verity scan --format sarif`
+and the web viewer exporter) works in Free without a plugin. This guarantees that
+`verity-redteam-core` always runs completely standalone:
 
 ```json
 {
   "status": "PRO_FEATURE_REQUIRED",
-  "feature": "export_sarif",
-  "message": "SARIF v2.1.0 compliance export requires the verity-pro plugin."
+  "feature": "drift_sarif",
+  "message": "SARIF drift export (verity drift check --format sarif) requires the verity-pro plugin."
 }
 ```
 

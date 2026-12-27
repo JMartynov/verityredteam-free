@@ -910,7 +910,7 @@ For brownfield repositories (PR-diff gating against base commit findings) or air
 ```
 
 - **Outputs:** `findings-count`, `critical-count`, `high-count`, `has-critical-or-high`, `json-file`, `sarif-file`, `sarif-generated`, and `exit-code`.
-- **SARIF v2.1.0 Upload (Free):** `action.yml` emits `%SRCROOT%`-normalized OASIS SARIF v2.1.0 (`sarif-generated=true`) and uploads it via `github/codeql-action/upload-sarif@v3` in Free without `verity-pro`. `[Pro]` adds fleet/multi-repo governance, PR baseline drift (`partialFingerprints` / `suppressions[]`), and signed compliance audit bundles.
+- **SARIF v2.1.0 Upload (Free):** `action.yml` emits `%SRCROOT%`-normalized OASIS SARIF v2.1.0 (`sarif-generated=true`, including `partialFingerprints` and `suppressions[]` when present) and uploads it via `github/codeql-action/upload-sarif@v4` in Free without `verity-pro`. `[Pro]` adds fleet/multi-repo governance, `verity drift check --format sarif`, and signed multi-framework compliance audit bundles (with OSV v1.6.0 `AIVSS`).
 
 Or invoke the CLI directly in your own job step:
 
@@ -945,7 +945,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.8.3
+    rev: v0.8.4
     hooks:
       - id: verity-scan
 ```

@@ -12,7 +12,7 @@ Automate MCP server, tool schema, client config, and Python source security scan
 2. **Single-Pass Deterministic Scan**: Invokes `verity scan --format json --output ${{ runner.temp }}/verity/verity-results.json` with your configured `--path`, `--config-file`, `--schema-file`, `--offline`, and `--live-probe` flags, then canonicalizes `file_path` values relative to the repository root.
 3. **Optional PR Diff Filtering (`diff-pr: "true"`)**: On pull requests, checks out the base commit into a detached `git worktree` at `${{ runner.temp }}/verity/base-checkout`, scans the base ref, removes the temporary worktree, and filters out findings whose `fingerprint` (or fallback `(rule_id, file_path, title)` tuple) already existed on the base branch.
 4. **Structured Outputs & Step Summary**: Computes 8 `steps.<id>.outputs.*` values, enforces `fail-on-severity`, and writes a formatted `# Verity Scan Report` Markdown table directly to `$GITHUB_STEP_SUMMARY`.
-5. **Boundary-Safe `[Pro]` SARIF Upload**: When `upload-sarif: "true"` is set, probes `verity.cli._load_sarif_exporter()`. If `verity-pro` is installed (for example via `extra-packages: "verity-pro"`), normalizes `artifactLocation.uri` with `uriBaseId: "%SRCROOT%"`, emits `verity-results.sarif`, sets `sarif-generated: "true"`, and uploads via `github/codeql-action/upload-sarif@v3`. In Open-Core Free (`verity-redteam-core`), no SARIF exporter is loaded, `sarif-generated` cleanly evaluates to `"false"`, and the upload step is skipped with zero errors.
+5. **Free Single-Repo SARIF v2.1.0 Upload**: When `upload-sarif: "true"` is set, invokes `verity.cli._load_sarif_exporter()` (preferring a `verity-pro` exporter when installed and falling back to the core stdlib OASIS SARIF v2.1.0 exporter in Free, which also emits `partialFingerprints` and `suppressions[]` when present), normalizes `artifactLocation.uri` with `uriBaseId: "%SRCROOT%"`, emits `verity-results.sarif`, sets `sarif-generated: "true"`, and uploads via `github/codeql-action/upload-sarif@v4`. `[Pro]` adds fleet/multi-repo governance, `verity drift check --format sarif`, and signed multi-framework compliance audit bundles (with OSV v1.6.0 `AIVSS`).
 
 ```mermaid
 flowchart LR
@@ -24,13 +24,13 @@ flowchart LR
     DIFF -- no --> POST["Post-process counts,<br/>exit-code & $GITHUB_STEP_SUMMARY"]
     WT --> POST
     POST --> OUT["8 structured step outputs"]
-    POST --> SARIF{"upload-sarif == 'true'<br/>& Pro exporter present?"}
-    SARIF -- "Pro installed" --> UP["Normalize %SRCROOT% URIs<br/>github/codeql-action/upload-sarif@v3"]
-    SARIF -- "Free (M40 boundary)" --> SKIP["sarif-generated = 'false'<br/>(skip upload, 0 errors)"]
+    POST --> SARIF{"upload-sarif == 'true'?"}
+    SARIF -- "yes (Free stdlib or Pro)" --> UP["Normalize %SRCROOT% URIs<br/>github/codeql-action/upload-sarif@v4"]
+    SARIF -- "no" --> SKIP["sarif-generated = 'false'<br/>(skip upload, 0 errors)"]
 ```
 
-!!! info "Zero-Config Free Compatibility"
-    `upload-sarif` defaults to `"true"`, yet Open-Core Free workflows never fail on missing SARIF support: `action.yml` gates `github/codeql-action/upload-sarif@v3` on `steps.scan.outputs.sarif-generated == 'true'`, preserving the deterministic Free `M40` boundary without requiring extra flags.
+!!! info "Zero-Config Free SARIF Upload"
+    `upload-sarif` defaults to `"true"` and emits single-repo OASIS SARIF v2.1.0 directly in Open-Core Free (no `verity-pro` required), uploading via `github/codeql-action/upload-sarif@v4` whenever `steps.scan.outputs.sarif-generated == 'true'`. Grant `security-events: write` on jobs that upload to GitHub Code Scanning, or set `upload-sarif: "false"` to skip upload.
 
 ---
 
@@ -229,12 +229,12 @@ jobs:
         run: exit "${{ steps.verity.outputs.exit-code }}"
 ```
 
-### 6. GitHub Code Scanning SARIF v2.1.0 Upload (`[Pro]`)
+### 6. GitHub Code Scanning SARIF v2.1.0 Upload
 
-When `verity-pro` is installed via `extra-packages`, `JMartynov/verity-scan-action@v1` emits OASIS SARIF v2.1.0, rewrites `physicalLocation.artifactLocation.uri` to repo-relative POSIX paths with `uriBaseId: "%SRCROOT%"`, and uploads annotations directly to the GitHub **Security → Code scanning** tab:
+With `upload-sarif: "true"` (default), `JMartynov/verity-scan-action@v1` emits single-repo OASIS SARIF v2.1.0 in Free without `verity-pro`, rewrites `physicalLocation.artifactLocation.uri` to repo-relative POSIX paths with `uriBaseId: "%SRCROOT%"`, and uploads annotations directly to the GitHub **Security → Code scanning** tab via `github/codeql-action/upload-sarif@v4`:
 
 ```yaml
-name: Verity Code Scanning (Pro)
+name: Verity Code Scanning
 
 on:
   push:
@@ -254,14 +254,13 @@ jobs:
       - name: Run Verity Scan & Upload SARIF
         uses: JMartynov/verity-scan-action@v1
         with:
-          extra-packages: "verity-pro"
           upload-sarif: "true"
           sarif-category: "verity-mcp-scan"
           fail-on-severity: "HIGH"
 ```
 
 !!! note "Free vs. Pro SARIF Contract"
-    Without `verity-pro`, `verity.cli._load_sarif_exporter()` is absent, so `action.yml` sets `sarif-file=""` and `sarif-generated="false"` and skips `github/codeql-action/upload-sarif@v3` without failing the job. Calling `verity scan --format sarif` directly in Free exits with code `2` and returns `PRO_FEATURE_REQUIRED` (zero partial writes). See [Compliance & SARIF Reporting](../pro/enterprise_features.md#compliance-sarif-reporting).
+    Single-repo OASIS SARIF v2.1.0 export and `github/codeql-action/upload-sarif@v4` upload work in Open-Core Free (`sarif-generated="true"`; `verity.cli._load_sarif_exporter()` falls back to the core stdlib exporter when `verity-pro` is absent, emitting `partialFingerprints` and `suppressions[]` when present). Add `extra-packages: "verity-pro"` for fleet/multi-repo governance, `verity drift check --format sarif`, and signed multi-framework compliance audit bundles (with OSV v1.6.0 `AIVSS`). See [Compliance & SARIF Reporting](../pro/enterprise_features.md#compliance-sarif-reporting).
 
 ---
 
@@ -278,8 +277,8 @@ All 14 inputs defined in [`action.yml`](https://github.com/JMartynov/verityredte
 | `offline` | `'false'` | `false` | Run in offline mode (use cached snapshots only). |
 | `live-probe` | `'false'` | `false` | Actively probe configured MCP servers (opt-in). |
 | `explain` | `'false'` | `false` | Opt-in plain-English finding triage rationale via `verity scan --explain` (requires `verity-pro` in `extra-packages`). |
-| `upload-sarif` | `'true'` | `false` | Upload SARIF to GitHub Code Scanning (requires Pro SARIF exporter). |
-| `sarif-category` | `'verity-mcp-scan'` | `false` | SARIF category label passed to `github/codeql-action/upload-sarif@v3`. |
+| `upload-sarif` | `'true'` | `false` | Upload OASIS SARIF v2.1.0 to GitHub Code Scanning (single-repo export runs in Free; no `verity-pro` required). |
+| `sarif-category` | `'verity-mcp-scan'` | `false` | SARIF category label passed to `github/codeql-action/upload-sarif@v4`. |
 | `diff-pr` | `'false'` | `false` | Only report findings introduced by this PR (requires `fetch-depth: 0`). |
 | `version` | `'latest'` | `false` | Verity version to install (`'latest'`, `'local'`, or explicit PyPI version such as `'0.2.8'`). |
 | `python-version` | `'3.12'` | `false` | Python version for the Verity virtualenv. |
@@ -298,9 +297,9 @@ All 8 outputs emitted by `JMartynov/verity-scan-action@v1` from `steps.scan.outp
 | `critical-count` | `"1"` | Number of `CRITICAL` findings. |
 | `high-count` | `"2"` | Number of `HIGH` findings. |
 | `has-critical-or-high` | `"true"` | Whether any `CRITICAL` or `HIGH` finding exists (`"true"` or `"false"`). |
-| `sarif-file` | `"/tmp/verity/verity-results.sarif"` | Path to the generated SARIF file (empty `""` when no Pro exporter is installed). |
+| `sarif-file` | `"/tmp/verity/verity-results.sarif"` | Path to the generated OASIS SARIF v2.1.0 file (empty `""` when `upload-sarif` is `"false"`). |
 | `json-file` | `"/tmp/verity/verity-results.json"` | Path to the raw JSON scan report. |
-| `sarif-generated` | `"false"` | Whether SARIF was actually emitted (`"true"` or `"false"`). |
+| `sarif-generated` | `"true"` | Whether SARIF was actually emitted (`"true"` or `"false"`; defaults to `"true"` with `upload-sarif: "true"`). |
 | `exit-code` | `"1"` | Computed exit code for the run (`0` or `1` based on `fail-on-severity`). |
 
 ---
@@ -311,7 +310,7 @@ Choose the pinning strategy that matches your security policy:
 
 - **Floating major tag (`@v1`)**: Receives non-breaking action improvements and `verity-redteam-core` patches automatically.
 - **Exact semver tag (`@v1.0.0`) or full commit SHA**: Locks the composite action YAML and post-processing script; combine with `version: "0.2.8"` to pin both the action and scanner wheel.
-- **Automated release synchronization**: Every `verity-redteam-core` PyPI release (and `action.yml` change on `main`) triggers `sync-scan-action.yml` to notify [`JMartynov/verity-scan-action`](https://github.com/JMartynov/verity-scan-action), where `sync_and_release.yml` validates the action across a **5-job E2E matrix** (vulnerable fail gate, clean pass gate, PR diff mode, offline mode, and Free `M40` SARIF boundary check) before publishing tags.
+- **Automated release synchronization**: Every `verity-redteam-core` PyPI release (and `action.yml` change on `main`) triggers `sync-scan-action.yml` to notify [`JMartynov/verity-scan-action`](https://github.com/JMartynov/verity-scan-action), where `sync_and_release.yml` validates the action across a **5-job E2E matrix** (vulnerable fail gate, clean pass gate, PR diff mode, offline mode, and Free single-repo SARIF v2.1.0 wiring check) before publishing tags.
 
 ---
 

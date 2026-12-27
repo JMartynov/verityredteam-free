@@ -97,11 +97,17 @@ jobs:
           upload-sarif: 'true'
       - name: Check sarif output wiring
         shell: bash
+        env:
+          SARIF_GENERATED: ${{ steps.verity.outputs.sarif-generated }}
+          SARIF_FILE: ${{ steps.verity.outputs.sarif-file }}
+          JSON_FILE: ${{ steps.verity.outputs.json-file }}
         run: |
           set -euo pipefail
-          test "${{ steps.verity.outputs.sarif-generated }}" = "true"
-          test -s "${{ steps.verity.outputs.json-file }}"
-          echo "sarif-generated=${{ steps.verity.outputs.sarif-generated }}"
+          test "$SARIF_GENERATED" = "true"
+          test -s "$SARIF_FILE"
+          test -s "$JSON_FILE"
+          python3 -c 'import json, os, pathlib; data = json.loads(pathlib.Path(os.environ["SARIF_FILE"]).read_text(encoding="utf-8")); assert data.get("version") == "2.1.0" and isinstance(data.get("runs"), list)'
+          echo "sarif-generated=$SARIF_GENERATED"
 
   offline-scan:
     runs-on: ubuntu-latest
