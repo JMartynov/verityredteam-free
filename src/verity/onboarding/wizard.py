@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -38,6 +39,8 @@ version: 1
 policies: []
 """
 
+_AGENTS_MARKER_RE = re.compile(r"(?m)^## Verity Security Scanner\s*$")
+
 
 def run_init(
     *,
@@ -53,9 +56,6 @@ def run_init(
 ) -> int:
     root = Path(workspace_root)
     root.mkdir(parents=True, exist_ok=True)
-    _effective_non_interactive = (
-        non_interactive or assume_yes or not _stdin_is_tty()
-    )
     _scaffold_project(root, no_skill=no_skill)
     if update_agents_md:
         _update_agents_md(root)
@@ -89,10 +89,11 @@ def _scaffold_project(root: Path, *, no_skill: bool = False) -> None:
 def _update_agents_md(root: Path) -> None:
     path = root / "AGENTS.md"
     section_bytes = AGENTS_MD_SECTION.encode("utf-8")
-    marker = b"## Verity Security Scanner"
     if path.exists():
         existing = path.read_bytes()
-        if marker in existing:
+        if _AGENTS_MARKER_RE.search(
+            existing.decode("utf-8", errors="replace")
+        ):
             return
         separator = b"\n" if existing and not existing.endswith(b"\n") else b""
         path.write_bytes(existing + separator + b"\n" + section_bytes)

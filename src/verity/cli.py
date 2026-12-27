@@ -3129,7 +3129,7 @@ def _cmd_lock(args: argparse.Namespace) -> int:
         configs, _ = MultiClientConfigScanner.scan_all()
     except Exception as exc:  # pragma: no cover - defensive
         print(f"Discovery failed: {exc}", file=sys.stderr)
-        configs = []
+        return 1
 
     for config in configs:
         tools: list[dict[str, Any]] = []

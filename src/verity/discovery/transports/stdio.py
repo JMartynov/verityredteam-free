@@ -142,6 +142,8 @@ class StdioDiscoveryTransport(BaseDiscoveryTransport):
 
         return [
             path,
+            "--unshare-net",
+            "--unshare-ipc",
             "--ro-bind",
             "/",
             "/",

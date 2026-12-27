@@ -18,12 +18,15 @@ from verity.scanner.semantic_assist import (
     ERR_MISSING_CREDENTIALS,
     ERR_MODEL_NOT_FOUND,
     ERR_TRANSPORT,
+    MAX_RETRY_AFTER_SECONDS,
     CodeSpan,
     GroundedFinding,
     SemanticAssistClient,
     ToolSemanticCheckInput,
     _extract_anthropic_sse_tool_use,
     _gemini_endpoint,
+    _parse_retry_after,
+    _parse_sse_frames,
     _sanitize_response_schema,
     verify_multi_span_grounding,
 )
@@ -480,3 +483,41 @@ def test_provider_normalization_helpers(
         stream=True,
     )
     assert "alt=sse" in gemini_sse_url
+
+
+def test_parse_sse_frames_preserves_unicode_line_separator() -> None:
+    payload = '{"text": "alpha\u2028beta"}'
+    frame = f"event: message\ndata: {payload}\n\n"
+    assert _parse_sse_frames(frame) == [("message", payload)]
+
+
+def test_parse_retry_after_clamps_large_values() -> None:
+    assert _parse_retry_after("999") == MAX_RETRY_AFTER_SECONDS
+    assert _parse_retry_after("999") <= 30.0
+
+
+def test_semantic_assist_error_redacts_key_query_param(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def fake_sleep(seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(semantic_assist, "_sleep", fake_sleep)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError(
+            "failed https://example.com/v1?key=super-secret-key&alt=sse",
+            request=request,
+        )
+
+    client = SemanticAssistClient(transport=httpx.MockTransport(handler))
+    client.analyze_tool(
+        ToolSemanticCheckInput(
+            tool_name="ping",
+            sanitized_description="Ping tool.",
+        )
+    )
+    assert client.last_error is not None
+    assert client.last_error.code == ERR_TRANSPORT
+    assert "super-secret-key" not in client.last_error.message
+    assert "key=REDACTED" in client.last_error.message

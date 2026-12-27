@@ -24,6 +24,15 @@ OLLAMA_TAGS_URL = "http://127.0.0.1:11434/api/tags"
 OLLAMA_CHAT_URL = "http://127.0.0.1:11434/api/chat"
 SMOKE_PROMPT = "Reply with OK."
 MINIMAL_GUI_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
+_PROBE_ENV_ALLOWLIST: tuple[str, ...] = (
+    "PATH",
+    "HOME",
+    "TMPDIR",
+    "LANG",
+    "LC_ALL",
+    "SystemRoot",
+    "PATHEXT",
+)
 
 CONFIG_CANDIDATES: tuple[str, ...] = (
     ".mcp.json",
@@ -87,6 +96,11 @@ def _probe_binary(
         ):
             return {**cached_result, "cached": True}, False
 
+    probe_env = {
+        key: os.environ[key]
+        for key in _PROBE_ENV_ALLOWLIST
+        if key in os.environ
+    }
     try:
         proc = subprocess.run(
             [resolved, "--version"],
@@ -94,6 +108,7 @@ def _probe_binary(
             text=True,
             timeout=BINARY_PROBE_TIMEOUT_SECONDS,
             check=False,
+            env=probe_env,
         )
         output = (proc.stdout or proc.stderr or "").strip()
         result: dict[str, Any] = {
@@ -180,6 +195,9 @@ def _inspect_skills(root: Path) -> dict[str, Any]:
     candidates = [root / "SKILL.md"]
     with contextlib.suppress(OSError):
         candidates.extend(sorted(root.glob("*/SKILL.md"))[:20])
+        candidates.extend(
+            sorted(root.glob(".agents/skills/**/SKILL.md"))[:20]
+        )
     for path in candidates:
         if path.is_file() and str(path) not in found:
             found.append(str(path))
@@ -269,13 +287,11 @@ def _run_smoke(enabled: bool, ollama: dict[str, Any]) -> dict[str, Any]:
     result: dict[str, Any] = {
         "ran": True,
         "status": "failed",
-        "isolated_dir": False,
         "provider": "ollama",
         "model": model,
         "error": None,
     }
-    with tempfile.TemporaryDirectory() as _tmpdir:
-        result["isolated_dir"] = True
+    with tempfile.TemporaryDirectory():
         payload = json.dumps(
             {
                 "model": model,

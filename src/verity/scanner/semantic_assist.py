@@ -103,6 +103,8 @@ _ORG_MEMORY_CLOSE_TAG_RE = re.compile(
     r"<\s*/\s*org_memory_advisory\s*>", re.IGNORECASE
 )
 
+_KEY_QUERY_REDACTION_RE = re.compile(r"([?&]key=)[^&\s'\"]+")
+
 
 @dataclass
 class ToolSemanticCheckInput:
@@ -180,6 +182,10 @@ def _sanitize_value(value: Any) -> Any:
     if isinstance(value, tuple):
         return [_sanitize_value(v) for v in value]
     return value
+
+
+def _redact_query_secrets(text: str) -> str:
+    return _KEY_QUERY_REDACTION_RE.sub(r"\1REDACTED", text or "")
 
 
 def _build_org_memory_block(org_memory: str) -> str:
@@ -342,7 +348,7 @@ def _parse_sse_frames(text: str) -> list[tuple[str, str]]:
     frames: list[tuple[str, str]] = []
     event_name = "message"
     data_lines: list[str] = []
-    for raw_line in (text or "").splitlines():
+    for raw_line in (text or "").split("\n"):
         line = raw_line.rstrip("\r")
         if line == "":
             if data_lines:
@@ -355,7 +361,10 @@ def _parse_sse_frames(text: str) -> list[tuple[str, str]]:
         if line.startswith("event:"):
             event_name = line.removeprefix("event:").strip()
         elif line.startswith("data:"):
-            data_lines.append(line.removeprefix("data:").lstrip())
+            value = line.removeprefix("data:")
+            if value.startswith(" "):
+                value = value[1:]
+            data_lines.append(value)
     if data_lines:
         frames.append((event_name, "\n".join(data_lines)))
     return frames
@@ -551,7 +560,7 @@ class SemanticAssistClient:
             return []
         except Exception as exc:
             self.last_error = SemanticAssistError(
-                ERR_TRANSPORT, str(exc)
+                ERR_TRANSPORT, _redact_query_secrets(str(exc))
             )
             return []
 
@@ -643,7 +652,7 @@ class SemanticAssistClient:
         if last_exc is not None:
             raise SemanticAssistError(
                 ERR_TRANSPORT,
-                str(last_exc),
+                _redact_query_secrets(str(last_exc)),
                 status_code=last_status,
             ) from last_exc
         raise SemanticAssistError(
