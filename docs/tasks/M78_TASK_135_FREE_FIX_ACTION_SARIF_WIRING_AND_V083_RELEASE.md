@@ -2,7 +2,7 @@
 task_id: M78
 alias: TASK-135-FREE
 title: "Fix verity-scan-action SARIF Output Wiring Assertion & v0.8.3 Release"
-status: In Progress
+status: Done
 priority: High (P0)
 size: S
 estimate_days: 1
@@ -81,4 +81,9 @@ GH_TOKEN="$(gh auth token --user JMartynov)" gh workflow run sync_and_release.ym
 
 - [x] `AC-78.1` update `verity-scan-action/.github/workflows/test_action.yml` (`sarif-generated == "true"` + non-empty `sarif-file`) — fixed on `verity-scan-action` `0c37951` (CI run `52144227491` passed)
 - [x] `AC-78.2` bump `github/codeql-action/upload-sarif@v3` -> `@v4` in `verityredteam-free/action.yml` (`action.yml:425`) and verify parity tests pass
-- [ ] `AC-78.3` ship `verityredteam-free` `v0.8.4` (`upload-sarif@v4` + full parity sweep + `903544e`, `0b1a2ac`), and confirm `Sync Action & Update Release` passes all 5 E2E jobs and publishes the `verity-scan-action` sync release (`verityredteam-free` `v0.8.3` is already tagged and on PyPI)
+- [x] `AC-78.3` ship `verityredteam-free` `v0.8.4` (`upload-sarif@v4` + full parity sweep + `903544e`, `0b1a2ac`), and confirm `Sync Action & Update Release` passes all 5 E2E jobs and publishes the `verity-scan-action` sync release (`verityredteam-free` `v0.8.3` is already tagged and on PyPI)
+  - `Publish to PyPI`: run `52145659424` (`verity-redteam-core==0.8.4` live)
+  - GitHub Release: `v0.8.4` (8 assets incl. wheel, sdist, `SHA256SUMS*`, 4 PyApp binaries)
+  - Container & docs pipelines: Docker `52144695139`, e2e-containers `52144695122`, Pages `52144690801` / `52144748786`, CI `52145656700`, `Test Verity Action` `52145656625`
+  - Homebrew Tap: `52148378009` (PR #23 merged)
+  - `verity-scan-action`: `52144739105` (7/7 E2E green, `v1.0.37` released at `a7d113d`, floating `v1` at `56f107ea`, `rev: v0.8.4`)

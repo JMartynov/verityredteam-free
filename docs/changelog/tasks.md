@@ -326,7 +326,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M75** — OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`) (Done)
 - **M76** — 15-Client MCP Config Parity & Zed Command Unwrapping (`TASK-133-FREE`) (Done)
 - **M77** — SqlSecurityGuard ORDER BY Subquery, Conditional & Sleep AST Guard (`TASK-134-FREE`) (Done)
-- **M78** — Fix `verity-scan-action` SARIF Output Wiring Assertion & `v0.8.4` Release (`TASK-135-FREE`) (In Progress)
+- **M78** — Fix `verity-scan-action` SARIF Output Wiring Assertion & `v0.8.4` Release (`TASK-135-FREE`) (Done)
 
 ## Task Verification Matrix
 
@@ -409,7 +409,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-132 | M75 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-133 | M76 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-134 | M77 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-135 | M78 | In Progress | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-135 | M78 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 
 ## Detailed Engineering Notes
 
@@ -1032,7 +1032,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M78 — Fix `verity-scan-action` SARIF Output Wiring Assertion & `v0.8.4` Release (`TASK-135-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** In Progress
+- **Status:** Done
 - **Scope:** `verityredteam-free` `v0.8.3` is already tagged & on PyPI; fix failing `verity-scan-action` run `52125895192` (`Check sarif output wiring` in `test_action.yml:120`), bump `github/codeql-action/upload-sarif@v3` -> `@v4` in `action.yml:425`, run full parity sweep, and ship `v0.8.4` (incl. `903544e`, `0b1a2ac`) to unblock `verity-scan-action` sync release
 - **Task references:** TASK-135
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
