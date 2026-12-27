@@ -99,7 +99,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "${{ steps.verity.outputs.sarif-generated }}" = "false"
+          test "${{ steps.verity.outputs.sarif-generated }}" = "true"
           test -s "${{ steps.verity.outputs.json-file }}"
           echo "sarif-generated=${{ steps.verity.outputs.sarif-generated }}"
 

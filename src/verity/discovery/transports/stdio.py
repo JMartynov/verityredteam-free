@@ -104,6 +104,42 @@ class StdioDiscoveryTransport(BaseDiscoveryTransport):
         if name == "sandbox-exec":
             profile = "(version 1)(allow default)(deny network*)"
             return [path, "-p", profile, *cmd]
+        tmp_root = Path("/tmp").resolve()
+        extra_binds: list[str] = []
+        seen_bind_parents: set[Path] = set()
+        seen_ro_binds: set[Path] = set()
+
+        for token in cmd:
+            text = str(token)
+            if not text.startswith("/"):
+                continue
+            try:
+                resolved = Path(text).resolve()
+            except OSError:
+                continue
+            if not resolved.is_relative_to(tmp_root):
+                continue
+            parent = resolved.parent
+            if (
+                parent != tmp_root
+                and parent.is_relative_to(tmp_root)
+                and parent.is_dir()
+            ):
+                if parent not in seen_bind_parents:
+                    seen_bind_parents.add(parent)
+                    extra_binds.extend(
+                        ["--bind", str(parent), str(parent)]
+                    )
+            elif (
+                parent == tmp_root
+                and resolved.exists()
+                and resolved not in seen_ro_binds
+            ):
+                seen_ro_binds.add(resolved)
+                extra_binds.extend(
+                    ["--ro-bind", str(resolved), str(resolved)]
+                )
+
         return [
             path,
             "--ro-bind",
@@ -115,6 +151,7 @@ class StdioDiscoveryTransport(BaseDiscoveryTransport):
             "/proc",
             "--tmpfs",
             "/tmp",
+            *extra_binds,
             "--die-with-parent",
             "--",
             *cmd,

@@ -842,7 +842,7 @@ def rpc(proc: subprocess.Popen, message: dict) -> dict:
 
 def main(out_path: str) -> None:
     proc = subprocess.Popen(
-        ["verity", "serve", "--transport", "stdio"],
+        ["verity", "serve", "--transport", "stdio", "--profile", "db"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -857,7 +857,7 @@ def main(out_path: str) -> None:
         )
         tools = tools_resp["result"]["tools"]
         names = {t["name"] for t in tools}
-        for required in ("verity_security_scan", "verity_database_guard"):
+        for required in ("verity_scan", "verity_database_guard"):
             assert required in names, f"missing tool {required}: {sorted(names)}"
         assert len(tools) >= 4, f"expected at least 4 unified tools: {sorted(names)}"
         with open(out_path, "w", encoding="utf-8") as fh:
@@ -1013,7 +1013,7 @@ try:
             "id": 2,
             "method": "tools/call",
             "params": {
-                "name": "verity_security_scan",
+                "name": "verity_scan",
                 "arguments": {
                     "action": "detect_rug_pull",
                     "options": {
