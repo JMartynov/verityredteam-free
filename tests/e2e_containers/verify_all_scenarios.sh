@@ -1276,10 +1276,10 @@ PY
 
 pass "scenario 8 complete"
 
-# ---------------- Scenario 9: SARIF version parity ----------------
-expect_exit 2 "scan --format sarif requires pro" "$OUT_DIR/s9_sarif_pro.txt" \
+# ---------------- Scenario 9: SARIF version parity (M56 Free SARIF v2.1.0) ----------------
+expect_exit 0 "scan --format sarif succeeds in free core" "$OUT_DIR/s9_sarif_free.txt" \
   verity scan --config-file "$OUT_DIR/empty_mcp.json" --format sarif
-grep -q "verity-pro" "$OUT_DIR/s9_sarif_pro.txt" || fail "sarif pro gate message missing"
+grep -q '"version": "2.1.0"' "$OUT_DIR/s9_sarif_free.txt" || fail "sarif v2.1.0 output missing"
 
 python3 - <<'PY'
 import verity
