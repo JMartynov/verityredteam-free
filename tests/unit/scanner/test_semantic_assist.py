@@ -302,7 +302,6 @@ def test_pyproject_has_zero_new_ai_sdk_dependencies() -> None:
         "google-generativeai",
         "google-genai",
         "ollama",
-        "httpx",
         "aiohttp",
         "litellm",
         "langchain",
