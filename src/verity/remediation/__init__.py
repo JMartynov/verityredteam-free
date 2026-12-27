@@ -260,7 +260,7 @@ def apply_strategies(
     env_file: Path | None = None,
     config_path: Path | str | None = None,
     strict_pin: bool = False,
-) -> tuple[dict[str, Any], list[str], list[str]]:
+) -> tuple[dict[str, Any], list[str]]:
     applied: list[str] = []
     messages: list[str] = []
     vscode = _is_vscode_config(data, config_path)
@@ -300,4 +300,4 @@ def apply_strategies(
         elif name == "harden-config":
             harden_config(data)
             applied.append(name)
-    return data, applied, messages
+    return data, [*applied, *messages]

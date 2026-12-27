@@ -2736,7 +2736,7 @@ def _cmd_fix(args: argparse.Namespace) -> int:
     strict_pin = apply_flag and not write_flag
     env_file_arg = getattr(args, "env_file", None)
     env_file = Path(env_file_arg) if env_file_arg else None
-    updated, applied, messages = apply_strategies(
+    updated, notes = apply_strategies(
         data,
         strategies,
         workspace=Path.cwd(),
@@ -2745,26 +2745,26 @@ def _cmd_fix(args: argparse.Namespace) -> int:
         config_path=config_path,
         strict_pin=strict_pin,
     )
-    for message in messages:
-        print(message)
+    for note in notes:
+        print(note)
 
     if not write:
         print(
             "Dry-run: no files modified. "
-            f"Strategies available: {', '.join(applied)}."
+            f"Strategies available: {', '.join(strategies)}."
         )
         return 0
 
     serialized = serialize_config(updated)
     if serialized == config_path.read_text(encoding="utf-8"):
-        print(f"Applied strategies: {', '.join(applied)} (no changes).")
+        print(f"Applied strategies: {', '.join(strategies)} (no changes).")
         return 0
 
     from verity.onboarding.backup import AtomicBackupManager
 
     backup_path = AtomicBackupManager().create_backup(config_path)
     config_path.write_text(serialized, encoding="utf-8")
-    print(f"Applied strategies: {', '.join(applied)}.")
+    print(f"Applied strategies: {', '.join(strategies)}.")
     print(f"Backup saved to {backup_path}.")
     return 0
 
