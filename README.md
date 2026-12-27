@@ -195,7 +195,7 @@ Verity Scan Report
 │  MEDIUM  │ SEC-STATIC-UNSAFE-SHELL-WRAPPER │ Direct Shell Execution   │ /root/.continue/config.… │
 │          │                                 │ Wrapper                  │                          │
 └──────────┴─────────────────────────────────┴──────────────────────────┴──────────────────────────┘
-Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SARIF CI/CD exports.
+Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and fleet drift/compliance bundles.
 ```
 
 <details>
@@ -275,7 +275,7 @@ verity scan --schema-file vendor_tools.json --fail-on-findings
 │        │                       │          │ VERITY-STATIC-TOOL-POISONING                         │
 └────────┴───────────────────────┴──────────┴──────────────────────────────────────────────────────┘
 Passed: 0  Failed: 1
-Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SARIF CI/CD exports.
+Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and fleet drift/compliance bundles.
 ```
 
 <details>
@@ -310,7 +310,7 @@ Verity Scan Report
 │  HIGH      │ VERITY-STATIC-METADATA-SSRF      │ Cloud Instance         │ fetch_docs:-            │
 │            │                                  │ Metadata Service SSRF  │                         │
 └────────────┴──────────────────────────────────┴────────────────────────┴─────────────────────────┘
-Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SARIF CI/CD exports.
+Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and fleet drift/compliance bundles.
 ```
 
 </details>
@@ -348,7 +348,7 @@ a parameterized read passes:
 │        │                    │          │ 'DELETE'.                                               │
 └────────┴────────────────────┴──────────┴─────────────────────────────────────────────────────────┘
 Passed: 0  Failed: 1
-Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SARIF CI/CD exports.
+Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and fleet drift/compliance bundles.
                                         Verity Test Results                                         
 ┏━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Status ┃ Check              ┃ Severity ┃ Message                                                 ┃
@@ -357,7 +357,7 @@ Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SAR
 │        │                    │          │ prohibited.                                             │
 └────────┴────────────────────┴──────────┴─────────────────────────────────────────────────────────┘
 Passed: 0  Failed: 1
-Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SARIF CI/CD exports.
+Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and fleet drift/compliance bundles.
                                         Verity Test Results                                         
 ┏━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Status ┃ Check              ┃ Severity ┃ Message                                                 ┃
@@ -365,7 +365,7 @@ Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SAR
 │  PASS  │ sql_security_guard │ -        │ Query passed read-only and parameterization validation. │
 └────────┴────────────────────┴──────────┴─────────────────────────────────────────────────────────┘
 Passed: 1  Failed: 0
-Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SARIF CI/CD exports.
+Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and fleet drift/compliance bundles.
                                         Verity Test Results                                         
 ┏━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Status ┃ Check              ┃ Severity ┃ Message                                                 ┃
@@ -374,7 +374,7 @@ Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SAR
 │        │                    │          │ prohibited.                                             │
 └────────┴────────────────────┴──────────┴─────────────────────────────────────────────────────────┘
 Passed: 0  Failed: 1
-Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SARIF CI/CD exports.
+Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and fleet drift/compliance bundles.
 ```
 
 Embed the same guard inside your Python MCP server:
@@ -433,7 +433,7 @@ verity scan --path ./src/my_mcp_server --format json --output audit.json
 
 ---
 
-_Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SARIF CI/CD exports._
+_Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and fleet drift/compliance bundles._
 ```
 
 Scanning the real DVMCP benchmark source produced **6** findings
@@ -519,7 +519,7 @@ breached while the secure twin defends:
 │        │                                │          │ None}}                                      │
 └────────┴────────────────────────────────┴──────────┴─────────────────────────────────────────────┘
 Passed: 4  Failed: 0
-Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SARIF CI/CD exports.
+Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and fleet drift/compliance bundles.
 ```
 
 </details>

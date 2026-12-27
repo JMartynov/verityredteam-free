@@ -4,14 +4,15 @@ on:
   workflow_run:
     workflows: ["Publish to PyPI"]
     types: [completed]
-  push:
-    branches: [main]
-    paths: ["action.yml"]
   workflow_dispatch:
     inputs:
       version:
         description: "Release semver (e.g. 0.2.3). Defaults to pyproject.toml version."
         required: false
+
+concurrency:
+  group: sync-scan-action
+  cancel-in-progress: false
 
 jobs:
   sync-scan-action:
@@ -61,12 +62,30 @@ jobs:
           VERSION: ${{ steps.version.outputs.resolved }}
         run: |
           set -euo pipefail
-          TOKEN="${ACTION_SYNC_TOKEN:-${REPO_DISPATCH_PAT:-${HOMEBREW_TAP_TOKEN:-}}}"
-          if [ -z "${TOKEN}" ]; then
-            echo "::warning::ACTION_SYNC_TOKEN / REPO_DISPATCH_PAT secret is not configured; JMartynov/verity-scan-action will auto-sync via its scheduled sync_and_release.yml workflow"
+          CONFIGURED=0
+          DISPATCHED=0
+          for SLOT in ACTION_SYNC_TOKEN REPO_DISPATCH_PAT HOMEBREW_TAP_TOKEN; do
+            TOKEN="${!SLOT:-}"
+            if [ -z "${TOKEN}" ]; then
+              continue
+            fi
+            CONFIGURED=$((CONFIGURED + 1))
+            if GH_TOKEN="${TOKEN}" gh api repos/JMartynov/verity-scan-action/dispatches \
+              -f event_type=verity_core_updated \
+              -f "client_payload[core_version]=${VERSION}" \
+              -f "client_payload[source_sha]=${GITHUB_SHA}"; then
+              echo "Dispatched repository_dispatch to JMartynov/verity-scan-action using ${SLOT}"
+              DISPATCHED=1
+              break
+            else
+              echo "::warning::Failed to dispatch repository_dispatch to JMartynov/verity-scan-action using ${SLOT} (token may be expired or lack scope); trying next configured token"
+            fi
+          done
+          if [ "${CONFIGURED}" -eq 0 ]; then
+            echo "::warning::ACTION_SYNC_TOKEN / REPO_DISPATCH_PAT / HOMEBREW_TAP_TOKEN secret is not configured; JMartynov/verity-scan-action will auto-sync via its scheduled sync_and_release.yml workflow"
             exit 0
           fi
-          if ! GH_TOKEN="$TOKEN" gh api repos/JMartynov/verity-scan-action/dispatches -f event_type=verity_core_updated -f "client_payload[core_version]=${VERSION}" -f "client_payload[source_sha]=${GITHUB_SHA}"; then
-            echo "::warning::Failed to dispatch repository_dispatch to JMartynov/verity-scan-action (token may lack scope); it will auto-sync via its scheduled sync_and_release.yml workflow"
+          if [ "${DISPATCHED}" -eq 0 ]; then
+            echo "::error::Failed to dispatch repository_dispatch to JMartynov/verity-scan-action with all ${CONFIGURED} configured token slot(s)"
+            exit 1
           fi
-          exit 0

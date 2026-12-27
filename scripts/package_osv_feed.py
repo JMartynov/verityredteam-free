@@ -34,6 +34,8 @@ ALLOWED_RANGE_TYPES = frozenset({"ECOSYSTEM", "SEMVER", "GIT"})
 _ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 _FILE_MODE = 0o644
 _ZIP_CREATE_SYSTEM = 3
+_IGNORED_METADATA_FILENAMES = frozenset({"index.json", "sync_state.json"})
+_IGNORED_METADATA_SUFFIXES = (".bak",)
 
 _BACKTICK_RE = re.compile(r"`[^`\n]+`")
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w.-]+\.\w+")
@@ -177,11 +179,21 @@ def _collect_from_mapping(mapping: Any) -> dict[str, dict[str, Any]]:
     return records
 
 
+def _is_ignored_metadata_file(path: Path) -> bool:
+    """Return True for non-advisory metadata or backup files in a vuln directory."""
+    name = path.name.lower()
+    return name in _IGNORED_METADATA_FILENAMES or name.endswith(
+        _IGNORED_METADATA_SUFFIXES
+    )
+
+
 def _collect_from_path(path: Path) -> dict[str, dict[str, Any]]:
     """Load OSV records from a directory, JSON file, or gzip-compressed JSON file."""
     if path.is_dir():
         records: dict[str, dict[str, Any]] = {}
         for file_path in sorted(path.glob("*.json")):
+            if not file_path.is_file() or _is_ignored_metadata_file(file_path):
+                continue
             data = _load_json_file(file_path)
             if isinstance(data, dict):
                 vuln_id = data.get("id") or file_path.stem
@@ -224,7 +236,11 @@ def export_osv_records(
 def _build_zip_bytes(records_dir: Path) -> bytes:
     """Build a byte-deterministic ZIP archive of sorted OSV record files."""
     buffer = io.BytesIO()
-    files = sorted(path for path in records_dir.glob("*.json") if path.is_file())
+    files = sorted(
+        path
+        for path in records_dir.glob("*.json")
+        if path.is_file() and not _is_ignored_metadata_file(path)
+    )
     with zipfile.ZipFile(
         buffer, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9
     ) as archive:
@@ -259,6 +275,9 @@ def package_osv_feed(
         compat_path = destination / "mcp-vulnerabilities-osv.zip"
         compat_path.write_bytes(payload)
         artifacts["compat_zip"] = compat_path
+        all_zip_path = destination / "all.zip"
+        all_zip_path.write_bytes(payload)
+        artifacts["all_zip"] = all_zip_path
 
     sums_path = destination / "SHA256SUMS"
     lines: list[str] = []
@@ -301,7 +320,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--no-compat-alias",
         action="store_true",
-        help="Skip the mcp-vulnerabilities-osv.zip compatibility alias",
+        help=(
+            "Skip the mcp-vulnerabilities-osv.zip and all.zip "
+            "compatibility aliases"
+        ),
     )
     args = parser.parse_args(argv)
 

@@ -23,4 +23,4 @@
 
 ---
 
-_Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SARIF CI/CD exports._
+_Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and fleet drift/compliance bundles._

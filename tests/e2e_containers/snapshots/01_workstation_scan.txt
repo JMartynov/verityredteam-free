@@ -67,4 +67,4 @@ Verity Scan Report
 │  MEDIUM  │ SEC-STATIC-UNSAFE-SHELL-WRAPPER │ Direct Shell Execution   │ /root/.continue/config.… │
 │          │                                 │ Wrapper                  │                          │
 └──────────┴─────────────────────────────────┴──────────────────────────┴──────────────────────────┘
-Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SARIF CI/CD exports.
+Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and fleet drift/compliance bundles.

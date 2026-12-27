@@ -26,4 +26,4 @@ Verity Scan Report
 │  HIGH      │ VERITY-STATIC-METADATA-SSRF      │ Cloud Instance         │ fetch_docs:-            │
 │            │                                  │ Metadata Service SSRF  │                         │
 └────────────┴──────────────────────────────────┴────────────────────────┴─────────────────────────┘
-Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SARIF CI/CD exports.
+Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and fleet drift/compliance bundles.

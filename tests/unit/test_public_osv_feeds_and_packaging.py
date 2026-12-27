@@ -195,3 +195,66 @@ def test_curated_list_onboarding_template_compliance() -> None:
     ):
         ok, errors = mod.validate_curated_list_submission(bad_text)
         assert not ok and errors
+
+
+def test_package_osv_feed_skips_metadata_files_and_emits_all_zip_alias(
+    tmp_path: Path,
+) -> None:
+    """Metadata/backup files are ignored and all.zip matches primary archive bytes."""
+    mod = _load_script(PACKAGE_OSV_SCRIPT, "package_osv_feed")
+
+    vuln_dir = tmp_path / "vulnerabilities"
+    vuln_dir.mkdir()
+    valid_rec = _sample_osv_record("MCPVULN-2026-0001")
+    (vuln_dir / "MCPVULN-2026-0001.json").write_text(
+        json.dumps(valid_rec), encoding="utf-8"
+    )
+    # Non-advisory metadata and backup files that appear in real vulnerability dirs
+    (vuln_dir / "index.json").write_text(
+        json.dumps({"count": 1, "records": []}), encoding="utf-8"
+    )
+    (vuln_dir / "sync_state.json").write_text(
+        json.dumps({"last_sync": "2026-12-27T00:00:00Z"}), encoding="utf-8"
+    )
+    (vuln_dir / "sync_state.json.bak").write_text(
+        "{not valid json", encoding="utf-8"
+    )
+    (vuln_dir / "MCPVULN-2026-0001.json.bak").write_text(
+        "{not valid json", encoding="utf-8"
+    )
+
+    out_osv = tmp_path / "out_osv"
+    exported = mod.export_osv_records(vuln_dir, out_osv)
+    assert [p.name for p in exported] == ["MCPVULN-2026-0001.json"]
+
+    # Also verify package_osv_feed skips metadata files if present directly in records_dir
+    dist_dir = tmp_path / "dist"
+    artifacts = mod.package_osv_feed(vuln_dir, dist_dir, compat_alias=True)
+    zip_path = artifacts["zip"]
+    compat_path = artifacts["compat_zip"]
+    all_zip_path = artifacts["all_zip"]
+    sums_path = artifacts["sha256sums"]
+
+    assert zip_path.name == "osv-records.zip"
+    assert compat_path.name == "mcp-vulnerabilities-osv.zip"
+    assert all_zip_path.name == "all.zip"
+    assert all_zip_path.read_bytes() == zip_path.read_bytes()
+    assert compat_path.read_bytes() == zip_path.read_bytes()
+
+    with zipfile.ZipFile(all_zip_path, "r") as zf:
+        assert zf.namelist() == ["MCPVULN-2026-0001.json"]
+
+    sums_text = sums_path.read_text(encoding="utf-8")
+    digest = hashlib.sha256(all_zip_path.read_bytes()).hexdigest()
+    assert f"{digest}  all.zip" in sums_text
+    assert data_fetcher.verify_sha256sums(all_zip_path, sums_path)
+
+    # --no-compat-alias equivalent omits both compat aliases
+    dist_no_compat = tmp_path / "dist_no_compat"
+    artifacts_no_compat = mod.package_osv_feed(
+        out_osv, dist_no_compat, compat_alias=False
+    )
+    assert "compat_zip" not in artifacts_no_compat
+    assert "all_zip" not in artifacts_no_compat
+    assert not (dist_no_compat / "all.zip").exists()
+    assert not (dist_no_compat / "mcp-vulnerabilities-osv.zip").exists()

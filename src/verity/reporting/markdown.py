@@ -13,7 +13,7 @@ from verity.reporting.visualize import (
 
 PRO_UPGRADE_FOOTER = (
     "Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, "
-    "and SARIF CI/CD exports."
+    "and fleet drift/compliance bundles."
 )
 
 

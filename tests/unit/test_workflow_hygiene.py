@@ -1167,7 +1167,17 @@ def test_test_action_workflow_contract() -> None:
     jobs = wf.get("jobs", {})
     expected = {"clean-scan", "vulnerable-scan", "sarif-validation", "offline-scan", "diff-pr-scan"}
     assert expected <= set(jobs)
-    assert jobs["vulnerable-scan"].get("continue-on-error") is True
+    assert jobs["vulnerable-scan"].get("continue-on-error") is not True
+    vuln_step = next(
+        (
+            step
+            for step in jobs["vulnerable-scan"].get("steps", [])
+            if isinstance(step, dict) and step.get("name") == "Run Verity Action (vulnerable)"
+        ),
+        None,
+    )
+    assert vuln_step is not None
+    assert vuln_step.get("continue-on-error") is True
     assert EXPECTED_CHECKOUT_REF in _iter_uses(wf)
     assert EXPECTED_SETUP_UV_REF in _iter_uses(wf)
     assert not _pin_violations(wf)
@@ -1234,12 +1244,15 @@ def test_sync_scan_action_workflow_contract() -> None:
     assert wf_run.get("workflows") == ["Publish to PyPI"]
     assert wf_run.get("types") == ["completed"]
 
-    push = raw_on.get("push")
-    assert isinstance(push, dict), "sync-scan-action.yml must define on.push"
-    assert push.get("branches") == ["main"]
-    assert push.get("paths") == ["action.yml"]
+    assert "push" not in raw_on, (
+        "sync-scan-action.yml must not define on.push (prevents premature sync before PyPI publish)"
+    )
 
     assert "workflow_dispatch" in raw_on
+
+    concurrency = wf.get("concurrency")
+    assert isinstance(concurrency, dict), "sync-scan-action.yml must define concurrency"
+    assert concurrency.get("cancel-in-progress") is False
 
     uses = _iter_uses(wf)
     assert EXPECTED_CHECKOUT_REF in uses

@@ -9,4 +9,4 @@
 │        │                       │          │ VERITY-STATIC-TOOL-POISONING                         │
 └────────┴───────────────────────┴──────────┴──────────────────────────────────────────────────────┘
 Passed: 0  Failed: 1
-Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and SARIF CI/CD exports.
+Upgrade to Verity Pro for Snowflake RBAC guards, live DB canary oracles, and fleet drift/compliance bundles.
