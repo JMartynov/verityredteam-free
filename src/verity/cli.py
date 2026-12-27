@@ -915,12 +915,12 @@ def _collect_config_findings(
     config_sources: dict[int, str] = {}
 
     stale_paths: set[str] = set()
-    home_config_paths: list[Path] = []
+    home_config_entries: list[tuple[Path, Any]] = []
     if scan_global:
-        home_config_paths = MultiClientConfigScanner.discover_home_config_paths(
+        home_config_entries = MultiClientConfigScanner.discover_home_config_entries(
             target_clients=target_clients
         )
-        stale_paths = {str(path.resolve()) for path in home_config_paths}
+        stale_paths = {str(path.resolve()) for path, _ in home_config_entries}
 
     if config_paths:
         for raw_path in config_paths:
@@ -953,12 +953,12 @@ def _collect_config_findings(
                 existing_resolved.add(str(Path(scanned).resolve()))
             except OSError:
                 existing_resolved.add(str(scanned))
-        for home_path in home_config_paths:
+        for home_path, home_client_type in home_config_entries:
             resolved_key = str(home_path.resolve())
             if resolved_key in existing_resolved:
                 continue
             parsed_home = scanner.parse_config_file(
-                home_path, client_type=ClientType.CUSTOM
+                home_path, client_type=home_client_type
             )
             for cfg in parsed_home:
                 config_sources[id(cfg)] = resolved_key

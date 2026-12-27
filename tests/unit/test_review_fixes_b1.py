@@ -153,3 +153,75 @@ def test_serve_parser_host_default_and_auth_token() -> None:
         ["serve", "--transport", "http", "--auth-token", "abc"]
     )
     assert args2.auth_token == "abc"
+
+
+def test_scan_global_preserves_home_config_client_type(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from verity.discovery.config_scanner import MultiClientConfigScanner
+    from verity.discovery.models import ClientType
+
+    fake_home = tmp_path / "home"
+    claude_dir = fake_home / "Library" / "Application Support" / "Claude"
+    claude_dir.mkdir(parents=True)
+    claude_cfg = claude_dir / "claude_desktop_config.json"
+    claude_cfg.write_text(
+        json.dumps(
+            {
+                "mcpServers": {
+                    "home-server": {
+                        "command": "node",
+                        "args": ["server.js"],
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    explicit_cfg = tmp_path / "explicit.json"
+    explicit_cfg.write_text(
+        json.dumps(
+            {
+                "mcpServers": {
+                    "explicit-server": {
+                        "command": "node",
+                        "args": ["other.js"],
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: fake_home))
+    monkeypatch.setattr(
+        MultiClientConfigScanner,
+        "get_standard_client_paths",
+        classmethod(
+            lambda cls, base_home=None: {
+                ClientType.CLAUDE_DESKTOP: [claude_cfg],
+            }
+        ),
+    )
+    monkeypatch.setattr(
+        MultiClientConfigScanner,
+        "scan_global_npm",
+        classmethod(lambda cls: []),
+    )
+
+    entries = MultiClientConfigScanner.discover_home_config_entries()
+    assert entries == [(claude_cfg.resolve(), ClientType.CLAUDE_DESKTOP)]
+    assert MultiClientConfigScanner.discover_home_config_paths() == [
+        claude_cfg.resolve()
+    ]
+
+    _findings, scanned_files, configs = cli._collect_config_findings(
+        config_file=[str(explicit_cfg)],
+        scan_workstation=False,
+        scan_global=True,
+    )
+    assert str(claude_cfg.resolve()) in scanned_files
+    by_name = {cfg.server_name: cfg for cfg in configs}
+    assert by_name["home-server"].client_type == ClientType.CLAUDE_DESKTOP
+    assert by_name["explicit-server"].client_type == ClientType.CUSTOM

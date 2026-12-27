@@ -630,12 +630,12 @@ class MultiClientConfigScanner:
         return all_discovered, sorted(scanned_files)
 
     @classmethod
-    def discover_home_config_paths(
+    def discover_home_config_entries(
         cls,
         target_clients: list[ClientType] | None = None,
         base_home: str | Path | None = None,
-    ) -> list[Path]:
-        """Return existing client config files located under the user home directory."""
+    ) -> list[tuple[Path, ClientType]]:
+        """Return existing ``$HOME`` client config files paired with their ``ClientType``."""
         standard_map = cls.get_standard_client_paths(base_home=base_home)
         home = Path(base_home) if base_home else Path.home()
         try:
@@ -643,7 +643,7 @@ class MultiClientConfigScanner:
         except OSError:
             resolved_home = home
         clients = target_clients or list(ClientType)
-        discovered: list[Path] = []
+        discovered: list[tuple[Path, ClientType]] = []
         seen: set[str] = set()
         for client_type in clients:
             for raw_path in standard_map.get(client_type, []):
@@ -659,8 +659,22 @@ class MultiClientConfigScanner:
                 if key in seen:
                     continue
                 seen.add(key)
-                discovered.append(resolved)
+                discovered.append((resolved, client_type))
         return discovered
+
+    @classmethod
+    def discover_home_config_paths(
+        cls,
+        target_clients: list[ClientType] | None = None,
+        base_home: str | Path | None = None,
+    ) -> list[Path]:
+        """Return existing client config files located under the user home directory."""
+        return [
+            path
+            for path, _ in cls.discover_home_config_entries(
+                target_clients=target_clients, base_home=base_home
+            )
+        ]
 
     @classmethod
     def scan_home_configs(
