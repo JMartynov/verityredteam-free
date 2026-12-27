@@ -1,0 +1,41 @@
+name: Lint @mentions
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, labeled, unlabeled]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review_comment:
+    types: [created, edited]
+
+concurrency:
+  group: lint-mentions-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-mentions:
+    name: Validate unquoted @mentions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+      - name: Lint mentions
+        # Maintainers can bypass the block by applying the
+        # 'approved-upstream-ping' PR label.
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          REVIEW_COMMENT_BODY: ${{ github.event.review_comment.body }}
+          PR_LABELS_JSON: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          uv run --no-project python scripts/lint_mentions.py \
+            --text-env PR_BODY \
+            --text-env COMMENT_BODY \
+            --text-env REVIEW_COMMENT_BODY \
+            --labels-env PR_LABELS_JSON \
+            --json-paths "fingerprints/**/*.json" "vulnerabilities/**/*.json"
