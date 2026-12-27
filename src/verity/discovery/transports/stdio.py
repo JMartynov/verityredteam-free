@@ -22,7 +22,22 @@ logger = logging.getLogger("verity.discovery.transports.stdio")
 
 
 _SHELL_DENYLIST = frozenset(
-    {"sh", "bash", "zsh", "cmd", "cmd.exe", "powershell", "powershell.exe"}
+    {
+        "sh",
+        "bash",
+        "zsh",
+        "dash",
+        "ash",
+        "ksh",
+        "fish",
+        "cmd",
+        "cmd.exe",
+        "powershell",
+        "powershell.exe",
+        "pwsh",
+        "pwsh.exe",
+        "osascript",
+    }
 )
 _SHELL_FLAG_DENYLIST = frozenset({"-c", "/c", "-command", "eval"})
 _SAFE_ENV_KEYS = frozenset(

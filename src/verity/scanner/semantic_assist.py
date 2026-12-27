@@ -11,6 +11,7 @@ import asyncio
 import concurrent.futures
 import email.utils
 import json
+import logging
 import os
 import random
 import re
@@ -214,6 +215,9 @@ def _build_org_memory_block(org_memory: str) -> str:
     )
 
 
+logger = logging.getLogger(__name__)
+
+
 def _build_ssl_context() -> ssl.SSLContext | None:
     for env_var in ("SSL_CERT_FILE", "REQUESTS_CA_BUNDLE"):
         ca_path = os.environ.get(env_var)
@@ -221,7 +225,13 @@ def _build_ssl_context() -> ssl.SSLContext | None:
             continue
         try:
             return ssl.create_default_context(cafile=ca_path)
-        except (ssl.SSLError, OSError):
+        except (ssl.SSLError, OSError) as exc:
+            logger.warning(
+                "Failed to load CA bundle from %s (%s): %s; falling back to default trust store",
+                env_var,
+                ca_path,
+                exc,
+            )
             continue
     return None
 
