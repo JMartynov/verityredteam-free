@@ -2954,6 +2954,16 @@ def _cmd_mcp_rollback(args: argparse.Namespace) -> int:
     return rollback_mcp(Path.cwd())
 
 
+def _cmd_doctor(args: argparse.Namespace) -> int:
+    from verity.onboarding.doctor import run_doctor
+
+    return run_doctor(
+        output_format=getattr(args, "format", "text") or "text",
+        smoke=bool(getattr(args, "smoke", False)),
+        check_keychain=bool(getattr(args, "check_keychain", False)),
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the Verity argument parser."""
     parser = argparse.ArgumentParser(prog="verity", description="Verity MCP security toolkit.")
@@ -3446,6 +3456,33 @@ def build_parser() -> argparse.ArgumentParser:
         "rollback", help="Restore the most recent MCP install backup."
     )
     mcp_rollback.set_defaults(func=_cmd_mcp_rollback)
+
+    doctor = subparsers.add_parser(
+        "doctor",
+        help="Diagnose workspace health, spawnability, and local services.",
+    )
+    doctor.add_argument(
+        "--format",
+        choices=("text", "json"),
+        default="text",
+        help="Output format.",
+    )
+    doctor.add_argument(
+        "--smoke",
+        action="store_true",
+        help=(
+            "Run an opt-in minimal LLM smoke check inside an isolated "
+            "temporary directory."
+        ),
+    )
+    doctor.add_argument(
+        "--check-keychain",
+        action="store_true",
+        help=(
+            "Opt in to probing the macOS Keychain without revealing secrets."
+        ),
+    )
+    doctor.set_defaults(func=_cmd_doctor)
 
     fix = subparsers.add_parser(
         "fix",

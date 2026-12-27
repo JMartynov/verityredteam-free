@@ -10,6 +10,7 @@ from verity.onboarding.claude_desktop import (
 )
 from verity.onboarding.config_scanner import StaticConfigScanner
 from verity.onboarding.controller import OnboardingController
+from verity.onboarding.doctor import collect_doctor_report, run_doctor
 from verity.onboarding.jsonc_patcher import JsoncPatcher
 from verity.onboarding.models import (
     ConfigAssessmentReport,
@@ -40,6 +41,8 @@ __all__ = [
     "VsCodeCopilotPatchResult",
     "VsCodeCopilotPatcher",
     "VsCodePatchFileResult",
+    "collect_doctor_report",
     "default_claude_desktop_config_path",
+    "run_doctor",
     "run_init",
 ]
