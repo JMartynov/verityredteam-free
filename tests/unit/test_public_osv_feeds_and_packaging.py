@@ -258,3 +258,60 @@ def test_package_osv_feed_skips_metadata_files_and_emits_all_zip_alias(
     assert "all_zip" not in artifacts_no_compat
     assert not (dist_no_compat / "all.zip").exists()
     assert not (dist_no_compat / "mcp-vulnerabilities-osv.zip").exists()
+
+
+def test_osv_v160_affected_accepts_ranges_or_versions() -> None:
+    """affected[] entries are valid with non-empty ranges[] OR versions[]."""
+    mod = _load_script(PACKAGE_OSV_SCRIPT, "package_osv_feed")
+
+    # versions[]-only is valid
+    versions_only = _sample_osv_record("GHSA-0000-0000-0001")
+    del versions_only["affected"][0]["ranges"]
+    versions_only["affected"][0]["versions"] = ["0.0.1", "0.0.2"]
+    ok, errors = mod.validate_osv_v160_record(versions_only)
+    assert ok, f"Expected versions[]-only record to be valid, got: {errors}"
+
+    # ranges[]-only is valid
+    ranges_only = _sample_osv_record("GHSA-0000-0000-0002")
+    ranges_only["affected"][0].pop("versions", None)
+    ok, errors = mod.validate_osv_v160_record(ranges_only)
+    assert ok, f"Expected ranges[]-only record to be valid, got: {errors}"
+
+    # neither ranges nor versions (or both empty) is rejected
+    missing_both = _sample_osv_record("GHSA-0000-0000-0003")
+    del missing_both["affected"][0]["ranges"]
+    ok, errors = mod.validate_osv_v160_record(missing_both)
+    assert not ok and any("ranges" in e and "versions" in e for e in errors)
+
+    empty_both = _sample_osv_record("GHSA-0000-0000-0004")
+    empty_both["affected"][0]["ranges"] = []
+    empty_both["affected"][0]["versions"] = []
+    ok, errors = mod.validate_osv_v160_record(empty_both)
+    assert not ok
+    assert any("ranges" in e for e in errors)
+    assert any("versions" in e for e in errors)
+
+    # malformed versions is rejected (alone and alongside valid ranges)
+    for bad_versions in ("0.0.1", [123], [""], ["0.0.1", "   "], None):
+        rec = _sample_osv_record("GHSA-0000-0000-0005")
+        del rec["affected"][0]["ranges"]
+        rec["affected"][0]["versions"] = bad_versions
+        ok, errors = mod.validate_osv_v160_record(rec)
+        assert not ok and any("versions" in e for e in errors)
+
+        rec_with_ranges = _sample_osv_record("GHSA-0000-0000-0006")
+        rec_with_ranges["affected"][0]["versions"] = bad_versions
+        ok, errors = mod.validate_osv_v160_record(rec_with_ranges)
+        assert not ok and any("versions" in e for e in errors)
+
+    # malformed ranges alongside valid versions is still rejected
+    for bad_ranges in (
+        "not-a-list",
+        None,
+        [{"type": "INVALID", "events": [{"introduced": "0"}]}],
+    ):
+        rec = _sample_osv_record("GHSA-0000-0000-0007")
+        rec["affected"][0]["ranges"] = bad_ranges
+        rec["affected"][0]["versions"] = ["0.0.1"]
+        ok, errors = mod.validate_osv_v160_record(rec)
+        assert not ok and any("ranges" in e for e in errors)

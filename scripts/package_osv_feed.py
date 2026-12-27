@@ -59,6 +59,25 @@ _RECURRING_CADENCE_PHRASES = (
 )
 
 
+def _validate_ranges(ranges: list[Any], prefix: str) -> list[str]:
+    """Validate the ``ranges`` entries of an OSV ``affected`` item."""
+    errors: list[str] = []
+    for range_index, range_entry in enumerate(ranges):
+        range_prefix = f"{prefix}.ranges[{range_index}]"
+        if not isinstance(range_entry, dict):
+            errors.append(f"{range_prefix} must be a JSON object")
+            continue
+        if range_entry.get("type") not in ALLOWED_RANGE_TYPES:
+            errors.append(
+                f"{range_prefix}.type must be one of "
+                f"{sorted(ALLOWED_RANGE_TYPES)}"
+            )
+        events = range_entry.get("events")
+        if not isinstance(events, list) or not events:
+            errors.append(f"{range_prefix}.events must be a non-empty list")
+    return errors
+
+
 def _validate_affected(affected: list[Any]) -> list[str]:
     """Validate the ``affected`` entries of an OSV record."""
     errors: list[str] = []
@@ -71,23 +90,31 @@ def _validate_affected(affected: list[Any]) -> list[str]:
         purl = package.get("purl") if isinstance(package, dict) else None
         if not isinstance(purl, str) or not purl.startswith("pkg:"):
             errors.append(f"{prefix}.package.purl must start with 'pkg:'")
-        ranges = item.get("ranges")
-        if not isinstance(ranges, list) or not ranges:
-            errors.append(f"{prefix}.ranges must be a non-empty list")
-            continue
-        for range_index, range_entry in enumerate(ranges):
-            range_prefix = f"{prefix}.ranges[{range_index}]"
-            if not isinstance(range_entry, dict):
-                errors.append(f"{range_prefix} must be a JSON object")
-                continue
-            if range_entry.get("type") not in ALLOWED_RANGE_TYPES:
-                errors.append(
-                    f"{range_prefix}.type must be one of "
-                    f"{sorted(ALLOWED_RANGE_TYPES)}"
+        has_ranges = "ranges" in item
+        has_versions = "versions" in item
+        if has_ranges:
+            ranges = item["ranges"]
+            if not isinstance(ranges, list) or not ranges:
+                errors.append(f"{prefix}.ranges must be a non-empty list")
+            else:
+                errors.extend(_validate_ranges(ranges, prefix))
+        if has_versions:
+            versions = item["versions"]
+            if (
+                not isinstance(versions, list)
+                or not versions
+                or not all(
+                    isinstance(entry, str) and entry.strip() for entry in versions
                 )
-            events = range_entry.get("events")
-            if not isinstance(events, list) or not events:
-                errors.append(f"{range_prefix}.events must be a non-empty list")
+            ):
+                errors.append(
+                    f"{prefix}.versions must be a non-empty list of "
+                    "non-empty strings"
+                )
+        if not has_ranges and not has_versions:
+            errors.append(
+                f"{prefix} must contain a non-empty 'ranges' or 'versions' list"
+            )
     return errors
 
 

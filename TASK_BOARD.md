@@ -1133,7 +1133,7 @@ Plan: [`FEATURE_REALISM_ACTION_PLAN_AND_TASKS.md`](docs/reports/FEATURE_REALISM_
 - **Status:** `Done` (P0, XS; commits `60d7eb9`, `fe849b4`)
 - `--format sarif` gated by `_pro_plugin_available()` in `src/verity/cli.py`; returns `PRO_FEATURE_REQUIRED` with exit code `2` and writes no artifact even when `--output` is supplied.
 - Real `file_path` propagated as `artifactLocation.uri`; real `line_number` propagated as `region.startLine` (fallback `1`).
-- Covered by `tests/unit/cli/test_sarif_pro_gate.py` and `tests/unit/cli/test_sarif_line_precision.py`.
+- Covered by `tests/unit/cli/test_sarif_free_export.py` and `tests/unit/cli/test_sarif_line_precision.py`.
 
 ### M41: Homepage Tier 1/2 Focus & Registry Parity (`TASK-104`)
 

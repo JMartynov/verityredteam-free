@@ -119,7 +119,7 @@ def test_free_sarif_export_without_pro_plugin(
     assert json.loads(gated.out)["runs"][0]["results"]
 
 
-def test_sarif_requires_pro_plugin(
+def test_sarif_export_runs_free_without_pro_plugin(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
