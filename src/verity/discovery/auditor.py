@@ -617,12 +617,21 @@ class ConsolidatedSecurityAuditor:
                         else:
                             sev = FindingSeverity.LOW
 
+                    matched_evidence = (
+                        f"Matched version {matched_ver} in advisory "
+                        f"{v.vulnerability_id}"
+                    )
+                    details = (v.details or "").strip()
                     findings.append(
                         SecurityAuditFinding(
                             issue_id=f"VULN-{v.vulnerability_id}",
                             severity=sev,
                             title=f"Known Vulnerability: {v.summary or v.vulnerability_id}",
-                            description=v.details or "",
+                            description=(
+                                f"{matched_evidence} — {details}"
+                                if details
+                                else matched_evidence
+                            ),
                             server_name=config.server_name,
                             client_type=config.client_type,
                             config_path=config.config_path,
@@ -633,9 +642,7 @@ class ConsolidatedSecurityAuditor:
                             cvss_score=v.cvss_score,
                             vulnerable_tools=vuln_tools,
                             remediation="Upgrade to fixed version or apply sandbox.",
-                            redacted_evidence=(
-                                f"Matched version {matched_ver} in advisory {v.vulnerability_id}"
-                            ),
+                            redacted_evidence=matched_evidence,
                         )
                     )
 

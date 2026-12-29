@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from dataclasses import asdict
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -77,6 +80,37 @@ def offline_auditor_dependencies(monkeypatch: pytest.MonkeyPatch) -> None:
         "from_auto",
         classmethod(lambda cls, *args, **kwargs: None),
     )
+
+
+def _serialize_finding_for_report(finding_dict: dict[str, Any]) -> dict[str, Any]:
+    """Push a finding through CLI serialization plus M57 sanitization/envelope."""
+    from verity import cli
+    from verity.reporting.visualize import ensure_evidence_envelope, sanitize_finding
+
+    normalized: dict[str, Any] | None = None
+    for name in ("_normalize_finding", "normalize_finding"):
+        func = getattr(cli, name, None)
+        if not callable(func):
+            continue
+        try:
+            candidate = func(dict(finding_dict))
+        except Exception:
+            continue
+        if isinstance(candidate, dict):
+            normalized = candidate
+            break
+    if normalized is None:
+        normalized = dict(finding_dict)
+    if not normalized.get("message"):
+        description = str(normalized.get("description") or "")
+        title = str(normalized.get("title") or "")
+        message = f"{title}: {description}" if title else description
+        evidence_text = str(normalized.get("redacted_evidence") or "")
+        if evidence_text and evidence_text not in message:
+            message = f"{message} ({evidence_text})"
+        normalized["message"] = message
+    sanitized = sanitize_finding(normalized)
+    return ensure_evidence_envelope(sanitized)
 
 
 def _make_config(server_name: str) -> DiscoveredServerConfig:
@@ -275,3 +309,64 @@ def test_template_indicators_do_not_suppress_real_non_template_findings() -> Non
     assert not any(
         f.rule_id == "VERITY-STATIC-CREDENTIAL-HARVESTING" for f in benign_findings
     )
+
+
+def test_vuln_finding_preserves_version_and_advisory_id_when_truncated(
+    monkeypatch: pytest.MonkeyPatch,
+    offline_auditor_dependencies: None,
+) -> None:
+    """VULN-* findings keep matched version + advisory id visible after 240-char truncation."""
+    details = (
+        "Unauthorized OAuth proxy command injection vulnerability in mcp-remote. "
+        "Una vulnerabilidad de inyeccion de comandos en el proxy OAuth de "
+        "mcp-remote permite a atacantes ejecutar comandos arbitrarios en el "
+        "cliente. " * 3
+    )
+    vulnerability = SimpleNamespace(
+        vulnerability_id="CVE-2025-6514",
+        summary="mcp-remote OAuth command injection",
+        details=details,
+        cvss_score=9.6,
+        vulnerable_tools=(),
+        cwe_ids=("CWE-78",),
+    )
+    lookup_result = SimpleNamespace(vulnerabilities=(vulnerability,))
+
+    auditor = ConsolidatedSecurityAuditor()
+    monkeypatch.setattr(
+        auditor.matcher,
+        "match_static_config",
+        lambda config: SimpleNamespace(
+            matched=True,
+            package_name="mcp-remote",
+            purl="pkg:npm/mcp-remote@0.1.15",
+            matched_version="0.1.15",
+            confidence_score=1.0,
+            match_layer="LAYER_1_EXACT",
+        ),
+    )
+    auditor.vuln_engine = SimpleNamespace(  # type: ignore[assignment]
+        query=lambda **kwargs: lookup_result
+    )
+
+    record = auditor.audit_server(_make_config("mcp-remote-pinned"), live_probe=False)
+
+    vuln_findings = [f for f in record.findings if f.issue_id == "VULN-CVE-2025-6514"]
+    assert len(vuln_findings) == 1
+    finding = vuln_findings[0]
+    finding_dict = finding.to_dict() if hasattr(finding, "to_dict") else asdict(finding)
+
+    serialized = _serialize_finding_for_report(finding_dict)
+    blob = json.dumps(serialized)
+    assert "0.1.15" in blob and "CVE-2025-6514" in blob
+
+    message = serialized["message"]
+    assert "0.1.15" in message and "CVE-2025-6514" in message
+
+    snippet = serialized["evidence"]["escaped_snippet"]
+    assert "0.1.15" in snippet and "CVE-2025-6514" in snippet
+
+    evidence_text = finding_dict.get("redacted_evidence")
+    assert isinstance(evidence_text, str) and evidence_text
+    assert evidence_text in message
+    assert message.count(evidence_text) == 1
