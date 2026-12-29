@@ -35,7 +35,7 @@ acceptance_tiers: [unit, ruff]
 
 | AC ID | Acceptance Criterion | Paired Benign / Negative Control | Verification Tier | Test Target |
 | :--- | :--- | :--- | :--- | :--- |
-| `AC-73.1` | Final submitted `awesome-mcp-servers` entry passes `scripts/package_osv_feed.py::validate_curated_list_submission` (single factual line, zero superlatives, zero `@username` mentions, links to upstream project page). | Negative control: promotional superlatives or `@handle` mentions fail `validate_curated_list_submission`. | `unit` | `tests/unit/test_public_osv_feeds_and_packaging.py::test_validate_curated_list_submission` |
+| `AC-73.1` | Final submitted `awesome-mcp-servers` entry passes `scripts/package_osv_feed.py::validate_curated_list_submission` (single factual line, zero superlatives, zero `@username` mentions, links to upstream project page). | Negative control: promotional superlatives or `@handle` mentions fail `validate_curated_list_submission`. | `unit` | `tests/unit/test_public_osv_feeds_and_packaging.py::test_curated_list_onboarding_template_compliance` |
 | `AC-73.2` | External PR to `awesome-mcp-servers` and public OSV.dev feed registration are submitted once and recorded in `docs/ecosystem/curated_lists.md`. | Clean workspace docs parity and link checks pass. | `unit` | `tests/unit/test_documentation_parity.py` |
 | `AC-73.3` | Ruff linter and full unit test suite pass cleanly. | Clean workspace yields zero lint errors. | `ruff` | `uv run ruff check src tests scripts && uv run pytest tests/` |
 
