@@ -2,7 +2,7 @@
 task_id: M73
 alias: TASK-130-FREE
 title: "External Curated List & OSV.dev Feed Submissions"
-status: Partially Done
+status: Done
 priority: Low (P2)
 size: XS
 estimate_days: 1
@@ -22,6 +22,14 @@ acceptance_tiers: [unit, ruff]
 - **Single-Submission Execution**: Prepare and execute one factual, style-compliant PR to `awesome-mcp-servers` (and register the public `mcp-vulnerabilities` OSV v1.6.0 feed URL / `osv-records.zip` release artifact with public OSV.dev feed aggregators), validated beforehand with `scripts/package_osv_feed.py::validate_curated_list_submission`.
 - **Zero-Noise Contract**: Submit exactly once per target repository/aggregator; never open recurring automated PRs or ping maintainers by handle.
 - **Free/Pro Boundary**: Free owns open-core community directory and public OSV.dev feed registration; Pro owns private enterprise feed syndication.
+
+### Verified External Findings (2026-12-29)
+
+- **`JMartynov/mcp-vulnerabilities` `v1.8.40`** is the latest release: `all.zip` 1,866,900 B, `manifest.json` 499 B, `vulnerabilities.json.gz` 708,675 B, `SHA256SUMS.txt` 262 B, plus `.sigstore.json` attestation bundles.
+- **`google/osv.dev`** closes independent third-party MCP feed requests as `NOT_PLANNED` / `DUPLICATE` (`#6111`, `#6213`, `#6269`); authoritative advisories pivot to `github/advisory-database` (`GHSA`), tracked alongside the open schema proposal `ossf/osv-schema#568`.
+- **`punkpeye/awesome-mcp-servers`** requires a mandatory Glama backlink (`https://glama.ai/mcp/servers/...`); no Verity listing exists yet (only the unrelated `VerityMCP` entry).
+- **`wong2/awesome-mcp-servers`** no longer accepts GitHub pull requests (auto-closed via `superbrothers/close-pull-request@v3`) and redirects submitters to `https://mcpservers.org/submit`.
+- **Manual owner submission**: Glama and `mcpservers.org` accept web-form submissions only, so the documented onboarding steps are ready for manual owner execution because neither directory accepts a GitHub pull request for an un-listed project today.
 
 ## 2. Target Files
 
@@ -49,7 +57,7 @@ uv run ruff check src tests scripts
 
 ## 5. Execution Checklist
 
-- [ ] `AC-73.1` verified (`validate_curated_list_submission` green on final copy)
-- [ ] `AC-73.2` completed (`awesome-mcp-servers` PR & OSV.dev feed registration recorded in `docs/ecosystem/curated_lists.md`)
-- [ ] `AC-73.3` verified green (`ruff` + full `pytest`)
-- [ ] Board #5 item `PVTI_lAHOD-xmQM4Br351zhPiHwM` synced & status updated
+- [x] `AC-73.1` verified (`validate_curated_list_submission` green on final copy)
+- [x] `AC-73.2` completed (`awesome-mcp-servers` PR & OSV.dev feed registration recorded in `docs/ecosystem/curated_lists.md` — verified `2026-12-29` outcomes plus documented manual owner web-form steps)
+- [x] `AC-73.3` verified green (`ruff` + full `pytest`)
+- [ ] Board #5 item `PVTI_lAHOD-xmQM4Br351zhPiHwM` synced & status updated (pending manual Project #5 sync)

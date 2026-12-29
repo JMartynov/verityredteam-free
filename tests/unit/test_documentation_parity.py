@@ -893,3 +893,21 @@ def test_portal_github_action_doc_matches_action_yml_and_precommit_hooks() -> No
         assert recipe in text, (
             f"docs/ci/github-actions.md must document the {recipe!r} recipe"
         )
+
+
+def test_curated_lists_m73_parity() -> None:
+    """AC-73.2: curated_lists.md records verified M73 submission outcomes."""
+    curated = REPO_ROOT / "docs" / "ecosystem" / "curated_lists.md"
+    assert curated.is_file(), "docs/ecosystem/curated_lists.md must exist"
+    text = curated.read_text(encoding="utf-8")
+    for expected in (
+        "v1.8.40",
+        "ossf/osv-schema#568",
+        "github/advisory-database",
+        "GHSA",
+        "mcpservers.org/submit",
+        "glama.ai/mcp/servers",
+    ):
+        assert expected in text, f"curated_lists.md must mention {expected!r}"
+    assert "TBD" not in text, "curated_lists.md must not keep TBD placeholders"
+    assert "v1.8.33" not in text, "curated_lists.md must not pin stale v1.8.33"

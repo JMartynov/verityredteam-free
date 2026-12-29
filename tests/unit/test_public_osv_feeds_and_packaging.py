@@ -188,13 +188,23 @@ def test_curated_list_onboarding_template_compliance() -> None:
     ok, errors = mod.validate_curated_list_submission(clean_entry)
     assert ok, errors
 
-    # Negative controls: @username ping, promotional hype, or repeated-PR cadence
-    for bad_text in (
-        "Check out Verity! Best ever #1 guaranteed revolutionary scanner!",
-        "Ping @maintainer weekly with automated bot PRs for every minor update.",
-    ):
-        ok, errors = mod.validate_curated_list_submission(bad_text)
-        assert not ok and errors
+    # Negative control 1: promotional superlatives only
+    ok, errors = mod.validate_curated_list_submission(
+        "Check out Verity! Best ever #1 guaranteed revolutionary scanner!"
+    )
+    assert not ok and errors
+
+    # Negative control 2: raw @handle mention only
+    ok, errors = mod.validate_curated_list_submission(
+        "Ping @maintainer for review."
+    )
+    assert not ok and errors
+
+    # Negative control 3: recurring bot-PR cadence only
+    ok, errors = mod.validate_curated_list_submission(
+        "Open automated bot PRs for every minor update."
+    )
+    assert not ok and errors
 
 
 def test_package_osv_feed_skips_metadata_files_and_emits_all_zip_alias(
