@@ -60,4 +60,4 @@ uv run ruff check src tests scripts
 - [x] `AC-73.1` verified (`validate_curated_list_submission` green on final copy)
 - [x] `AC-73.2` completed (`awesome-mcp-servers` PR & OSV.dev feed registration recorded in `docs/ecosystem/curated_lists.md` — verified `2026-12-29` outcomes plus documented manual owner web-form steps)
 - [x] `AC-73.3` verified green (`ruff` + full `pytest`)
-- [ ] Board #5 item `PVTI_lAHOD-xmQM4Br351zhPiHwM` synced & status updated (pending manual Project #5 sync)
+- [x] Board #5 item `PVTI_lAHOD-xmQM4Br351zhPiHwM` synced & status updated -> Done

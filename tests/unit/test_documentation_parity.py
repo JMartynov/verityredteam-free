@@ -903,6 +903,9 @@ def test_curated_lists_m73_parity() -> None:
     for expected in (
         "v1.8.40",
         "ossf/osv-schema#568",
+        "#6111",
+        "#6213",
+        "#6269",
         "github/advisory-database",
         "GHSA",
         "mcpservers.org/submit",
@@ -911,3 +914,5 @@ def test_curated_lists_m73_parity() -> None:
         assert expected in text, f"curated_lists.md must mention {expected!r}"
     assert "TBD" not in text, "curated_lists.md must not keep TBD placeholders"
     assert "v1.8.33" not in text, "curated_lists.md must not pin stale v1.8.33"
+    assert "Pending" not in text, "curated_lists.md must not contain Pending"
+    assert "Partially Done" not in text, "curated_lists.md must not contain Partially Done"

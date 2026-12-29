@@ -321,7 +321,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 - **M70** — Upstream Sync Delta Chaining & Cross-Repo Concurrency Hardening (`TASK-127-FREE`) (Done)
 - **M71** — Targeted Upstream Disclosure & Embargo Guard (`TASK-128-FREE`) (Done)
 - **M72** — Dedicated Mention Linter, Comment Scanning & Maintainer Bypass (`TASK-129-FREE`) (Done)
-- **M73** — External Curated List & OSV.dev Feed Submissions (`TASK-130-FREE`) (Partially Done)
+- **M73** — External Curated List & OSV.dev Feed Submissions (`TASK-130-FREE`) (Done)
 - **M74** — Eliminate 0-Job `startup_failure` Checks on Automated Sync PRs (`TASK-131-FREE`) (Done)
 - **M75** — OSV.dev & Downstream Consumer Verification (`TASK-132-FREE`) (Done)
 - **M76** — 15-Client MCP Config Parity & Zed Command Unwrapping (`TASK-133-FREE`) (Done)
@@ -404,7 +404,7 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 | TASK-127 | M70 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-128 | M71 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-129 | M72 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
-| TASK-130 | M73 | Partially Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
+| TASK-130 | M73 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-131, TASK-125 | M74 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-132 | M75 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
 | TASK-133 | M76 | Done | `uv run pytest tests/ -q && uv run ruff check src tests` |
@@ -992,8 +992,8 @@ Every change after the 0.2.0 cut lands as a tracked milestone:
 ### M73 — External Curated List & OSV.dev Feed Submissions (`TASK-130-FREE`)
 
 - **Phase:** Next-Gen SAST, UX & Supply-Chain Roadmap
-- **Status:** Partially Done
-- **Scope:** One-time external PRs/registrations to `awesome-mcp-servers` and public OSV.dev feed aggregators per `docs/ecosystem/curated_lists.md` & `scripts/package_osv_feed.py::validate_curated_list_submission`
+- **Status:** Done
+- **Scope:** Verified `2026-12-29`: `mcp-vulnerabilities` `v1.8.40` feed assets, `google/osv.dev` `#6111`/`#6213`/`#6269` → `GHSA` + `ossf/osv-schema#568` pivot, and `punkpeye` Glama / `wong2` `mcpservers.org/submit` manual owner steps in `docs/ecosystem/curated_lists.md`
 - **Task references:** TASK-130
 - **Verification:** `uv run pytest tests/ -q && uv run ruff check src tests`
 
