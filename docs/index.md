@@ -51,7 +51,7 @@ CI. They deepen coverage without changing the install story.
 | OASIS SARIF v2.1.0 Exporter | Free | Emits single-repo SARIF 2.1.0 for code-scanning dashboards; fleet governance, PR drift, and signed bundles are covered in the Pro guide. |
 | Snowflake Cloud Warehouse Guard (`SnowflakeSecurityGuard`) | [Pro] | Enforces role, stage, and time-travel boundaries on warehouse queries before execution. |
 | Zero-Docker In-Memory Demo Targets (`verity test --demo`) | Free | Reproduces SQL injection, BOLA, NoSQL injection, and unsafe execution in-process for safe CI demos. |
-| Remote Snapshot Fetcher (ETag) & Air-Gap Fallback | Free | Keeps fingerprint and advisory snapshots current (6,643 passports + 934 OSV v1.6.0 vulnerabilities) with Sigstore bundle & SHA-256 manifest verification, without breaking air-gapped installations. |
+| Remote Snapshot Fetcher (ETag) & Air-Gap Fallback | Free | Keeps fingerprint and advisory snapshots current (6,784 passports + 934 OSV v1.6.0 vulnerabilities) with Sigstore bundle & SHA-256 manifest verification, without breaking air-gapped installations. |
 | Client Config Hardening & Lossless JSONC Exporter (`export-config`) | Free | Rewrites risky client configs while preserving comments and key order. |
 | Bidirectional JSON-RPC Stdio Security Proxy (`McpStdioProxy`) | Free | Enforces policy on tool calls in flight between an IDE client and an untrusted server. |
 | Global npm/npx Unconfigured Server Discovery (`--scan-global`) | Free | Finds MCP packages installed on the workstation but never registered with any client. |
