@@ -198,7 +198,7 @@ uv run mcp-fingerprints probe --lockfile .mcp.lock.json --fail-on-drift --allow-
 
 ---
 
-## 5. Runtime Guardrails & Attestation (`mcp-vulnerabilities >= 1.8.6`)
+## 5. Runtime Guardrails & Attestation (`mcp-vulnerabilities >= 1.8.6` / `>= 1.9.0`)
 
 Alongside `mcp-fingerprints>=1.6.0`, `mcp-vulnerabilities>=1.8.6` extends static catalog linting, proxy/probe lockfile enforcement, Streamable HTTP/SSE runtime enforcement, and remote attestation verification:
 
@@ -208,5 +208,14 @@ Alongside `mcp-fingerprints>=1.6.0`, `mcp-vulnerabilities>=1.8.6` extends static
 - **`McpHttpProxy` HTTP/SSE gateway (`--http-listen` / `--target-url`)**: `McpHttpProxy` (`mcp_vulnerabilities.proxy.http_proxy`) exposes an inline HTTP/SSE gateway via `--http-listen` and `--target-url` to enforce lockfile contracts and runtime guardrails on remote Streamable HTTP and SSE MCP servers.
 - **`HttpSseTransport` `notifications/tools/list_changed` handling**: `HttpSseTransport` parses SSE event frames and intercepts `notifications/tools/list_changed` notifications so runtime tool-surface mutations trigger re-verification rather than slipping past connect-time checks.
 - **`NetworkMCPScanner` HTTPS/SSE & fail-closed Sigstore verification**: `NetworkMCPScanner` supports HTTPS/TLS and SSE response extraction and fetches `/.well-known/mcp-attestation.json` for fail-closed Sigstore bundle verification when `--require-sigstore` is enabled.
+
+### Online Proxy Vulnerability Checking (`mcp-vulnerabilities >= 1.9.0`, Issue #114)
+
+`mcp-vulnerabilities>=1.9.0` adds online OSV vulnerability checking to `mcp-vuln proxy`:
+
+- **Trigger points**: the proxy queries the OSV vulnerability database on `initialize` and again whenever `tools/list` or `notifications/tools/list_changed` updates the advertised tool surface.
+- **Severity and EPSS thresholds**: `tools/call` is blocked on vulnerable servers with `VULNERABLE_SERVER_BLOCKED` under configurable `--min-severity [LOW|MEDIUM|HIGH|CRITICAL]` and `--min-epss <float>` thresholds.
+- **Malicious advisories**: `MAL-*` malicious advisories are blocked **unconditionally** with `MALICIOUS_SERVER_BLOCKED`, regardless of severity or EPSS thresholds.
+- **Offline fallback**: when remote vulnerability lookups are unavailable, the proxy falls back to offline/cached behavior without crashing.
 
 For workspace-wide static discovery, AST scanning, and inventory baseline gating in Verity itself, see the [CLI Reference](../cli/reference.md) and [MCP Server & IDEs](../mcp/server-and-ides.md).
