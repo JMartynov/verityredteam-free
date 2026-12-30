@@ -706,7 +706,7 @@ verity test --url http://127.0.0.1:8000/sse --bearer-token "$TOKEN" --header "X-
 - **`--canary-collection`** — collection or table name used as the active-probe canary marker; required alongside `--active-probe`.
 
 ```bash
-verity test --url http://127.0.0.1:8000/sse --active-probe --canary-collection verity_canary
+verity test --url http://127.0.0.1:8000/sse --active-probe --canary-collection canary_table
 ```
 
 Active DAST results are `MCP06`–`MCP10` findings that are **dynamically fed into compliance reporting**: OWASP MCP Top 10 scorecards (`--compliance owasp-mcp-top-10`) and SBOM compliance output reflect the executed probes, moving covered controls out of `not_applicable_static` into `tested_passed` or `tested_failed`.
