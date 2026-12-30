@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import http.client
 import json
 import logging
@@ -22,6 +23,7 @@ logger = logging.getLogger("verity.discovery.transports.sse")
 _DEFAULT_PROTOCOL_VERSION = "2024-11-05"
 _MAX_BODY_BYTES = 4 * 1024 * 1024
 _MAX_LINE_BUFFER_BYTES = 1024 * 1024
+_CANONICAL_PROBE_TIMEOUT_CAP = 0.75
 
 
 class _DeadlineLineReader:
@@ -823,9 +825,61 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
         if not value:
             return []
         try:
-            return [item for item in value if isinstance(item, dict)]
+            items = list(value)
         except TypeError:
             return []
+        converted_items: list[dict] = []
+        for item in items:
+            if isinstance(item, dict):
+                converted_items.append(item)
+                continue
+            to_dict = getattr(item, "to_dict", None)
+            if callable(to_dict):
+                try:
+                    converted = to_dict()
+                except Exception:
+                    converted = None
+                if isinstance(converted, dict):
+                    converted_items.append(converted)
+                    continue
+            if dataclasses.is_dataclass(item):
+                try:
+                    converted_items.append(dataclasses.asdict(item))
+                    continue
+                except Exception:
+                    pass
+            name = getattr(item, "name", None)
+            if isinstance(name, str) and name:
+                converted_items.append({"name": name})
+        return converted_items
+
+    @staticmethod
+    def _canonical_server_info(value: object) -> dict:
+        if isinstance(value, dict):
+            return dict(value)
+        if value is None:
+            return {}
+        to_dict = getattr(value, "to_dict", None)
+        if callable(to_dict):
+            try:
+                converted = to_dict()
+            except Exception:
+                converted = None
+            if isinstance(converted, dict):
+                return converted
+        if dataclasses.is_dataclass(value):
+            try:
+                return dataclasses.asdict(value)
+            except Exception:
+                return {}
+        name = getattr(value, "name", None)
+        version = getattr(value, "version", None)
+        if isinstance(name, str):
+            info = {"name": name}
+            if isinstance(version, str):
+                info["version"] = version
+            return info
+        return {}
 
     @staticmethod
     def _canonical_error_text(value: object) -> str | None:
@@ -839,43 +893,47 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
 
     def _make_canonical_client(
         self,
+        headers: dict[str, str],
+    ) -> McpHttpClient:
+        """Instantiate an ``McpHttpClient`` with loopback access enabled."""
+        return McpHttpClient(
+            allow_private_ips=True,
+            client_name=self.identify_as,
+            default_headers=headers,
+        )
+
+    def _call_canonical_discover(
+        self,
+        client: McpHttpClient,
         url: str,
         timeout: float,
         headers: dict[str, str],
     ) -> object | None:
-        """Instantiate an ``McpHttpClient`` for ``url`` with loopback access enabled."""
-        attempts: list[tuple[tuple[object, ...], dict[str, object]]] = [
-            ((), {"url": url, "timeout": timeout, "headers": headers}),
-            ((url,), {"timeout": timeout, "headers": headers}),
-            ((url, timeout, headers), {}),
-        ]
-        for positional, keyword in attempts:
-            try:
-                return McpHttpClient(
-                    *positional,
-                    **keyword,
-                    allow_private_ips=True,
-                )
-            except TypeError:
-                continue
-            except Exception:
-                return None
-        return None
+        """Run a bounded canonical ``McpHttpClient.discover`` probe for ``url``."""
+        budget = max(0.05, min(timeout, _CANONICAL_PROBE_TIMEOUT_CAP))
+        box: dict[str, object] = {}
 
-    @staticmethod
-    def _call_canonical_discover(client: object) -> object | None:
-        """Invoke the discovery method exposed by ``McpHttpClient``."""
-        for method_name in ("discover", "inspect", "probe", "list_capabilities"):
-            method = getattr(client, method_name, None)
-            if not callable(method):
-                continue
+        def _run() -> None:
             try:
-                return method()
-            except TypeError:
-                continue
-            except Exception:
-                return None
-        return None
+                box["result"] = client.discover(
+                    url,
+                    headers=headers,
+                    timeout=budget,
+                )
+            except Exception as exc:
+                logger.debug(
+                    "Canonical McpHttpClient.discover failed for %s: %s", url, exc
+                )
+
+        worker = threading.Thread(target=_run, daemon=True)
+        worker.start()
+        worker.join(budget)
+        if worker.is_alive():
+            logger.debug(
+                "Canonical McpHttpClient.discover timed out for %s", url
+            )
+            return None
+        return box.get("result")
 
     def _probe_with_canonical(
         self,
@@ -893,10 +951,8 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
         str,
     ] | None:
         start_time = time.monotonic()
-        client = self._make_canonical_client(url, timeout, headers)
-        if client is None:
-            return None
-        result = self._call_canonical_discover(client)
+        client = self._make_canonical_client(headers)
+        result = self._call_canonical_discover(client, url, timeout, headers)
         elapsed = (time.monotonic() - start_time) * 1000.0
         if result is None:
             return None
@@ -956,9 +1012,7 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
         tools = self._canonical_to_list(tools_raw)
         prompts = self._canonical_to_list(prompts_raw)
         resources = self._canonical_to_list(resources_raw)
-        server_info = (
-            dict(server_info_raw) if isinstance(server_info_raw, dict) else {}
-        )
+        server_info = self._canonical_server_info(server_info_raw)
         protocol = (
             str(protocol_raw)
             if isinstance(protocol_raw, str) and protocol_raw
@@ -989,6 +1043,14 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
                 server_info,
                 protocol,
             )
+        if (
+            not (tools or prompts or resources)
+            or not server_info
+            or not (isinstance(protocol_raw, str) and protocol_raw)
+        ):
+            # Inconclusive canonical result; let the native probe try so we
+            # do not pre-empt the streaming/legacy/finite transports.
+            return None
         return True, None, tools, prompts, resources, elapsed, server_info, protocol
 
     def inspect(self, config: DiscoveredServerConfig) -> LiveServerCapability:
