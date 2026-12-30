@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import http.client
+import inspect
 import json
 import logging
 import ssl
@@ -11,6 +12,8 @@ import threading
 import time
 import urllib.parse
 from collections.abc import Iterator
+
+from mcp_fingerprints.transport import McpHttpClient
 
 from verity.discovery.models import DiscoveredServerConfig, LiveServerCapability
 from verity.discovery.transports.base import BaseDiscoveryTransport
@@ -798,6 +801,288 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
             elapsed,
         )
 
+    @staticmethod
+    def _canonical_field(
+        result: object,
+        *names: str,
+        default: object = None,
+    ) -> object:
+        if isinstance(result, dict):
+            for name in names:
+                if name in result and result[name] is not None:
+                    return result[name]
+            return default
+        for name in names:
+            if hasattr(result, name):
+                value = getattr(result, name)
+                if value is not None:
+                    return value
+        return default
+
+    @staticmethod
+    def _canonical_to_list(value: object) -> list[dict]:
+        if not value:
+            return []
+        try:
+            return [item for item in value if isinstance(item, dict)]
+        except TypeError:
+            return []
+
+    @staticmethod
+    def _canonical_error_text(value: object) -> str | None:
+        if value is None:
+            return None
+        if isinstance(value, str):
+            return value
+        if isinstance(value, BaseException):
+            return str(value)
+        return str(value)
+
+    def _make_canonical_client(
+        self,
+        url: str,
+        timeout: float,
+        headers: dict[str, str],
+    ) -> object | None:
+        aliases: dict[str, object] = {
+            "url": url,
+            "base_url": url,
+            "endpoint": url,
+            "endpoint_url": url,
+            "timeout": timeout,
+            "timeout_seconds": timeout,
+            "headers": headers,
+            "extra_headers": headers,
+            "allow_private_ips": True,
+        }
+        try:
+            params = inspect.signature(McpHttpClient).parameters
+        except (TypeError, ValueError):
+            params = {}
+        has_var_kw = any(
+            param.kind == inspect.Parameter.VAR_KEYWORD
+            for param in params.values()
+        )
+        try:
+            call_kwargs = {
+                name: value
+                for name, value in aliases.items()
+                if name in params
+            }
+            if has_var_kw:
+                if not any(
+                    name in call_kwargs
+                    for name in ("url", "base_url", "endpoint", "endpoint_url")
+                ):
+                    call_kwargs["url"] = url
+                if not any(
+                    name in call_kwargs
+                    for name in ("timeout", "timeout_seconds")
+                ):
+                    call_kwargs["timeout"] = timeout
+                if not any(
+                    name in call_kwargs
+                    for name in ("headers", "extra_headers")
+                ):
+                    call_kwargs["headers"] = headers
+                call_kwargs.setdefault("allow_private_ips", True)
+            if call_kwargs:
+                return McpHttpClient(**call_kwargs)
+            return McpHttpClient(
+                url=url,
+                timeout=timeout,
+                headers=headers,
+                allow_private_ips=True,
+            )
+        except TypeError:
+            pass
+        except Exception:
+            return None
+        for call_kwargs in (
+            {
+                "url": url,
+                "timeout": timeout,
+                "headers": headers,
+                "allow_private_ips": True,
+            },
+            {
+                "base_url": url,
+                "timeout": timeout,
+                "headers": headers,
+                "allow_private_ips": True,
+            },
+            {
+                "url": url,
+                "timeout_seconds": timeout,
+                "headers": headers,
+                "allow_private_ips": True,
+            },
+        ):
+            try:
+                return McpHttpClient(**call_kwargs)
+            except TypeError:
+                continue
+            except Exception:
+                return None
+        try:
+            return McpHttpClient(
+                url,
+                timeout=timeout,
+                headers=headers,
+                allow_private_ips=True,
+            )
+        except Exception:
+            return None
+
+    @staticmethod
+    def _call_canonical_discover(
+        client: object,
+        timeout: float,
+        headers: dict[str, str],
+    ) -> object | None:
+        for method_name in (
+            "discover",
+            "inspect",
+            "probe",
+            "list_capabilities",
+            "discover_capabilities",
+        ):
+            method = getattr(client, method_name, None)
+            if not callable(method):
+                continue
+            try:
+                return method()
+            except TypeError:
+                pass
+            except Exception:
+                return None
+            for call_kwargs in (
+                {"timeout": timeout, "headers": headers},
+                {"timeout_seconds": timeout},
+                {"timeout": timeout},
+            ):
+                try:
+                    return method(**call_kwargs)
+                except TypeError:
+                    continue
+                except Exception:
+                    return None
+        return None
+
+    def _probe_with_canonical(
+        self,
+        url: str,
+        timeout: float,
+        headers: dict[str, str],
+    ) -> tuple[
+        bool,
+        str | None,
+        list[dict],
+        list[dict],
+        list[dict],
+        float,
+        dict,
+        str,
+    ] | None:
+        start_time = time.monotonic()
+        client = self._make_canonical_client(url, timeout, headers)
+        if client is None:
+            return None
+        result = self._call_canonical_discover(client, timeout, headers)
+        elapsed = (time.monotonic() - start_time) * 1000.0
+        if result is None:
+            return None
+
+        server_info_raw = self._canonical_field(
+            result, "server_info", "serverInfo"
+        )
+        protocol_raw = self._canonical_field(
+            result, "protocol_version", "protocolVersion"
+        )
+        tools_raw = self._canonical_field(result, "tools")
+        prompts_raw = self._canonical_field(result, "prompts")
+        resources_raw = self._canonical_field(result, "resources")
+        error_raw = self._canonical_field(
+            result, "error_message", "error", "message"
+        )
+        responsive_raw = self._canonical_field(
+            result, "is_responsive", "responsive", "success", "ok"
+        )
+        init_raw = self._canonical_field(
+            result,
+            "initialize_result",
+            "initialize_response",
+            "init_result",
+            "initialize",
+        )
+        if isinstance(init_raw, dict):
+            init_obj = (
+                init_raw.get("result")
+                if isinstance(init_raw.get("result"), dict)
+                else init_raw
+            )
+            if isinstance(init_obj, dict):
+                info_obj = init_obj.get("serverInfo")
+                if isinstance(info_obj, dict) and not isinstance(
+                    server_info_raw, dict
+                ):
+                    server_info_raw = info_obj
+                proto_obj = init_obj.get("protocolVersion")
+                if isinstance(proto_obj, str) and proto_obj and not protocol_raw:
+                    protocol_raw = proto_obj
+                tools_raw = tools_raw or init_obj.get("tools")
+                prompts_raw = prompts_raw or init_obj.get("prompts")
+                resources_raw = resources_raw or init_obj.get("resources")
+        if isinstance(result, dict) and isinstance(result.get("result"), dict):
+            inner = result["result"]
+            info_obj = inner.get("serverInfo")
+            if isinstance(info_obj, dict) and not isinstance(server_info_raw, dict):
+                server_info_raw = info_obj
+            proto_obj = inner.get("protocolVersion")
+            if isinstance(proto_obj, str) and proto_obj and not protocol_raw:
+                protocol_raw = proto_obj
+            tools_raw = tools_raw or inner.get("tools")
+            prompts_raw = prompts_raw or inner.get("prompts")
+            resources_raw = resources_raw or inner.get("resources")
+
+        tools = self._canonical_to_list(tools_raw)
+        prompts = self._canonical_to_list(prompts_raw)
+        resources = self._canonical_to_list(resources_raw)
+        server_info = (
+            dict(server_info_raw) if isinstance(server_info_raw, dict) else {}
+        )
+        protocol = (
+            str(protocol_raw)
+            if isinstance(protocol_raw, str) and protocol_raw
+            else _DEFAULT_PROTOCOL_VERSION
+        )
+        error = self._canonical_error_text(error_raw)
+        if isinstance(responsive_raw, bool):
+            responsive = responsive_raw
+        elif isinstance(responsive_raw, str):
+            responsive = responsive_raw.strip().lower() in {
+                "ok",
+                "success",
+                "responsive",
+                "true",
+            }
+        else:
+            responsive = bool(
+                tools or prompts or resources or server_info or protocol_raw
+            )
+        if not responsive:
+            return (
+                False,
+                error or "MCP HTTP client reported server unresponsive",
+                tools,
+                prompts,
+                resources,
+                elapsed,
+                server_info,
+                protocol,
+            )
+        return True, None, tools, prompts, resources, elapsed, server_info, protocol
+
     def inspect(self, config: DiscoveredServerConfig) -> LiveServerCapability:
         """Probe remote endpoint for standard MCP capability declarations with loopback fallback."""
         if not config.url:
@@ -824,6 +1109,36 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
         total_elapsed = 0.0
 
         for probe_url in candidate_urls:
+            canonical = self._probe_with_canonical(
+                probe_url, self.timeout_seconds, merged
+            )
+            if canonical is not None:
+                (
+                    canonical_ok,
+                    canonical_error,
+                    tools,
+                    prompts,
+                    resources,
+                    elapsed,
+                    server_info,
+                    negotiated_protocol,
+                ) = canonical
+                total_elapsed += elapsed
+                if canonical_ok:
+                    with contextlib.suppress(Exception):
+                        object.__setattr__(config, "url", probe_url)
+                    return LiveServerCapability(
+                        server_name=config.server_name,
+                        protocol_version=negotiated_protocol or protocol_version,
+                        server_info=server_info,
+                        tools=tuple(tools),
+                        prompts=tuple(prompts),
+                        resources=tuple(resources),
+                        is_responsive=True,
+                        response_time_ms=elapsed,
+                    )
+                last_error = canonical_error or last_error
+
             is_ok, err_msg, tools, prompts, resources, elapsed = self._probe_single_url(
                 probe_url, ctx, self.timeout_seconds
             )
