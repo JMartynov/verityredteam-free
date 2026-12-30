@@ -607,21 +607,21 @@ wheels = [
 
 [[package]]
 name = "mcp-fingerprints"
-version = "1.6.8"
+version = "1.7.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "packaging" },
     { name = "pyyaml" },
     { name = "tenacity" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f8/92/ccaa9ce3b291e40f0f10bfa7c55cf77c7c045f4c3611385a8ba472a01474/mcp_fingerprints-1.6.8.tar.gz", hash = "sha256:73111949d6e50571713fd05d50789452f15c604fe19c73811922160546cba272", size = 9251802, upload-time = "2026-12-27T18:40:19.174Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/36/15/3a793e52fba8c008cfcb1756f406bb61be08d4c58ac0cc9e0f6de356a074/mcp_fingerprints-1.7.0.tar.gz", hash = "sha256:feec16da66088c4d79078897e2c858c4f7e3ef5b0ddb84aac232a9b1b7760fe0", size = 9291325, upload-time = "2026-12-30T22:39:37.241Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/88/da/fae62d8215d842f9111cbb0b195a97a44875195da2169caf93af2f4e77ad/mcp_fingerprints-1.6.8-py3-none-any.whl", hash = "sha256:e997255966bfa15fe08d471de06dddf4f1425654be94095ee78b23f21c5e1a2a", size = 221702, upload-time = "2026-12-27T18:40:17.146Z" },
+    { url = "https://files.pythonhosted.org/packages/4c/1d/f0096b853136d50f54769c5bbad452cde4f2f347724395cc9418e344a196/mcp_fingerprints-1.7.0-py3-none-any.whl", hash = "sha256:7d68b8e45bd18929ad0266ecd733532b69cccab7ce9c79f6d841528d4f3ef8a8", size = 239624, upload-time = "2026-12-30T22:39:35.607Z" },
 ]
 
 [[package]]
 name = "mcp-vulnerabilities"
-version = "1.8.33"
+version = "1.9.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -632,9 +632,9 @@ dependencies = [
     { name = "ruamel-yaml" },
     { name = "tomlkit" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/85/57/39ee8e538da4b9dcc3c9d6c6122aa288e2c3fc21551611a9ca58e8f6e4d3/mcp_vulnerabilities-1.8.33.tar.gz", hash = "sha256:fde734df3c2f5d604c4ea3a1bf4c57bb683d9540f5f8dd3696458de9e2b6de1a", size = 485182, upload-time = "2026-12-27T09:55:50.644Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/44/2d/33d47edcf8c8412c62602f23d6917567ce657dbeabd71144a17d96275ba4/mcp_vulnerabilities-1.9.4.tar.gz", hash = "sha256:79f6a4943685dcbcf1b60b3607f601c652813a432d0a56e39236771dc04f50be", size = 589296, upload-time = "2026-12-30T22:51:17.896Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/44/a1/4f7ff84237379aa512713467002ab533814b7541e1d8202e7e19bec17209/mcp_vulnerabilities-1.8.33-py3-none-any.whl", hash = "sha256:e42c769cf0db91e31e640eff51aa23cc13d48c9513e63e72ad3b943bb2aca455", size = 344253, upload-time = "2026-12-27T09:55:49.422Z" },
+    { url = "https://files.pythonhosted.org/packages/b0/aa/94c1867b4246fe5370968506fafcf1dfa1286ec25b990f75f699d6c4b5f6/mcp_vulnerabilities-1.9.4-py3-none-any.whl", hash = "sha256:f82ef5593d69a16153c619940f8ba2d42fd909ef9f3dcc56c746be531f3b80c1", size = 406986, upload-time = "2026-12-30T22:51:16.362Z" },
 ]
 
 [[package]]
@@ -1426,7 +1426,7 @@ wheels = [
 
 [[package]]
 name = "verity-redteam-core"
-version = "0.8.7"
+version = "0.8.8"
 source = { editable = "." }
 dependencies = [
     { name = "agent-client-protocol" },
@@ -1460,8 +1460,8 @@ otel = [
 requires-dist = [
     { name = "agent-client-protocol", specifier = ">=1.1.0" },
     { name = "httpx", specifier = ">=0.29.0" },
-    { name = "mcp-fingerprints", specifier = ">=1.6.0" },
-    { name = "mcp-vulnerabilities", specifier = ">=1.8.6" },
+    { name = "mcp-fingerprints", specifier = ">=1.7.0" },
+    { name = "mcp-vulnerabilities", specifier = ">=1.9.4" },
     { name = "mike", marker = "extra == 'dev'", specifier = ">=2.1" },
     { name = "mike", marker = "extra == 'docs'", specifier = ">=2.1" },
     { name = "mkdocs-material", marker = "extra == 'dev'", specifier = ">=9.5.0" },

@@ -956,7 +956,7 @@ Add Verity to `.pre-commit-config.yaml` to block poisoned tool definitions, plai
 ```yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.8.7
+    rev: v0.8.8
     hooks:
       - id: verity-scan
 ```
