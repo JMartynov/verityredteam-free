@@ -243,8 +243,9 @@ def test_owasp_compliance_additive_schema_and_fail_gates(
     )
     rep_ok = json.loads(capsys.readouterr().out)
     assert rc_ok == 0
-    assert rep_ok["compliance"]["tier"] == "COMPLIANT"
-    assert rep_ok["compliance"]["score"] == 100
+    assert rep_ok["compliance"]["tier"] == "PARTIAL_COMPLIANT"
+    assert rep_ok["compliance"]["tested_count"] == 6
+    assert rep_ok["compliance"]["total_count"] == 10
 
 
 def test_inventory_drift_cli_and_coexistence_with_finding_baselines(

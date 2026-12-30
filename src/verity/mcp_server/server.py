@@ -18,6 +18,7 @@ from verity.discovery.auditor import ConsolidatedSecurityAuditor
 from verity.discovery.models import ClientType, DiscoveredServerConfig, TransportType
 from verity.discovery.transports.stdio import StdioDiscoveryTransport
 from verity.lookup.engine import VulnerabilityLookupEngine
+from verity.mcp_server.auth import resolve_mcp_auth_token
 from verity.mcp_server.bootstrap import ServerContext
 from verity.mcp_server.fsm.store import SessionStore
 from verity.mcp_server.fsm.tools import (
@@ -789,7 +790,7 @@ def create_http_sse_server(
 
     import secrets
 
-    resolved_token = auth_token or secrets.token_urlsafe(32)
+    resolved_token = resolve_mcp_auth_token(auth_token)
     origin_state: dict[str, Any] = {"port": port, "token": resolved_token}
 
     def _origin_allowed(origin: str | None) -> bool:
@@ -996,12 +997,10 @@ def run_http_sse_server(
     auth_token: str | None = None,
 ) -> None:
     """Run lightweight HTTP/SSE JSON-RPC 2.0 server using Python standard library."""
-    import secrets as _secrets
-
+    resolved_token = resolve_mcp_auth_token(auth_token)
     if auth_token is None:
-        auth_token = _secrets.token_urlsafe(32)
         print(
-            f"VERITY_HTTP_TOKEN={auth_token}",
+            f"VERITY_HTTP_TOKEN={resolved_token}",
             file=sys.stderr,
         )
     httpd = create_http_sse_server(
@@ -1012,7 +1011,7 @@ def run_http_sse_server(
         enable_workflow_fsm=enable_workflow_fsm,
         legacy_tools=legacy_tools,
         profile=profile,
-        auth_token=auth_token,
+        auth_token=resolved_token,
     )
     try:
         httpd.serve_forever()

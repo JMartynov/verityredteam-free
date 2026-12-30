@@ -303,8 +303,17 @@ class StdioDiscoveryTransport(BaseDiscoveryTransport):
                     response_time_ms=elapsed,
                 )
             protocol_v = "2024-11-05"
+            server_info: dict[str, Any] = {}
             if init_resp and "result" in init_resp:
-                protocol_v = init_resp["result"].get("protocolVersion", protocol_v)
+                init_result = init_resp.get("result")
+                if isinstance(init_result, dict):
+                    protocol_v = (
+                        init_result.get("protocolVersion", protocol_v)
+                        or protocol_v
+                    )
+                    raw_server_info = init_result.get("serverInfo")
+                    if isinstance(raw_server_info, dict):
+                        server_info = dict(raw_server_info)
 
             # Send initialized notification
             if proc.stdin:
@@ -355,6 +364,7 @@ class StdioDiscoveryTransport(BaseDiscoveryTransport):
             return LiveServerCapability(
                 server_name=config.server_name,
                 protocol_version=protocol_v,
+                server_info=server_info,
                 tools=tuple(tools),
                 prompts=tuple(prompts),
                 resources=tuple(resources),

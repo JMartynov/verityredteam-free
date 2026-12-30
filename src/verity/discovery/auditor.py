@@ -70,6 +70,33 @@ def _parse_start_line(value: Any) -> int:
     return value if value > 0 else 1
 
 
+def _is_loopback_url(url: str | None) -> bool:
+    if not isinstance(url, str) or "://" not in url:
+        return False
+    try:
+        from urllib.parse import urlsplit
+
+        host = (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return False
+    return host in ("127.0.0.1", "localhost", "::1")
+
+
+def _has_authorization_header(
+    config: DiscoveredServerConfig, raw_headers: dict[str, Any]
+) -> bool:
+    for mapping in (getattr(config, "headers", None), raw_headers):
+        if not isinstance(mapping, dict):
+            continue
+        for key, value in mapping.items():
+            if (
+                str(key).strip().lower() == "authorization"
+                and str(value or "").strip()
+            ):
+                return True
+    return False
+
+
 _FLOATING_RUNNERS = frozenset({"npx", "uvx", "pipx", "bunx"})
 _SHELL_INTERPRETERS = frozenset({"sh", "bash", "zsh", "cmd", "powershell"})
 _RUNNER_VALUE_FLAGS = frozenset(
@@ -341,6 +368,34 @@ class ConsolidatedSecurityAuditor:
                 )
             )
 
+        if (
+            (scope == "loopback" or _is_loopback_url(url_value))
+            and config.transport_type in (TransportType.SSE, TransportType.HTTP)
+            and not _has_authorization_header(config, raw_headers)
+        ):
+            findings.append(
+                SecurityAuditFinding(
+                    issue_id="VERITY-MCP-UNAUTHENTICATED-LOOPBACK",
+                    severity=FindingSeverity.MEDIUM,
+                    title="Unauthenticated Loopback MCP Endpoint",
+                    description=(
+                        f"Loopback MCP endpoint '{url_value}' is configured "
+                        "without an Authorization header; any local process "
+                        "can invoke its tools."
+                    ),
+                    server_name=config.server_name,
+                    client_type=config.client_type,
+                    config_path=config.config_path,
+                    cwe_ids=("CWE-306",),
+                    remediation=(
+                        "Require authentication (for example an "
+                        "Authorization: Bearer <token> header) for the "
+                        "loopback MCP endpoint."
+                    ),
+                    redacted_evidence=f"url: {url_value}",
+                )
+            )
+
         mount_tokens: list[str] = [
             str(arg).strip() for arg in getattr(config, "args", ()) or ()
         ]
@@ -490,6 +545,34 @@ class ConsolidatedSecurityAuditor:
 
             if live_cap is not None and live_cap.is_responsive and live_cap.tools:
                 tools_exposed = [t.get("name", "") for t in live_cap.tools if isinstance(t, dict)]
+                unannotated_tools = [
+                    str(tool.get("name") or "")
+                    for tool in live_cap.tools
+                    if isinstance(tool, dict) and not tool.get("annotations")
+                ]
+                if unannotated_tools:
+                    findings.append(
+                        SecurityAuditFinding(
+                            issue_id="VERITY-MCP-TOOL-ANNOTATIONS-MISSING",
+                            severity=FindingSeverity.LOW,
+                            title="MCP Tools Missing Safety Annotations",
+                            description=(
+                                "One or more exposed MCP tools do not declare "
+                                "tool annotations (for example readOnlyHint or "
+                                "destructiveHint), making risk review harder."
+                            ),
+                            server_name=config.server_name,
+                            client_type=config.client_type,
+                            config_path=config.config_path,
+                            cwe_ids=("CWE-1059",),
+                            remediation=(
+                                "Declare tool annotations such as readOnlyHint "
+                                "and destructiveHint on every exposed tool."
+                            ),
+                            redacted_evidence=", ".join(unannotated_tools[:8]),
+                            vulnerable_tools=tuple(unannotated_tools),
+                        )
+                    )
                 match_res = self.matcher.match_live_capability(live_cap, config)
                 if match_res.matched:
                     matched_pkg = match_res.package_name

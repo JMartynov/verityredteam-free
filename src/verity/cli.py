@@ -1788,7 +1788,7 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
         exit_code = 2
     elif (
         getattr(args, "fail_on_non_compliant", False)
-        and report.get("compliance", {}).get("tier") not in (None, "COMPLIANT")
+        and report.get("compliance", {}).get("tier") == "NON_COMPLIANT"
     ) or (
         new_findings_count is not None
         and getattr(args, "fail_on_new", False)
@@ -1881,17 +1881,45 @@ def _probe_config(config: Any, transport: Any, name: str) -> dict[str, Any]:
             "severity": None,
         }
 
+    raw_info = getattr(capability, "server_info", None)
+    server_info: dict[str, Any] = (
+        dict(raw_info) if isinstance(raw_info, dict) else {}
+    )
+    negotiated_protocol = str(
+        getattr(capability, "protocol_version", "") or ""
+    )
+    label_parts: list[str] = []
+    if server_info.get("name"):
+        label_parts.append(
+            f"{server_info.get('name')} {server_info.get('version', '')}".strip()
+        )
+    if server_info and negotiated_protocol:
+        label_parts.append(f"protocol {negotiated_protocol}")
+    server_label = " | ".join(label_parts) if server_info else ""
+    server_fields: dict[str, Any] = {}
+    if server_info:
+        server_fields["server_info"] = server_info
+        if negotiated_protocol:
+            server_fields["protocol_version"] = negotiated_protocol
+
     findings: list[dict[str, Any]] = []
     for tool in getattr(capability, "tools", []) or []:
         findings.extend(_normalize_finding(m) for m in evaluator.scan_tool(tool))
 
     if not getattr(capability, "is_responsive", True) and not findings:
+        message = (
+            "Target unreachable: "
+            f"{getattr(capability, 'error_message', '') or 'unknown'}"
+        )
+        if server_label:
+            message = f"{message} [{server_label}]"
         return {
             "name": name,
             "status": "FAIL",
-            "message": f"Target unreachable: {getattr(capability, 'error_message', '') or 'unknown'}",
+            "message": message,
             "details": None,
             "severity": None,
+            **server_fields,
         }
 
     if findings:
@@ -1905,20 +1933,27 @@ def _probe_config(config: Any, transport: Any, name: str) -> dict[str, Any]:
             if details
             else f"{len(findings)} static finding(s) on exposed capabilities."
         )
+        if server_label:
+            message = f"{message} [{server_label}]"
         return {
             "name": name,
             "status": "FAIL",
             "message": message,
             "details": details,
             "severity": worst,
+            **server_fields,
         }
 
+    message = "No static findings on exposed capabilities."
+    if server_label:
+        message = f"{message} [{server_label}]"
     return {
         "name": name,
         "status": "PASS",
-        "message": "No static findings on exposed capabilities.",
+        "message": message,
         "details": None,
         "severity": None,
+        **server_fields,
     }
 
 
@@ -2172,8 +2207,16 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
     identify_as = getattr(args, "identify_as", None) or "VerityDiscovery"
     header_secrets = _header_secret_values(cli_headers, bearer_token)
 
+    explicit_command = getattr(args, "stdio_command", None) or getattr(
+        args, "command", None
+    )
+    if explicit_command == "test":
+        explicit_command = None
+
     baseline_flags = bool(args.save_baseline or args.baseline)
-    baseline_endpoint_missing = baseline_flags and not (args.url or args.command)
+    baseline_endpoint_missing = baseline_flags and not (
+        args.url or explicit_command
+    )
     baseline_both = bool(args.save_baseline and args.baseline)
 
     if baseline_endpoint_missing:
@@ -2322,11 +2365,11 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
             if rc:
                 rc_override = rc
 
-    if args.command:
+    if explicit_command:
         from verity.discovery.models import ClientType, DiscoveredServerConfig, TransportType
         from verity.discovery.transports.stdio import StdioDiscoveryTransport
 
-        parts = shlex.split(args.command)
+        parts = shlex.split(explicit_command)
         config = DiscoveredServerConfig(
             client_type=ClientType.CUSTOM,
             server_name="stdio_cmd",
@@ -2350,6 +2393,169 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
             )
             if rc:
                 rc_override = rc
+
+    if not (
+        getattr(args, "demo", False)
+        or getattr(args, "sql", None)
+        or getattr(args, "url", None)
+        or explicit_command
+    ):
+        from verity.discovery.config_scanner import MultiClientConfigScanner
+        from verity.discovery.models import (
+            ClientType,
+            DiscoveredServerConfig,
+            TransportType,
+        )
+        from verity.discovery.transports.sse import (
+            HttpSseDiscoveryTransport,
+        )
+        from verity.discovery.transports.stdio import (
+            StdioDiscoveryTransport,
+        )
+
+        cwd = Path.cwd()
+        scanner = MultiClientConfigScanner()
+        discovered_paths: list[str] = []
+        try:
+            discovered_paths = [
+                str(path)
+                for path in MultiClientConfigScanner.discover_workspace_configs(
+                    str(cwd)
+                )
+            ]
+        except Exception:
+            discovered_paths = []
+        seen_resolved: set[str] = set()
+        for path_str in discovered_paths:
+            try:
+                seen_resolved.add(str(Path(path_str).resolve()))
+            except OSError:
+                seen_resolved.add(path_str)
+        for rel in (
+            ".mcp.json",
+            ".cursor/mcp.json",
+            ".vscode/mcp.json",
+            "claude_desktop_config.json",
+        ):
+            candidate = cwd / rel
+            if not candidate.is_file():
+                continue
+            try:
+                key = str(candidate.resolve())
+            except OSError:
+                key = str(candidate)
+            if key in seen_resolved:
+                continue
+            discovered_paths.append(str(candidate))
+            seen_resolved.add(key)
+
+        def _extract_mcp_configs(
+            path_str: str,
+        ) -> list[DiscoveredServerConfig]:
+            try:
+                payload = json.loads(
+                    Path(path_str).read_text(encoding="utf-8")
+                )
+            except (OSError, ValueError):
+                return []
+            if not isinstance(payload, dict):
+                return []
+            servers = payload.get("mcpServers")
+            if not isinstance(servers, dict):
+                return []
+            built: list[DiscoveredServerConfig] = []
+            for entry_name, entry in servers.items():
+                if not isinstance(entry, dict):
+                    continue
+                command = entry.get("command")
+                raw_args = entry.get("args") or ()
+                if isinstance(raw_args, str):
+                    raw_args = (raw_args,)
+                url = (
+                    entry.get("url")
+                    or entry.get("serverUrl")
+                    or entry.get("httpUrl")
+                )
+                headers = entry.get("headers")
+                header_map: dict[str, str] = {}
+                if isinstance(headers, dict):
+                    for key, value in headers.items():
+                        if value is not None:
+                            header_map[str(key)] = str(value)
+                env = entry.get("env")
+                env_map: dict[str, str] = {}
+                if isinstance(env, dict):
+                    for key, value in env.items():
+                        if value is not None:
+                            env_map[str(key)] = str(value)
+                if command:
+                    transport_type = TransportType.STDIO
+                elif isinstance(url, str) and url:
+                    transport_type = TransportType.SSE
+                else:
+                    continue
+                built.append(
+                    DiscoveredServerConfig(
+                        client_type=ClientType.CUSTOM,
+                        server_name=str(entry_name),
+                        command=str(command) if command else None,
+                        args=tuple(
+                            str(item)
+                            for item in raw_args
+                            if item is not None
+                        ),
+                        env=env_map,
+                        env_keys=tuple(env_map.keys()),
+                        transport_type=transport_type,
+                        url=str(url) if isinstance(url, str) else None,
+                        config_path=path_str,
+                        headers=header_map,
+                        header_keys=tuple(header_map.keys()),
+                    )
+                )
+            return built
+
+        discovered_configs: list[Any] = []
+        for raw_path in discovered_paths:
+            parsed: list[Any] = []
+            try:
+                parsed = list(scanner.parse_config_file(raw_path))
+            except Exception:
+                parsed = []
+            if not parsed or not any(
+                getattr(cfg, "command", None) or getattr(cfg, "url", None)
+                for cfg in parsed
+            ):
+                parsed = _extract_mcp_configs(raw_path)
+            discovered_configs.extend(parsed)
+
+        for cfg in discovered_configs:
+            server_name = str(
+                getattr(cfg, "server_name", "") or "mcp_server"
+            )
+            if getattr(cfg, "command", None):
+                stdio_probe_transport = StdioDiscoveryTransport(
+                    identify_as=identify_as,
+                    allow_untrusted_exec=bool(
+                        getattr(args, "allow_untrusted_exec", False)
+                    ),
+                    require_os_sandbox=bool(
+                        getattr(args, "require_os_sandbox", False)
+                    ),
+                )
+                results.append(
+                    _probe_config(cfg, stdio_probe_transport, server_name)
+                )
+            elif getattr(cfg, "url", None):
+                sse_probe_transport = HttpSseDiscoveryTransport(
+                    identify_as=identify_as,
+                    extra_headers=dict(
+                        getattr(cfg, "headers", {}) or {}
+                    ),
+                )
+                results.append(
+                    _probe_config(cfg, sse_probe_transport, server_name)
+                )
 
     if header_secrets:
         results = [_scrub_secrets(result, header_secrets) for result in results]
@@ -2413,11 +2619,7 @@ def _cmd_test(args: argparse.Namespace) -> int:
 def _cmd_serve_impl(args: argparse.Namespace) -> int:
     from verity.mcp_server.server import run_server
 
-    auth_token = (
-        getattr(args, "auth_token", None)
-        or os.environ.get("VERITY_MCP_AUTH_TOKEN")
-        or None
-    )
+    auth_token = getattr(args, "auth_token", None)
     run_server(
         host=args.host,
         port=args.port,
@@ -3193,7 +3395,7 @@ def build_parser() -> argparse.ArgumentParser:
         version=f"%(prog)s {verity.__version__}",
         help="Show the Verity version and exit.",
     )
-    subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers = parser.add_subparsers(dest="subcommand", required=True)
 
     scan = subparsers.add_parser("scan", help="Scan MCP configurations, schemas, and source.")
     scan.add_argument(
@@ -3483,7 +3685,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="SQL dialect for --sql validation (default: postgres).",
     )
     test.add_argument("--url", default=None, help="SSE endpoint to probe.")
-    test.add_argument("--command", default=None, help="Stdio MCP command to probe.")
+    test.add_argument(
+        "--command",
+        dest="stdio_command",
+        default=None,
+        help="Stdio MCP command to probe.",
+    )
     test.add_argument(
         "--allow-untrusted-exec",
         dest="allow_untrusted_exec",

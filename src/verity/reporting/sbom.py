@@ -173,9 +173,32 @@ def _build_control_matrix(
 def build_compliance_scorecard(
     findings: list[dict[str, Any]],
     standard: str = "owasp-mcp-top-10",
+    tested_controls: list[str] | tuple[str, ...] | set[str] | None = None,
 ) -> dict[str, Any]:
     """Compute a per-category OWASP compliance scorecard from enriched findings."""
     findings = list(findings or [])
+    is_llm = "llm" in (standard or "").lower()
+    if is_llm:
+        total_controls = set(MAPPED_LLM_CONTROLS) | set(
+            NOT_APPLICABLE_STATIC_LLM_CONTROLS
+        )
+        default_tested = set(MAPPED_LLM_CONTROLS)
+    else:
+        total_controls = set(OWASP_MCP_CATEGORIES)
+        default_tested = set(MAPPED_MCP_CONTROLS)
+
+    total_count = len(total_controls)
+    if tested_controls is None:
+        tested_set = set(default_tested) & total_controls
+    else:
+        tested_set = {
+            str(control) for control in tested_controls
+        } & total_controls
+    tested_count = len(tested_set)
+    coverage_pct = (
+        round(tested_count / total_count * 100, 1) if total_count else 0.0
+    )
+
     categories: dict[str, dict[str, Any]] = {}
     for cat in OWASP_MCP_CATEGORIES:
         categories[cat] = {
@@ -185,6 +208,7 @@ def build_compliance_scorecard(
         }
 
     deduction = 0
+    failed_tested: set[str] = set()
     for finding in findings:
         mcp_id = str(finding.get("owasp_mcp_id") or "")
         if mcp_id not in categories:
@@ -194,6 +218,19 @@ def build_compliance_scorecard(
             )[0]
         if mcp_id not in categories:
             mcp_id = "MCP04"
+        if is_llm:
+            llm_id = str(finding.get("owasp_llm_id") or "")
+            if not llm_id:
+                llm_id = _rule_to_owasp(
+                    str(finding.get("rule_id") or ""),
+                    str(finding.get("cwe_id") or ""),
+                )[1]
+            if llm_id in tested_set:
+                failed_tested.add(llm_id)
+        else:
+            control_id = str(finding.get("owasp_mcp_id") or mcp_id)
+            if control_id in tested_set:
+                failed_tested.add(control_id)
         severity = str(finding.get("severity") or "INFO").upper()
         if severity not in _SEVERITY_DEDUCTIONS:
             severity = "INFO"
@@ -201,13 +238,15 @@ def build_compliance_scorecard(
         categories[mcp_id]["severity_counts"][severity] += 1
         deduction += _SEVERITY_DEDUCTIONS[severity]
 
-    score = max(0, 100 - deduction)
-    if score >= 90:
-        tier = "COMPLIANT"
-    elif score >= 70:
-        tier = "PARTIAL"
-    else:
+    base_score = max(0, 100 - deduction)
+    coverage_cap = round(coverage_pct)
+    score = min(base_score, coverage_cap)
+    if failed_tested:
         tier = "NON_COMPLIANT"
+    elif tested_count < total_count:
+        tier = "PARTIAL_COMPLIANT"
+    else:
+        tier = "COMPLIANT"
 
     return {
         "standard": standard,
@@ -216,6 +255,14 @@ def build_compliance_scorecard(
         "findings_count": len(findings),
         "categories": categories,
         "control_matrix": _build_control_matrix(findings, standard),
+        "tested_count": tested_count,
+        "total_count": total_count,
+        "coverage_pct": coverage_pct,
+        "coverage_ratio": (
+            tested_count / total_count if total_count else 0.0
+        ),
+        "tested_controls": sorted(tested_set),
+        "untested_controls": sorted(total_controls - tested_set),
     }
 
 

@@ -93,6 +93,21 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
         headers = getattr(self._probe_state, "headers", None)
         return dict(headers) if headers else {}
 
+    def _record_initialize_result(self, init_data: object) -> None:
+        """Capture serverInfo and negotiated protocol from an initialize result."""
+        if not isinstance(init_data, dict):
+            return
+        result_obj = init_data.get("result")
+        obj: object = result_obj if isinstance(result_obj, dict) else init_data
+        if not isinstance(obj, dict):
+            return
+        info = obj.get("serverInfo")
+        if isinstance(info, dict):
+            self._probe_state.server_info = dict(info)
+        proto = obj.get("protocolVersion")
+        if isinstance(proto, str) and proto:
+            self._probe_state.protocol_version = proto
+
     def _build_headers(self, base: dict[str, str] | None = None) -> dict[str, str]:
         """Merge configured auth headers over the per-request protocol headers."""
         merged: dict[str, str] = {"User-Agent": "VerityDiscovery/1.0"}
@@ -279,6 +294,7 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
                     except Exception:
                         continue
                     if isinstance(parsed, dict) and parsed.get("id") == 1:
+                        self._record_initialize_result(parsed)
                         return parsed, session_id, None
                 return None, session_id, "no initialize response"
             if "json" in ctype or ctype == "":
@@ -287,6 +303,7 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
                     parsed = json.loads(raw.decode("utf-8", errors="replace"))
                 except Exception:
                     return None, session_id, "invalid json response"
+                self._record_initialize_result(parsed)
                 return parsed, session_id, None
             return None, session_id, f"unexpected content-type {ctype!r}"
         finally:
@@ -662,6 +679,7 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
             )
             if init_result is None:
                 init_result = self._wait_for_rpc_id(frames, 1)
+            self._record_initialize_result(init_result)
             init_tools, init_prompts, init_resources = self._extract_capabilities(init_result)
             if init_tools or init_prompts or init_resources:
                 return init_tools, init_prompts, init_resources, True, None
@@ -793,6 +811,8 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
         merged = dict(getattr(config, "headers", None) or {})
         merged.update(self.extra_headers)
         self._probe_state.headers = merged
+        self._probe_state.server_info = {}
+        self._probe_state.protocol_version = "2024-11-05"
 
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
@@ -811,9 +831,22 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
             if is_ok:
                 with contextlib.suppress(Exception):
                     object.__setattr__(config, "url", probe_url)
+                negotiated_protocol = (
+                    getattr(self._probe_state, "protocol_version", None)
+                    or protocol_version
+                )
+                server_info_state = getattr(
+                    self._probe_state, "server_info", None
+                )
+                server_info = (
+                    dict(server_info_state)
+                    if isinstance(server_info_state, dict)
+                    else {}
+                )
                 return LiveServerCapability(
                     server_name=config.server_name,
-                    protocol_version=protocol_version,
+                    protocol_version=negotiated_protocol,
+                    server_info=server_info,
                     tools=tuple(tools),
                     prompts=tuple(prompts),
                     resources=tuple(resources),

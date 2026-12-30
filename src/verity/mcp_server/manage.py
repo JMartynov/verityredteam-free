@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from verity.mcp_server.auth import resolve_mcp_auth_token
 from verity.mcp_server.tools import TOOL_DEFINITIONS
 
 WORKSPACE_ROOT = (
@@ -214,7 +215,7 @@ def _get_mcp_config_path() -> Path | None:
     return None
 
 
-def register_mcp_config(transport: str = "auto") -> bool:
+def register_mcp_config(transport: str = "stdio") -> bool:
     from verity.onboarding.jsonc_patcher import patch_server_config_file
 
     config_paths = _get_mcp_config_paths()
@@ -233,19 +234,25 @@ def register_mcp_config(transport: str = "auto") -> bool:
         },
     }
 
-    sse_entry = {
-        "serverUrl": "http://localhost:8765/sse",
-    }
+    t_clean = (transport or "stdio").lower()
+    use_sse = (
+        is_mcp_server_running(8765)
+        if t_clean == "auto"
+        else t_clean in ("sse", "http")
+    )
 
-    t_clean = transport.lower()
-    # Auto-detect: prefer SSE for Antigravity when the container is responsive on 8765
-    use_sse = t_clean == "sse" or (t_clean == "auto" and is_mcp_server_running(8765))
+    sse_entry: dict[str, Any] | None = None
+    if use_sse:
+        token = resolve_mcp_auth_token()
+        sse_entry = {
+            "url": "http://127.0.0.1:8765/mcp",
+            "headers": {"Authorization": f"Bearer {token}"},
+        }
 
     for cfg_path in config_paths:
         try:
             cfg_path.parent.mkdir(parents=True, exist_ok=True)
-            # Antigravity supports serverUrl (SSE); Claude Desktop and Cursor require stdio
-            if use_sse and cfg_path in (
+            if use_sse and sse_entry is not None and cfg_path in (
                 DEFAULT_ANTIGRAVITY_MCP_CONFIG,
                 Path.home() / ".gemini" / "config" / "mcp_config.json",
                 DEFAULT_CLI_MCP_CONFIG,

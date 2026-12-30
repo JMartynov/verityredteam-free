@@ -123,12 +123,14 @@ class LiveServerCapability:
     is_responsive: bool = True
     error_message: str | None = None
     response_time_ms: float = 0.0
+    server_info: dict[str, Any] = field(default_factory=dict, compare=False)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize live server capabilities to a dictionary."""
         return {
             "server_name": self.server_name,
             "protocol_version": self.protocol_version,
+            "server_info": dict(self.server_info),
             "tool_count": len(self.tools),
             "prompt_count": len(self.prompts),
             "resource_count": len(self.resources),

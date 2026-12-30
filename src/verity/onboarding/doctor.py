@@ -204,6 +204,125 @@ def _inspect_skills(root: Path) -> dict[str, Any]:
     return {"present": bool(found), "paths": found}
 
 
+def _iter_workspace_server_entries(
+    root: Path,
+) -> list[tuple[Path, str, dict[str, Any]]]:
+    entries: list[tuple[Path, str, dict[str, Any]]] = []
+    for rel in CONFIG_CANDIDATES:
+        path = root / rel
+        if not path.is_file():
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        raw_servers = data.get("mcpServers")
+        if not isinstance(raw_servers, dict):
+            continue
+        for name, cfg in raw_servers.items():
+            if isinstance(cfg, dict):
+                entries.append((path, str(name), cfg))
+    return entries
+
+
+def _check_mcp_auth_handshake(root: Path) -> dict[str, Any]:
+    from verity.mcp_server.auth import resolve_mcp_auth_token
+
+    entries = [
+        (str(path), name, cfg)
+        for path, name, cfg in _iter_workspace_server_entries(root)
+        if name == "verity-mcp-auditor"
+    ]
+    if not entries:
+        return {
+            "ok": True,
+            "passed": True,
+            "status": "not_configured",
+            "message": (
+                "No verity-mcp-auditor entry found in workspace MCP configs."
+            ),
+            "details": [],
+        }
+
+    active_token: str | None = None
+    details: list[dict[str, Any]] = []
+    problems: list[str] = []
+    for config_path, name, cfg in entries:
+        if cfg.get("command") or cfg.get("args"):
+            details.append(
+                {
+                    "config": config_path,
+                    "server": name,
+                    "transport": "stdio",
+                    "status": "ok",
+                }
+            )
+            continue
+        url = cfg.get("url") or cfg.get("serverUrl") or cfg.get("httpUrl")
+        if not isinstance(url, str) or not url:
+            details.append(
+                {
+                    "config": config_path,
+                    "server": name,
+                    "transport": "unknown",
+                    "status": "ok",
+                }
+            )
+            continue
+        authorization = ""
+        headers = cfg.get("headers")
+        if isinstance(headers, dict):
+            for key, value in headers.items():
+                if str(key).strip().lower() == "authorization":
+                    authorization = str(value or "").strip()
+                    break
+        if active_token is None:
+            active_token = resolve_mcp_auth_token(
+                None, create_if_missing=False
+            )
+        expected = f"Bearer {active_token}" if active_token else ""
+        if not authorization or not expected or authorization != expected:
+            problems.append(
+                f"MCP server '{name}' in {config_path} has a missing or "
+                "mismatched Bearer token in its Authorization header; update "
+                "the Authorization header or re-register the MCP server."
+            )
+            details.append(
+                {
+                    "config": config_path,
+                    "server": name,
+                    "transport": "http",
+                    "status": "token_mismatch",
+                    "url": url,
+                }
+            )
+        else:
+            details.append(
+                {
+                    "config": config_path,
+                    "server": name,
+                    "transport": "http",
+                    "status": "ok",
+                    "url": url,
+                }
+            )
+
+    ok = not problems
+    return {
+        "ok": ok,
+        "passed": ok,
+        "status": "ok" if ok else "token_mismatch",
+        "message": (
+            "; ".join(problems)
+            if problems
+            else "MCP Authorization header matches the active token."
+        ),
+        "details": details,
+    }
+
+
 def _check_verity_mcp() -> dict[str, Any]:
     command = f"{sys.executable} -m verity.mcp_server"
     available = False
@@ -383,6 +502,7 @@ def collect_doctor_report(
         },
         "ollama": ollama,
         "auth": _check_auth(),
+        "auth_handshake": _check_mcp_auth_handshake(root),
         "keychain": _check_keychain(check_keychain),
         "smoke": _run_smoke(smoke, ollama),
     }
@@ -419,6 +539,14 @@ def format_doctor_report_text(report: dict[str, Any]) -> str:
     if isinstance(smoke, dict):
         ran = bool(smoke.get("ran"))
         lines.append(f"Smoke: ran={ran} status={smoke.get('status')}")
+    handshake = report.get("auth_handshake")
+    if isinstance(handshake, dict):
+        state = handshake.get("status", "unknown")
+        message = handshake.get("message", "")
+        line = f"MCP auth handshake: {state}"
+        if message:
+            line = f"{line} - {message}"
+        lines.append(line)
     return "\n".join(lines)
 
 
