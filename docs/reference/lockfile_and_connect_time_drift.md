@@ -209,13 +209,82 @@ Alongside `mcp-fingerprints>=1.6.0`, `mcp-vulnerabilities>=1.8.6` extends static
 - **`HttpSseTransport` `notifications/tools/list_changed` handling**: `HttpSseTransport` parses SSE event frames and intercepts `notifications/tools/list_changed` notifications so runtime tool-surface mutations trigger re-verification rather than slipping past connect-time checks.
 - **`NetworkMCPScanner` HTTPS/SSE & fail-closed Sigstore verification**: `NetworkMCPScanner` supports HTTPS/TLS and SSE response extraction and fetches `/.well-known/mcp-attestation.json` for fail-closed Sigstore bundle verification when `--require-sigstore` is enabled.
 
-### Online Proxy Vulnerability Checking (`mcp-vulnerabilities >= 1.9.0`, Issue #114)
+### Online Proxy Vulnerability Checking (`mcp-vulnerabilities >= 1.9.1`, Issue #114)
 
-`mcp-vulnerabilities>=1.9.0` adds online OSV vulnerability checking to `mcp-vuln proxy`:
+**Prerequisite:** `mcp-vulnerabilities >= 1.9.1` (which bundles the `mcp-vuln proxy` online OSV checker).
+
+`mcp-vuln proxy` adds online OSV vulnerability checking to the stdio and HTTP/SSE proxy paths:
 
 - **Trigger points**: the proxy queries the OSV vulnerability database on `initialize` and again whenever `tools/list` or `notifications/tools/list_changed` updates the advertised tool surface.
 - **Severity and EPSS thresholds**: `tools/call` is blocked on vulnerable servers with `VULNERABLE_SERVER_BLOCKED` under configurable `--min-severity [LOW|MEDIUM|HIGH|CRITICAL]` and `--min-epss <float>` thresholds.
-- **Malicious advisories**: `MAL-*` malicious advisories are blocked **unconditionally** with `MALICIOUS_SERVER_BLOCKED`, regardless of severity or EPSS thresholds.
-- **Offline fallback**: when remote vulnerability lookups are unavailable, the proxy falls back to offline/cached behavior without crashing.
+- **Malicious advisories**: `MAL-*` malicious advisories are blocked **unconditionally** with `MALICIOUS_SERVER_BLOCKED`, regardless of severity or EPSS thresholds — including under `--mode audit`.
+- **CISA KEV**: advisories listed in the CISA Known Exploited Vulnerabilities catalog always block, regardless of `--min-severity` / `--min-epss`.
+- **Offline fallback**: when remote vulnerability lookups are unavailable, the proxy falls back to the bundled/offline `vulnerabilities.json.gz` feed without crashing.
+
+#### Runnable stdio CLI example
+
+Wrap any stdio MCP server with the proxy; the `--` separator separates proxy flags from the target server command:
+
+```bash
+mcp-vuln proxy \
+  --package @modelcontextprotocol/server-filesystem \
+  --min-severity HIGH \
+  --min-epss 0.1 \
+  --audit-log /tmp/mcp-vuln-audit.jsonl \
+  -- npx -y @modelcontextprotocol/server-filesystem /path/to/dir
+```
+
+#### HTTP/SSE reverse proxy example
+
+Front a remote Streamable HTTP / SSE MCP server behind the proxy with `--http-listen` / `--target-url`:
+
+```bash
+mcp-vuln proxy \
+  --package <package> \
+  --http-listen 127.0.0.1:8080 \
+  --target-url http://127.0.0.1:3000/mcp \
+  --audit-log /tmp/mcp-vuln-audit.jsonl
+```
+
+Point IDE clients at `http://127.0.0.1:8080` instead of the upstream URL so every `tools/list` and `tools/call` is screened in flight.
+
+#### Copy-pasteable IDE `mcpServers` wrapper (Claude Desktop / Cursor)
+
+```json
+{
+  "mcpServers": {
+    "filesystem-guarded": {
+      "command": "mcp-vuln",
+      "args": [
+        "proxy",
+        "--package", "@modelcontextprotocol/server-filesystem",
+        "--min-severity", "HIGH",
+        "--min-epss", "0.1",
+        "--audit-log", "/tmp/mcp-vuln-audit.jsonl",
+        "--",
+        "npx", "-y", "@modelcontextprotocol/server-filesystem", "/path/to/dir"
+      ]
+    }
+  }
+}
+```
+
+#### Defaults, blocking behavior & logging
+
+| Option / behavior | Default | Notes |
+| --- | --- | --- |
+| `--min-severity` | `None` (blocks `HIGH` and `CRITICAL`) | Accepts `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`. |
+| `--min-epss` | `0.0` | EPSS score floor (`0.0`–`1.0`). |
+| CISA KEV advisories | Always block | Not overridable by thresholds. |
+| `MAL-*` malicious advisories | Always block | Unconditional, even under `--mode audit`. |
+| Blocked `tools/call` response | JSON-RPC `-32001` error | Message carries `VULNERABLE_SERVER_BLOCKED` or `MALICIOUS_SERVER_BLOCKED`. |
+| `--audit-log <path>` | Disabled | Appends structured `AuditEvent` JSONL records per decision. |
+| Offline fallback | `vulnerabilities.json.gz` | Used when remote OSV lookups are unavailable. |
+
+Three tool choices cover complementary phases of the workflow:
+
+- **`verity scan`** — **static** workstation/CI audit of configs, schemas, and source (no runtime process).
+- **`verity serve`** — **IDE security co-pilot** exposing Verity's scanning/guard/remediation tools to the agent itself.
+- **`mcp-vuln proxy`** — **runtime enforcement** wrapping third-party, unpinned, or unpatched servers so `initialize` / `tools/list` / `tools/call` are gated by live OSV + KEV + malEPSS checks.
 
 For workspace-wide static discovery, AST scanning, and inventory baseline gating in Verity itself, see the [CLI Reference](../cli/reference.md) and [MCP Server & IDEs](../mcp/server-and-ides.md).
