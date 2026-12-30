@@ -350,6 +350,8 @@ is incomplete, the compliance tier is `PARTIAL_COMPLIANT` rather than `COMPLIANT
 
 Markdown reports render the matrix as a `### Control Coverage Matrix` section (`src/verity/reporting/markdown.py`).
 
+`verity test` dynamically feeds its `MCP06`–`MCP10` DAST findings into this compliance feed when active DAST probes (`--active-probe --canary-collection NAME`) or test runs execute, so those controls move from `not_applicable_static` into `tested_passed` / `tested_failed` based on real probe evidence.
+
 ### SARIF output
 
 Single-repo OASIS SARIF 2.1.0 export (`verity scan --format sarif`) works in Open-Core Free without `verity-pro`: it emits one `run` per invocation, one `rule` per finding identifier, and one `result` per finding with exact `physicalLocation.region.startLine` (falling back to `1` when line info is absent), `artifactLocation.uri`, `partialFingerprints["verity/v1"]`, and `suppressions[]` (`kind` `"inSource"` / `"external"` with optional `justification` when present on findings). Fleet/multi-repo SARIF governance, `verity drift check --format sarif`, and signed multi-framework compliance audit bundles (`ComplianceReportEngine.generate_bundle()`, pairing SARIF 2.1.0 with OSV v1.6.0 `AIVSS` under `database_specific.aivss`) require `[Pro]` (`verity-pro`).
@@ -408,6 +410,7 @@ verity test [--demo] [--target NAME]
             [--url URL --target FIELD]
             [--header 'Name: Value' ...] [--bearer-token TOKEN]
             [--identify-as CLIENT] [--detect-bait-and-switch]
+            [--active-probe --canary-collection NAME]
             [--command TEMPLATE]
             [--format terminal|json|markdown|html] [--output PATH]
             [--save-baseline PATH] [--baseline PATH]
@@ -435,6 +438,8 @@ Runs isolated payload tests for CWE-89 (SQL injection), CWE-639 (insecure direct
 | `--save-baseline` | path | — | Write a baseline of current case verdicts |
 | `--baseline` | path | — | Compare verdicts against a saved baseline |
 | `--visualize-ansi-codes` | flag | off | Highlight escaped ANSI/Unicode sequences on human TTYs only (`sys.stdout.isatty()`); 4-layer sanitization (`[ANSI:...]`, `\uXXXX`, `<=240` chars, `<untrusted_evidence>` nonce framing) is always on, and this flag is a no-op in JSON, SARIF, MCP, and non-TTY outputs |
+| `--active-probe` | flag | off | Enable Tier 2 active DAST probes during `verity test`; requires `--canary-collection` (the canary marker scope) |
+| `--canary-collection` | string | — | Collection or table name used as the active-probe canary marker; required alongside `--active-probe` for Tier 2 DAST probes |
 
 ### Constraints
 
@@ -446,6 +451,8 @@ Runs isolated payload tests for CWE-89 (SQL injection), CWE-639 (insecure direct
 - Passing a `verity scan` `.verity-baseline.json` (`verity-baseline.v1.json`) file to `verity test --baseline` triggers the schema-mismatch guard and exits `2`.
 - Invalid or missing baseline files exit `1` with a `FAIL` result.
 - `--url` connection failures are reported as a `FAIL` result and exit `1`.
+- Tier 2 active DAST probes (`--active-probe`) run only when `--canary-collection` supplies the canary marker scope; omitting it keeps `verity test` in its single-turn Tier 1 posture.
+- When active DAST probes or test runs execute, their `MCP06`–`MCP10` DAST findings are dynamically fed into compliance reporting (OWASP MCP Top 10 scorecards and SBOM compliance output) so the control matrix reflects executed probes rather than static coverage alone.
 
 ### Examples
 
