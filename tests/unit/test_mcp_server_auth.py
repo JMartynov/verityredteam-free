@@ -355,3 +355,61 @@ def test_doctor_json_report_flags_token_mismatch(
     section = _find_handshake_section(payload)
     assert section is not None
     assert _handshake_ok(section) is False
+
+
+def test_whitespace_explicit_token_falls_back(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    _make_server: Any,
+) -> None:
+    token_path = _isolate_home(monkeypatch, tmp_path)
+    monkeypatch.setenv("VERITY_MCP_TOKEN", "env-token")
+
+    server = _make_server()
+    with _running_server(server, auth_token="   \t\n") as (httpd, _):
+        assert getattr(httpd, "auth_token", None) == "env-token"
+
+    monkeypatch.delenv("VERITY_MCP_TOKEN", raising=False)
+    token_path.parent.mkdir(parents=True, exist_ok=True)
+    token_path.write_text("file-token\n", encoding="utf-8")
+    token_path.chmod(0o600)
+
+    with _running_server(server, auth_token="   \t\n") as (httpd, _):
+        assert getattr(httpd, "auth_token", None) == "file-token"
+
+    token_path.unlink()
+    with _running_server(server, auth_token="   \t\n") as (httpd, _):
+        generated = getattr(httpd, "auth_token", None)
+        assert generated
+        assert generated.strip() != ""
+        assert generated != "   \t\n"
+
+    assert token_path.is_file()
+    assert stat.S_IMODE(token_path.stat().st_mode) == 0o600
+
+
+def test_symlinked_token_file_is_rejected(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    token_path = _isolate_home(monkeypatch, tmp_path)
+    token_path.parent.mkdir(parents=True, exist_ok=True)
+    target = tmp_path / "attacker_token"
+    target.write_text("attacker-token\n", encoding="utf-8")
+    token_path.symlink_to(target)
+
+    assert token_path.is_symlink()
+
+    from verity.mcp_server import auth as auth_mod
+
+    with pytest.raises(PermissionError):
+        auth_mod.resolve_mcp_auth_token(create_if_missing=False)
+
+    with pytest.raises(PermissionError):
+        auth_mod.resolve_mcp_auth_token(create_if_missing=True)
+
+    monkeypatch.setattr(auth_mod, "_read_token_file", lambda _path: "")
+    with pytest.raises(PermissionError):
+        auth_mod.resolve_mcp_auth_token(create_if_missing=True)
+
+    assert token_path.is_symlink()
+    assert target.read_text(encoding="utf-8").strip() == "attacker-token"

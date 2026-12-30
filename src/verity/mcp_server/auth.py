@@ -18,15 +18,34 @@ def token_file_path() -> Path:
 
 
 def _read_token_file(path: Path) -> str:
+    if path.is_symlink():
+        raise PermissionError(
+            f"Refusing to read symlinked MCP token file: {path}"
+        )
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
     try:
-        return path.read_text(encoding="utf-8").strip()
+        fd = os.open(str(path), os.O_RDONLY | nofollow)
     except OSError:
         return ""
+    with os.fdopen(fd, "r", encoding="utf-8") as handle:
+        try:
+            return handle.read().strip()
+        except OSError:
+            return ""
 
 
 def _write_token_file(path: Path, token: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    if path.is_symlink():
+        raise PermissionError(
+            f"Refusing to write symlinked MCP token file: {path}"
+        )
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(
+        str(path),
+        os.O_WRONLY | os.O_CREAT | os.O_TRUNC | nofollow,
+        0o600,
+    )
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
         handle.write(token)
     with contextlib.suppress(OSError):
@@ -44,8 +63,10 @@ def resolve_mcp_auth_token(
     ``VERITY_MCP_AUTH_TOKEN`` -> ``~/.config/verity/mcp_token`` (auto-created
     with ``0600`` permissions when ``create_if_missing`` is True).
     """
-    if explicit_token:
-        return str(explicit_token)
+    if explicit_token is not None:
+        stripped = explicit_token.strip()
+        if stripped:
+            return stripped
     for env_name in ("VERITY_MCP_TOKEN", "VERITY_MCP_AUTH_TOKEN"):
         value = os.environ.get(env_name)
         if value and value.strip():

@@ -6,6 +6,7 @@ import contextlib
 import importlib.util
 import json
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -283,7 +284,11 @@ def _check_mcp_auth_handshake(root: Path) -> dict[str, Any]:
                 None, create_if_missing=False
             )
         expected = f"Bearer {active_token}" if active_token else ""
-        if not authorization or not expected or authorization != expected:
+        if (
+            not authorization
+            or not expected
+            or not secrets.compare_digest(authorization, expected)
+        ):
             problems.append(
                 f"MCP server '{name}' in {config_path} has a missing or "
                 "mismatched Bearer token in its Authorization header; update "
