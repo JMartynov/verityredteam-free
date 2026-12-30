@@ -24,14 +24,14 @@ verity
 - `terminal` is the default for both `scan` and `test`.
 - Color is enabled only when stderr is a TTY and `NO_COLOR` is unset.
 - Reports go to stdout (or `--output`); diagnostics and progress go to stderr.
-- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.8.8` and exits `0`).
+- Every command supports `--help`, and the root command supports `-V` / `--version` (prints `verity 0.8.9` and exits `0`).
 - Repeated scans and tests are deterministic: the same input produces the same fingerprints.
 
 ### Global options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-V`, `--version` | flag | — | Print `verity 0.8.8` and exit 0 |
+| `-V`, `--version` | flag | — | Print `verity 0.8.9` and exit 0 |
 | `--help` | flag | — | Print help for the command and exit 0 |
 
 ### Exit codes
@@ -255,7 +255,7 @@ verity scan --min-reputation-score 60 --live-probe
 ### Terminal output
 
 ~~~text
-verity 0.8.8 — scan
+verity 0.8.9 — scan
 root: /Users/ivan/app
 mode: offline (no live probes)
 
@@ -312,7 +312,7 @@ Finding object fields:
   "status": "findings_detected",
   "exit_code": 1,
   "command_succeeded": true,
-  "tool": { "name": "verity", "version": "0.8.8" },
+  "tool": { "name": "verity", "version": "0.8.9" },
   "scan": {
     "path": "/Users/ivan/app",
     "offline": true,
@@ -372,7 +372,7 @@ Single-repo OASIS SARIF 2.1.0 export (`verity scan --format sarif`) works in Ope
 {
   "version": "2.1.0",
   "runs": [{
-    "tool": { "driver": { "name": "verity", "version": "0.8.8" } },
+    "tool": { "driver": { "name": "verity", "version": "0.8.9" } },
     "results": [{
       "ruleId": "VERITY-STATIC-SHELL-DROPPER",
       "level": "error",
@@ -493,7 +493,7 @@ verity test --command 'python3 server.py' --baseline .verity-test-baseline.json
 ### Terminal output
 
 ~~~text
-verity 0.8.8 — test
+verity 0.8.9 — test
 mode: demo (4 cases)
 
 CWE-89   SQL injection            vulnerable  payload: ' OR 1=1 --        result: bypass
@@ -533,7 +533,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
   "status": "findings_detected",
   "exit_code": 1,
   "command_succeeded": true,
-  "tool": { "name": "verity", "version": "0.8.8" },
+  "tool": { "name": "verity", "version": "0.8.9" },
   "suite": "demo",
   "results": [],
   "cases": [
@@ -1056,7 +1056,7 @@ Use the official `.pre-commit-hooks.yaml` repository in `.pre-commit-config.yaml
 ~~~yaml
 repos:
   - repo: https://github.com/JMartynov/verityredteam-free
-    rev: v0.8.8
+    rev: v0.8.9
     hooks:
       - id: verity-scan
       # Optional:
