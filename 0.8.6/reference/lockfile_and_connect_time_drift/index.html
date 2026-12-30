@@ -1608,13 +1608,30 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-runtime-guardrails-attestation-mcp-vulnerabilities-186" class="md-nav__link">
+  <a href="#5-runtime-guardrails-attestation-mcp-vulnerabilities-186-190" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Runtime Guardrails &amp; Attestation (mcp-vulnerabilities &gt;= 1.8.6)
+        5. Runtime Guardrails &amp; Attestation (mcp-vulnerabilities &gt;= 1.8.6 / &gt;= 1.9.0)
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="5. Runtime Guardrails &amp; Attestation (mcp-vulnerabilities &gt;= 1.8.6 / &gt;= 1.9.0)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#online-proxy-vulnerability-checking-mcp-vulnerabilities-190-issue-114" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Online Proxy Vulnerability Checking (mcp-vulnerabilities &gt;= 1.9.0, Issue #114)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1932,13 +1949,30 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-runtime-guardrails-attestation-mcp-vulnerabilities-186" class="md-nav__link">
+  <a href="#5-runtime-guardrails-attestation-mcp-vulnerabilities-186-190" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Runtime Guardrails &amp; Attestation (mcp-vulnerabilities &gt;= 1.8.6)
+        5. Runtime Guardrails &amp; Attestation (mcp-vulnerabilities &gt;= 1.8.6 / &gt;= 1.9.0)
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="5. Runtime Guardrails &amp; Attestation (mcp-vulnerabilities &gt;= 1.8.6 / &gt;= 1.9.0)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#online-proxy-vulnerability-checking-mcp-vulnerabilities-190-issue-114" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Online Proxy Vulnerability Checking (mcp-vulnerabilities &gt;= 1.9.0, Issue #114)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2265,7 +2299,7 @@
 <a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>uv<span class="w"> </span>run<span class="w"> </span>mcp-fingerprints<span class="w"> </span>probe<span class="w"> </span>--lockfile<span class="w"> </span>.mcp.lock.json<span class="w"> </span>--fail-on-drift<span class="w"> </span>--allow-pure-moves<span class="w"> </span>--max-description-length<span class="w"> </span><span class="m">2048</span><span class="w"> </span>--<span class="w"> </span>npx<span class="w"> </span>my-mcp-server
 </code></pre></div>
 <hr />
-<h2 id="5-runtime-guardrails-attestation-mcp-vulnerabilities-186">5. Runtime Guardrails &amp; Attestation (<code>mcp-vulnerabilities &gt;= 1.8.6</code>)<a class="headerlink" href="#5-runtime-guardrails-attestation-mcp-vulnerabilities-186" title="Permanent link">&para;</a></h2>
+<h2 id="5-runtime-guardrails-attestation-mcp-vulnerabilities-186-190">5. Runtime Guardrails &amp; Attestation (<code>mcp-vulnerabilities &gt;= 1.8.6</code> / <code>&gt;= 1.9.0</code>)<a class="headerlink" href="#5-runtime-guardrails-attestation-mcp-vulnerabilities-186-190" title="Permanent link">&para;</a></h2>
 <p>Alongside <code>mcp-fingerprints&gt;=1.6.0</code>, <code>mcp-vulnerabilities&gt;=1.8.6</code> extends static catalog linting, proxy/probe lockfile enforcement, Streamable HTTP/SSE runtime enforcement, and remote attestation verification:</p>
 <ul>
 <li><strong>Import-time &amp; connect-time <code>ThreatEngine</code> lint gates (<code>IMPORT_LINT_REJECTED</code>)</strong>: <code>mcp_vulnerabilities.catalog</code>, <code>PassportBuilder</code>, <code>ProxyPolicyEngine</code>, and <code>probe</code> enforce rejection of un-allowlisted <code>HIGH</code>/<code>CRITICAL</code> description lint findings with <code>IMPORT_LINT_REJECTED</code> (overridable via <code>--allow-lint-warnings</code> and <code>--lint-allowlist</code>).</li>
@@ -2274,6 +2308,14 @@
 <li><strong><code>McpHttpProxy</code> HTTP/SSE gateway (<code>--http-listen</code> / <code>--target-url</code>)</strong>: <code>McpHttpProxy</code> (<code>mcp_vulnerabilities.proxy.http_proxy</code>) exposes an inline HTTP/SSE gateway via <code>--http-listen</code> and <code>--target-url</code> to enforce lockfile contracts and runtime guardrails on remote Streamable HTTP and SSE MCP servers.</li>
 <li><strong><code>HttpSseTransport</code> <code>notifications/tools/list_changed</code> handling</strong>: <code>HttpSseTransport</code> parses SSE event frames and intercepts <code>notifications/tools/list_changed</code> notifications so runtime tool-surface mutations trigger re-verification rather than slipping past connect-time checks.</li>
 <li><strong><code>NetworkMCPScanner</code> HTTPS/SSE &amp; fail-closed Sigstore verification</strong>: <code>NetworkMCPScanner</code> supports HTTPS/TLS and SSE response extraction and fetches <code>/.well-known/mcp-attestation.json</code> for fail-closed Sigstore bundle verification when <code>--require-sigstore</code> is enabled.</li>
+</ul>
+<h3 id="online-proxy-vulnerability-checking-mcp-vulnerabilities-190-issue-114">Online Proxy Vulnerability Checking (<code>mcp-vulnerabilities &gt;= 1.9.0</code>, Issue #114)<a class="headerlink" href="#online-proxy-vulnerability-checking-mcp-vulnerabilities-190-issue-114" title="Permanent link">&para;</a></h3>
+<p><code>mcp-vulnerabilities&gt;=1.9.0</code> adds online OSV vulnerability checking to <code>mcp-vuln proxy</code>:</p>
+<ul>
+<li><strong>Trigger points</strong>: the proxy queries the OSV vulnerability database on <code>initialize</code> and again whenever <code>tools/list</code> or <code>notifications/tools/list_changed</code> updates the advertised tool surface.</li>
+<li><strong>Severity and EPSS thresholds</strong>: <code>tools/call</code> is blocked on vulnerable servers with <code>VULNERABLE_SERVER_BLOCKED</code> under configurable <code>--min-severity [LOW|MEDIUM|HIGH|CRITICAL]</code> and <code>--min-epss &lt;float&gt;</code> thresholds.</li>
+<li><strong>Malicious advisories</strong>: <code>MAL-*</code> malicious advisories are blocked <strong>unconditionally</strong> with <code>MALICIOUS_SERVER_BLOCKED</code>, regardless of severity or EPSS thresholds.</li>
+<li><strong>Offline fallback</strong>: when remote vulnerability lookups are unavailable, the proxy falls back to offline/cached behavior without crashing.</li>
 </ul>
 <p>For workspace-wide static discovery, AST scanning, and inventory baseline gating in Verity itself, see the <a href="../../cli/reference/">CLI Reference</a> and <a href="../../mcp/server-and-ides/">MCP Server &amp; IDEs</a>.</p>
 
