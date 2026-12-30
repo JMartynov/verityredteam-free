@@ -376,7 +376,7 @@ class ConsolidatedSecurityAuditor:
             findings.append(
                 SecurityAuditFinding(
                     issue_id="VERITY-MCP-UNAUTHENTICATED-LOOPBACK",
-                    severity=FindingSeverity.MEDIUM,
+                    severity=FindingSeverity.LOW,
                     title="Unauthenticated Loopback MCP Endpoint",
                     description=(
                         f"Loopback MCP endpoint '{url_value}' is configured "

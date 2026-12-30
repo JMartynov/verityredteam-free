@@ -2207,11 +2207,7 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
     identify_as = getattr(args, "identify_as", None) or "VerityDiscovery"
     header_secrets = _header_secret_values(cli_headers, bearer_token)
 
-    explicit_command = getattr(args, "stdio_command", None) or getattr(
-        args, "command", None
-    )
-    if not explicit_command or explicit_command == "test":
-        explicit_command = None
+    explicit_command = getattr(args, "command", None)
 
     baseline_flags = bool(args.save_baseline or args.baseline)
     baseline_endpoint_missing = baseline_flags and not (
@@ -3696,7 +3692,7 @@ def build_parser() -> argparse.ArgumentParser:
     test.add_argument("--url", default=None, help="SSE endpoint to probe.")
     test.add_argument(
         "--command",
-        dest="stdio_command",
+        dest="command",
         default=None,
         help="Stdio MCP command to probe.",
     )
