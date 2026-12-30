@@ -12,7 +12,9 @@ verity
 ├── view    local web control center & report explorer
 ├── init    interactive onboarding wizard & project scaffolding
 ├── fix     safe MCP configuration remediation
-└── drift   continuous workstation config drift & secret daemon
+├── drift   continuous workstation config drift & secret daemon
+├── doctor  local workstation diagnostics (opt-in smoke & keychain probes)
+└── mcp     register or restore the Verity MCP server in client configs
 ~~~
 
 ## Global conventions
@@ -62,6 +64,8 @@ When a command exits `2`, it emits the standardized structured error envelope de
 | `VERITY_NO_COLOR` | all | — | Any non-empty value disables color |
 | `VERITY_LOG_LEVEL` | all | `warn` | Logging verbosity for diagnostics (`error`, `warn`, `info`, `debug`) |
 | `VERITY_TRANSPORT` | serve | — | Default for `--transport` |
+| `VERITY_MCP_TOKEN` | serve, mcp install | — | Bearer token for `http`/`sse` transports (`Authorization: Bearer <token>`) |
+| `VERITY_MCP_AUTH_TOKEN` | serve, mcp install | — | Fallback Bearer token when `VERITY_MCP_TOKEN` is unset |
 
 Precedence, highest first: command-line flag → environment variable → built-in default. `NO_COLOR` (standard) is honored alongside `VERITY_NO_COLOR`.
 
@@ -340,6 +344,10 @@ Passing `--compliance owasp-mcp-top-10` or `--compliance owasp-llm-2025` attache
 | `tested_failed` | Mapped controls with at least one matching finding |
 | `not_applicable_static` | Controls not evaluable by static analysis for the selected standard |
 
+The scorecard computes `coverage_pct` and `coverage_ratio` across those buckets, and the
+emitted score is capped by coverage (`coverage_cap = round(coverage_pct)`). When coverage
+is incomplete, the compliance tier is `PARTIAL_COMPLIANT` rather than `COMPLIANT`.
+
 Markdown reports render the matrix as a `### Control Coverage Matrix` section (`src/verity/reporting/markdown.py`).
 
 ### SARIF output
@@ -506,6 +514,9 @@ summary: 4 vulnerable, 0 patched, 0 errors
 | `cases[].payload` | string | Payload that was evaluated |
 | `cases[].evidence` | string | Why the verdict was reached |
 | `cases[].duration_ms` | integer | Evaluation time |
+| `protocol_version` | string | Negotiated `protocolVersion` from the target `initialize` response (live `stdio` / `HTTP/SSE` probing) |
+| `server_info` | object | `serverInfo` (`name`, `version`, etc.) reported by the target server |
+| `warnings` | array | Transport/discovery warnings (for example unexpected stdout noise or fallback diagnostics) |
 | `summary` | object | Counts by status |
 | `baseline` | object or null | Present when `--baseline`/`--save-baseline` used |
 
@@ -546,7 +557,7 @@ summary: 4 vulnerable, 0 patched, 0 errors
 ## verity serve
 
 ~~~text
-verity serve [--transport stdio|sse|http] [--host HOST] [--port PORT] [--unified-only] [--enable-workflow-fsm]
+verity serve [--transport stdio|sse|http] [--host HOST] [--port PORT] [--unified-only] [--enable-workflow-fsm] [--auth-token TOKEN]
 ~~~
 
 Exposes the scanner as a long-running process using a transport suitable for MCP clients and agent frameworks.
@@ -559,6 +570,7 @@ Exposes the scanner as a long-running process using a transport suitable for MCP
 | `--host` | string | `127.0.0.1` | Bind host for network transports |
 | `--port` | integer | `8765` | Bind port for network transports |
 | `--unified-only` | flag | off | Expose only the 5 unified `UNIFIED_TOOL_DEFINITIONS` tools on `tools/list` and `/health` |
+| `--auth-token` | string | resolved token | Explicit Bearer token for `http`/`sse` transports; precedence `--auth-token` → `VERITY_MCP_TOKEN` → `VERITY_MCP_AUTH_TOKEN` → `~/.config/verity/mcp_token` (auto-created with `0600` permissions when missing) |
 | `--enable-workflow-fsm` | flag | off | Opt-in FSM workflow gatekeeper (off by default): registers the 4 `verity_workflow_*` tools (`verity_workflow_start`, `verity_workflow_submit_step`, `verity_workflow_get_state`, `verity_workflow_reset`) without expanding the default 5/10 tool surface |
 
 ### Transport behavior
@@ -566,8 +578,8 @@ Exposes the scanner as a long-running process using a transport suitable for MCP
 | Transport | Endpoint | Notes |
 | --- | --- | --- |
 | `stdio` | stdin/stdout (JSON-RPC 2.0) | Logs go to stderr; stdout carries protocol frames only |
-| `sse` | `127.0.0.1:8765` | HTTP/SSE JSON-RPC; loopback only; no authentication |
-| `http` | `127.0.0.1:8765` | HTTP JSON-RPC; loopback only; no authentication |
+| `sse` | `127.0.0.1:8765` | HTTP/SSE JSON-RPC; requires `Authorization: Bearer <token>` |
+| `http` | `127.0.0.1:8765` | HTTP JSON-RPC; requires `Authorization: Bearer <token>` |
 
 ### Examples
 
@@ -577,6 +589,7 @@ verity serve --transport stdio --unified-only
 verity serve --transport stdio --enable-workflow-fsm
 verity serve --transport sse
 verity serve --transport http --host 127.0.0.1 --port 8765
+verity serve --transport http --auth-token "$VERITY_TOKEN"
 VERITY_TRANSPORT=stdio verity serve
 ~~~
 
@@ -599,7 +612,12 @@ VERITY_TRANSPORT=stdio verity serve
 | `2` | Missing or unknown `--transport` |
 | `5` | Internal error |
 
-The server is unauthenticated. Bind it to loopback only; do not proxy it to untrusted networks.
+Network transports (`--transport http` / `--transport sse`) require
+`Authorization: Bearer <token>` on every HTTP/SSE request. The token is resolved in order:
+`--auth-token` → `VERITY_MCP_TOKEN` → `VERITY_MCP_AUTH_TOKEN` → `~/.config/verity/mcp_token`
+(auto-created with `0600` permissions if missing). The plain `stdio` transport remains
+unauthenticated. Bind network transports to loopback only; do not proxy them to untrusted
+networks.
 
 ## verity-mcp (Standalone Binary Launcher)
 
@@ -815,6 +833,74 @@ verity drift snapshot
 verity drift check --format json
 verity drift check --baseline ~/.verity/drift/baseline.json --audit --format sarif
 verity drift watch --interval 2.0 --max-cycles 3 --format jsonl
+~~~
+
+---
+
+## verity doctor
+
+~~~text
+verity doctor [--format text|json] [--smoke] [--check-keychain]
+~~~
+
+Diagnoses the local workstation: Python and package versions, discovered MCP client
+configs, token file permissions, and offline snapshot availability.
+
+### Option table
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--format` | enum | `text` | `text` or `json` |
+| `--smoke` | flag | off | Run an opt-in minimal LLM smoke check in an isolated temporary directory |
+| `--check-keychain` | flag | off | Opt-in macOS Keychain probe that reports presence without revealing secrets |
+
+### Examples
+
+~~~bash
+verity doctor
+verity doctor --format json
+verity doctor --smoke --check-keychain
+~~~
+
+### Exit codes
+
+| Code | Condition |
+| --- | --- |
+| `0` | All checks passed |
+| `1` | One or more checks reported a problem |
+
+---
+
+## verity mcp
+
+~~~text
+verity mcp install [--client NAME [NAME ...]] [--scope project|user] [--transport stdio|http]
+verity mcp rollback
+~~~
+
+Registers or restores the Verity MCP server in client configurations.
+
+### verity mcp install
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--client` | name... | all discovered clients | Restrict registration to specific MCP clients |
+| `--scope` | enum | `project` | `project` (workspace-local config) or `user` (user-level config) |
+| `--transport` | enum | `stdio` | `stdio` or `http`; `http` additionally wires the `Authorization: Bearer <token>` header using the resolved MCP token (`VERITY_MCP_TOKEN` → `VERITY_MCP_AUTH_TOKEN` → `~/.config/verity/mcp_token`) |
+
+`verity mcp install` writes a backup before mutating any client config.
+
+### verity mcp rollback
+
+Restores the most recent `verity mcp install` backup for the affected client configs.
+
+### Examples
+
+~~~bash
+verity mcp install
+verity mcp install --client cursor --scope project --transport stdio
+verity mcp install --client cursor --scope user --transport http
+verity mcp rollback
 ~~~
 
 ---

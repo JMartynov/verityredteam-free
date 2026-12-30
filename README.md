@@ -567,6 +567,16 @@ verity serve --transport stdio --unified-only
 verity serve --transport http --host 127.0.0.1 --port 8765
 ```
 
+Network transports (`--transport http` / `--transport sse`) require Bearer token
+authentication on every request (`Authorization: Bearer <token>`). Token resolution
+precedence is `--auth-token` → `VERITY_MCP_TOKEN` → `VERITY_MCP_AUTH_TOKEN` →
+`~/.config/verity/mcp_token` (auto-created with `0600` permissions when missing).
+Use `verity mcp install` to register the server (`--client`, `--scope {project,user}`,
+`--transport {stdio,http}`); with `--transport http` it wires the resolved Bearer header
+automatically, and `verity mcp rollback` restores the most recent install backup.
+`verity doctor --format json` checks workstation health, with opt-in `--smoke` and
+`--check-keychain` probes.
+
 `--transport` accepts `stdio`, `sse`, or `http`; network transports expose a `/health`
 endpoint and accept `--host` / `--port`. `--unified-only` limits `tools/list` and
 `/health` to only the 4 unified `UNIFIED_TOOL_DEFINITIONS` tools; the default

@@ -960,3 +960,54 @@ Supported unified tools:
 - `verity_database_oracle`
 - `verity_remediate_apply`
 - `verity_remediation_ops`
+
+---
+
+## 13. HTTP/SSE Bearer Authentication, MCP Install & Doctor
+
+`verity serve` uses stdio by default and remains unauthenticated on that transport. When
+you enable a network transport (`--transport http` or `--transport sse`), every request
+must carry an `Authorization: Bearer <token>` header.
+
+### Token resolution precedence
+
+1. Explicit `--auth-token` flag.
+2. `VERITY_MCP_TOKEN` environment variable.
+3. `VERITY_MCP_AUTH_TOKEN` environment variable.
+4. `~/.config/verity/mcp_token` file (auto-created with `0600` permissions when missing).
+
+~~~bash
+verity serve --transport http --host 127.0.0.1 --port 8765
+verity serve --transport http --auth-token "$VERITY_TOKEN"
+~~~
+
+### Registering the server (`verity mcp install`)
+
+`verity mcp install` registers the Verity MCP server in client configurations:
+
+- `--client` — restrict to specific clients (defaults to all discovered clients).
+- `--scope {project,user}` — defaults to `project`.
+- `--transport {stdio,http}` — defaults to `stdio`.
+
+When `--transport http` is used, `verity mcp install` wires the `Authorization: Bearer
+<token>` header using the resolved MCP token (`VERITY_MCP_TOKEN` → `VERITY_MCP_AUTH_TOKEN`
+→ `~/.config/verity/mcp_token`). Each install writes a backup; `verity mcp rollback`
+restores the most recent one.
+
+~~~bash
+verity mcp install --client cursor --scope project --transport stdio
+verity mcp install --client cursor --scope user --transport http
+verity mcp rollback
+~~~
+
+### Diagnostics (`verity doctor`)
+
+`verity doctor` checks workstation health. `--format {text,json}` selects the output;
+`--smoke` runs an opt-in minimal LLM smoke check in an isolated temporary directory; and
+`--check-keychain` runs an opt-in macOS Keychain probe that reports presence without
+revealing secrets.
+
+~~~bash
+verity doctor --format json
+verity doctor --smoke --check-keychain
+~~~
