@@ -2100,6 +2100,104 @@ def _run_rug_pull_cli(
     return None
 
 
+def _invoke_dast_prober(prober: Any, url: str, **kwargs: Any) -> Any:
+    """Call the first available prober method with the target URL."""
+    for method_name in ("probe", "run", "scan", "execute", "analyze"):
+        method = getattr(prober, method_name, None)
+        if not callable(method):
+            continue
+        for call_kwargs in (
+            {"url": url, **kwargs},
+            {"target_url": url, **kwargs},
+            {"endpoint": url, **kwargs},
+            {"target": url, **kwargs},
+        ):
+            try:
+                return method(**call_kwargs)
+            except TypeError:
+                continue
+        try:
+            return method(url, **kwargs)
+        except TypeError:
+            continue
+    return []
+
+
+def _dast_findings_to_results(
+    findings: Any, prober_name: str
+) -> list[dict[str, Any]]:
+    """Normalize DAST prober findings into ``verity test`` result dicts."""
+    items = findings
+    if not isinstance(items, (list, tuple)):
+        items = getattr(items, "findings", None) or []
+    results: list[dict[str, Any]] = []
+    for finding in items:
+        if hasattr(finding, "to_dict"):
+            payload: dict[str, Any] = dict(finding.to_dict())
+        elif isinstance(finding, dict):
+            payload = dict(finding)
+        else:
+            payload = dict(getattr(finding, "__dict__", {}))
+        rule_id = str(payload.get("rule_id") or payload.get("title") or "finding")
+        message = str(
+            payload.get("message")
+            or payload.get("title")
+            or "DAST probe reported a vulnerability."
+        )
+        result: dict[str, Any] = {
+            "name": f"{prober_name}:{rule_id}",
+            "status": "FAIL",
+            "message": message,
+            "details": str(
+                payload.get("cwe_id") or payload.get("owasp_mcp_id") or ""
+            ),
+            "severity": _as_severity(payload.get("severity")),
+            "provenance": "DAST",
+        }
+        if payload.get("owasp_mcp_id"):
+            result["owasp_mcp_id"] = str(payload["owasp_mcp_id"])
+        results.append(result)
+    return results
+
+
+def _run_dast_probers(
+    url: str,
+    args: argparse.Namespace,
+    results: list[dict[str, Any]],
+) -> None:
+    """Run opt-in HTTP/NoSQL DAST probes when the plugin package is present."""
+    try:
+        from mcp_vulnerabilities import probe as dast_probe
+    except Exception:
+        return
+
+    http_cls = getattr(dast_probe, "HttpDastProber", None)
+    if http_cls is not None:
+        try:
+            raw = _invoke_dast_prober(http_cls(), url)
+            results.extend(_dast_findings_to_results(raw, "http_dast_probe"))
+        except Exception as exc:
+            logger.debug("HTTP DAST probe failed: %s", exc)
+
+    active = bool(getattr(args, "active_probe", False))
+    canary = str(getattr(args, "canary_collection", None) or "").strip()
+    if not (active and canary):
+        return
+
+    nosql_cls = getattr(dast_probe, "NoSqlDastProber", None)
+    if nosql_cls is None:
+        return
+    try:
+        try:
+            prober = nosql_cls(canary_collection=canary)
+        except TypeError:
+            prober = nosql_cls()
+        raw = _invoke_dast_prober(prober, url, canary_collection=canary)
+        results.extend(_dast_findings_to_results(raw, "nosql_dast_probe"))
+    except Exception as exc:
+        logger.debug("NoSQL DAST probe failed: %s", exc)
+
+
 _BAIT_SWITCH_IDENTITIES: tuple[str, ...] = (
     "VerityDiscovery",
     "claude-desktop",
@@ -2360,6 +2458,7 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
             rc = _run_bait_and_switch_probe(config, results)
             if rc:
                 rc_override = rc
+        _run_dast_probers(args.url, args, results)
 
     if explicit_command:
         from verity.discovery.models import ClientType, DiscoveredServerConfig, TransportType
@@ -3737,6 +3836,25 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Probe the target as VerityDiscovery, claude-desktop, and cursor to "
             "detect identity-dependent tool surfaces."
+        ),
+    )
+    test.add_argument(
+        "--active-probe",
+        dest="active_probe",
+        action="store_true",
+        default=False,
+        help=(
+            "Opt in to Tier 2 active DAST probes (e.g. NoSQL injection with "
+            "the --canary-collection marker)."
+        ),
+    )
+    test.add_argument(
+        "--canary-collection",
+        dest="canary_collection",
+        default=None,
+        help=(
+            "Collection/table name used as the active-probe canary marker. "
+            "Required alongside --active-probe for Tier 2 DAST probes."
         ),
     )
     test.add_argument(

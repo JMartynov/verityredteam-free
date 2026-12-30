@@ -132,41 +132,51 @@ def enrich_findings_with_owasp(
 
 
 def _build_control_matrix(
-    findings: list[dict[str, Any]], standard: str
+    findings: list[dict[str, Any]],
+    standard: str,
+    tested_controls: list[str] | tuple[str, ...] | set[str] | None = None,
+    dast_verdicts: dict[str, bool] | None = None,
 ) -> dict[str, list[str]]:
-    """Partition mapped/static controls into passed, failed, and not-applicable."""
+    """Partition tested controls into passed, failed, and not-applicable."""
     is_llm = "llm" in (standard or "").lower()
     if is_llm:
-        mapped = MAPPED_LLM_CONTROLS
-        not_applicable = NOT_APPLICABLE_STATIC_LLM_CONTROLS
-        failed_ids: set[str] = set()
-        for finding in findings:
-            llm_id = str(finding.get("owasp_llm_id") or "")
-            if llm_id not in mapped:
-                llm_id = _rule_to_owasp(
-                    str(finding.get("rule_id") or finding.get("issue_id") or ""),
-                    str(finding.get("cwe_id") or ""),
-                )[1]
-            if llm_id in mapped:
-                failed_ids.add(llm_id)
+        total_controls = set(MAPPED_LLM_CONTROLS) | set(
+            NOT_APPLICABLE_STATIC_LLM_CONTROLS
+        )
+        default_tested = set(MAPPED_LLM_CONTROLS)
+        attr_name, owasp_index = "owasp_llm_id", 1
     else:
-        mapped = MAPPED_MCP_CONTROLS
-        not_applicable = NOT_APPLICABLE_STATIC_MCP_CONTROLS
-        failed_ids = set()
-        for finding in findings:
-            mcp_id = str(finding.get("owasp_mcp_id") or "")
-            if mcp_id not in mapped:
-                mcp_id = _rule_to_owasp(
-                    str(finding.get("rule_id") or finding.get("issue_id") or ""),
-                    str(finding.get("cwe_id") or ""),
-                )[0]
-            if mcp_id in mapped:
-                failed_ids.add(mcp_id)
+        total_controls = set(OWASP_MCP_CATEGORIES)
+        default_tested = set(MAPPED_MCP_CONTROLS)
+        attr_name, owasp_index = "owasp_mcp_id", 0
+
+    if tested_controls is None:
+        tested_set = set(default_tested) & total_controls
+    else:
+        tested_set = {
+            str(control) for control in tested_controls
+        } & total_controls
+
+    failed_ids: set[str] = set()
+    for finding in findings:
+        control_id = str(finding.get(attr_name) or "")
+        if control_id not in tested_set:
+            control_id = _rule_to_owasp(
+                str(finding.get("rule_id") or finding.get("issue_id") or ""),
+                str(finding.get("cwe_id") or ""),
+            )[owasp_index]
+        if control_id in tested_set:
+            failed_ids.add(control_id)
+
+    for control_id, passed in (dast_verdicts or {}).items():
+        key = str(control_id)
+        if key in tested_set and not passed:
+            failed_ids.add(key)
 
     return {
-        "tested_passed": [c for c in mapped if c not in failed_ids],
-        "tested_failed": [c for c in mapped if c in failed_ids],
-        "not_applicable_static": list(not_applicable),
+        "tested_passed": sorted(c for c in tested_set if c not in failed_ids),
+        "tested_failed": sorted(failed_ids),
+        "not_applicable_static": sorted(total_controls - tested_set),
     }
 
 
@@ -228,9 +238,8 @@ def build_compliance_scorecard(
             if llm_id in tested_set:
                 failed_tested.add(llm_id)
         else:
-            control_id = str(finding.get("owasp_mcp_id") or mcp_id)
-            if control_id in tested_set:
-                failed_tested.add(control_id)
+            if mcp_id in tested_set:
+                failed_tested.add(mcp_id)
         severity = str(finding.get("severity") or "INFO").upper()
         if severity not in _SEVERITY_DEDUCTIONS:
             severity = "INFO"
@@ -254,7 +263,9 @@ def build_compliance_scorecard(
         "tier": tier,
         "findings_count": len(findings),
         "categories": categories,
-        "control_matrix": _build_control_matrix(findings, standard),
+        "control_matrix": _build_control_matrix(
+            findings, standard, tested_controls=tested_set
+        ),
         "tested_count": tested_count,
         "total_count": total_count,
         "coverage_pct": coverage_pct,
