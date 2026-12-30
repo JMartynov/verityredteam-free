@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import contextlib
 import http.client
-import inspect
 import json
 import logging
 import ssl
@@ -844,129 +843,38 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
         timeout: float,
         headers: dict[str, str],
     ) -> object | None:
-        aliases: dict[str, object] = {
-            "url": url,
-            "base_url": url,
-            "endpoint": url,
-            "endpoint_url": url,
-            "timeout": timeout,
-            "timeout_seconds": timeout,
-            "headers": headers,
-            "extra_headers": headers,
-            "allow_private_ips": True,
-        }
-        try:
-            params = inspect.signature(McpHttpClient).parameters
-        except (TypeError, ValueError):
-            params = {}
-        has_var_kw = any(
-            param.kind == inspect.Parameter.VAR_KEYWORD
-            for param in params.values()
-        )
-        try:
-            call_kwargs = {
-                name: value
-                for name, value in aliases.items()
-                if name in params
-            }
-            if has_var_kw:
-                if not any(
-                    name in call_kwargs
-                    for name in ("url", "base_url", "endpoint", "endpoint_url")
-                ):
-                    call_kwargs["url"] = url
-                if not any(
-                    name in call_kwargs
-                    for name in ("timeout", "timeout_seconds")
-                ):
-                    call_kwargs["timeout"] = timeout
-                if not any(
-                    name in call_kwargs
-                    for name in ("headers", "extra_headers")
-                ):
-                    call_kwargs["headers"] = headers
-                call_kwargs.setdefault("allow_private_ips", True)
-            if call_kwargs:
-                return McpHttpClient(**call_kwargs)
-            return McpHttpClient(
-                url=url,
-                timeout=timeout,
-                headers=headers,
-                allow_private_ips=True,
-            )
-        except TypeError:
-            pass
-        except Exception:
-            return None
-        for call_kwargs in (
-            {
-                "url": url,
-                "timeout": timeout,
-                "headers": headers,
-                "allow_private_ips": True,
-            },
-            {
-                "base_url": url,
-                "timeout": timeout,
-                "headers": headers,
-                "allow_private_ips": True,
-            },
-            {
-                "url": url,
-                "timeout_seconds": timeout,
-                "headers": headers,
-                "allow_private_ips": True,
-            },
-        ):
+        """Instantiate an ``McpHttpClient`` for ``url`` with loopback access enabled."""
+        attempts: list[tuple[tuple[object, ...], dict[str, object]]] = [
+            ((), {"url": url, "timeout": timeout, "headers": headers}),
+            ((url,), {"timeout": timeout, "headers": headers}),
+            ((url, timeout, headers), {}),
+        ]
+        for positional, keyword in attempts:
             try:
-                return McpHttpClient(**call_kwargs)
+                return McpHttpClient(
+                    *positional,
+                    **keyword,
+                    allow_private_ips=True,
+                )
             except TypeError:
                 continue
             except Exception:
                 return None
-        try:
-            return McpHttpClient(
-                url,
-                timeout=timeout,
-                headers=headers,
-                allow_private_ips=True,
-            )
-        except Exception:
-            return None
+        return None
 
     @staticmethod
-    def _call_canonical_discover(
-        client: object,
-        timeout: float,
-        headers: dict[str, str],
-    ) -> object | None:
-        for method_name in (
-            "discover",
-            "inspect",
-            "probe",
-            "list_capabilities",
-            "discover_capabilities",
-        ):
+    def _call_canonical_discover(client: object) -> object | None:
+        """Invoke the discovery method exposed by ``McpHttpClient``."""
+        for method_name in ("discover", "inspect", "probe", "list_capabilities"):
             method = getattr(client, method_name, None)
             if not callable(method):
                 continue
             try:
                 return method()
             except TypeError:
-                pass
+                continue
             except Exception:
                 return None
-            for call_kwargs in (
-                {"timeout": timeout, "headers": headers},
-                {"timeout_seconds": timeout},
-                {"timeout": timeout},
-            ):
-                try:
-                    return method(**call_kwargs)
-                except TypeError:
-                    continue
-                except Exception:
-                    return None
         return None
 
     def _probe_with_canonical(
@@ -988,7 +896,7 @@ class HttpSseDiscoveryTransport(BaseDiscoveryTransport):
         client = self._make_canonical_client(url, timeout, headers)
         if client is None:
             return None
-        result = self._call_canonical_discover(client, timeout, headers)
+        result = self._call_canonical_discover(client)
         elapsed = (time.monotonic() - start_time) * 1000.0
         if result is None:
             return None
