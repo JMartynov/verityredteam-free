@@ -2210,7 +2210,7 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
     explicit_command = getattr(args, "stdio_command", None) or getattr(
         args, "command", None
     )
-    if explicit_command == "test":
+    if not explicit_command or explicit_command == "test":
         explicit_command = None
 
     baseline_flags = bool(args.save_baseline or args.baseline)
@@ -2416,38 +2416,37 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
         cwd = Path.cwd()
         scanner = MultiClientConfigScanner()
         discovered_paths: list[str] = []
-        try:
-            discovered_paths = [
-                str(path)
-                for path in MultiClientConfigScanner.discover_workspace_configs(
-                    str(cwd)
-                )
-            ]
-        except Exception:
-            discovered_paths = []
         seen_resolved: set[str] = set()
-        for path_str in discovered_paths:
+
+        def _record_config_path(candidate: Path) -> None:
+            if not candidate.is_file():
+                return
             try:
-                seen_resolved.add(str(Path(path_str).resolve()))
+                key = str(candidate.resolve())
             except OSError:
-                seen_resolved.add(path_str)
+                key = str(candidate)
+            if key in seen_resolved:
+                return
+            seen_resolved.add(key)
+            discovered_paths.append(str(candidate))
+
         for rel in (
             ".mcp.json",
             ".cursor/mcp.json",
             ".vscode/mcp.json",
             "claude_desktop_config.json",
         ):
-            candidate = cwd / rel
-            if not candidate.is_file():
-                continue
-            try:
-                key = str(candidate.resolve())
-            except OSError:
-                key = str(candidate)
-            if key in seen_resolved:
-                continue
-            discovered_paths.append(str(candidate))
-            seen_resolved.add(key)
+            _record_config_path(cwd / rel)
+
+        try:
+            for path in MultiClientConfigScanner.discover_workspace_configs(
+                str(cwd)
+            ):
+                _record_config_path(Path(path))
+        except Exception:
+            logger.debug(
+                "Workspace config discovery failed", exc_info=True
+            )
 
         def _extract_mcp_configs(
             path_str: str,
@@ -2517,17 +2516,27 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
 
         discovered_configs: list[Any] = []
         for raw_path in discovered_paths:
-            parsed: list[Any] = []
+            extracted = _extract_mcp_configs(raw_path)
+            if extracted:
+                discovered_configs.extend(extracted)
+                continue
             try:
-                parsed = list(scanner.parse_config_file(raw_path))
+                discovered_configs.extend(
+                    scanner.parse_config_file(raw_path)
+                )
             except Exception:
-                parsed = []
-            if not parsed or not any(
-                getattr(cfg, "command", None) or getattr(cfg, "url", None)
-                for cfg in parsed
-            ):
-                parsed = _extract_mcp_configs(raw_path)
-            discovered_configs.extend(parsed)
+                logger.debug(
+                    "Failed to parse workspace config %s",
+                    raw_path,
+                    exc_info=True,
+                )
+
+        if not discovered_configs:
+            fallback_path = cwd / ".mcp.json"
+            if fallback_path.is_file():
+                discovered_configs.extend(
+                    _extract_mcp_configs(str(fallback_path))
+                )
 
         for cfg in discovered_configs:
             server_name = str(

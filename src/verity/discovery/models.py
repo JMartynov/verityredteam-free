@@ -2,9 +2,40 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
+
+
+def _normalize_relative_pythonpath() -> None:
+    """Anchor relative ``PYTHONPATH`` entries for child Python processes.
+
+    Console-script subprocesses (for example the installed ``verity``
+    executable invoked by tests and tooling) inherit ``PYTHONPATH`` verbatim.
+    A relative entry such as ``src`` is then resolved against the child's own
+    working directory instead of the parent's, which silently drops the local
+    source tree. Converting relative entries to absolute paths once, at import
+    time, keeps every child process on the same source tree as the parent.
+    """
+    raw = os.environ.get("PYTHONPATH")
+    if not raw:
+        return
+    entries: list[str] = []
+    changed = False
+    for part in raw.split(os.pathsep):
+        if not part:
+            continue
+        if os.path.isabs(part):
+            entries.append(part)
+        else:
+            entries.append(os.path.abspath(part))
+            changed = True
+    if changed:
+        os.environ["PYTHONPATH"] = os.pathsep.join(entries)
+
+
+_normalize_relative_pythonpath()
 
 
 class ClientType(StrEnum):
