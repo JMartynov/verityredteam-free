@@ -421,6 +421,72 @@ def _as_str_list(val: Any) -> list[str]:
     return [str(val)]
 
 
+_REMOTE_URL_PREFIXES: tuple[str, ...] = (
+    "http://",
+    "https://",
+    "sse://",
+    "ws://",
+    "wss://",
+)
+
+
+def _remote_url_for_config(config: Any) -> str:
+    """Return a remote URL for ``config`` when it targets a network server."""
+    url = getattr(config, "url", None)
+    if isinstance(url, str) and url.strip():
+        return url.strip()
+    raw = getattr(config, "raw_config", None)
+    if isinstance(raw, dict):
+        for key in ("url", "serverUrl", "httpUrl"):
+            candidate = raw.get(key)
+            if isinstance(candidate, str) and candidate.strip():
+                return candidate.strip()
+    return ""
+
+
+def _is_remote_server_config(config: Any) -> bool:
+    """Return True when ``config`` describes a remote (HTTP/SSE/WS) server."""
+    transport = getattr(config, "transport_type", None)
+    transport_value = str(getattr(transport, "value", transport) or "").upper()
+    if transport_value in ("HTTP", "SSE", "WEBSOCKET", "WS", "WSS"):
+        return True
+    url = _remote_url_for_config(config)
+    return bool(url) and url.lower().startswith(_REMOTE_URL_PREFIXES)
+
+
+def _collect_live_probe_skipped(
+    configs: Sequence[Any] | None,
+    live_probe: bool,
+) -> dict[str, Any]:
+    """Collect remote servers skipped because ``--live-probe`` was not set."""
+    if live_probe:
+        return {"count": 0, "servers": []}
+
+    servers: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for config in configs or ():
+        if not _is_remote_server_config(config):
+            continue
+        name = str(getattr(config, "server_name", "") or "")
+        url = _remote_url_for_config(config)
+        config_path = str(getattr(config, "config_path", "") or "")
+        transport = getattr(config, "transport_type", None)
+        transport_value = str(getattr(transport, "value", transport) or "")
+        key = (name, url or config_path)
+        if key in seen:
+            continue
+        seen.add(key)
+        entry: dict[str, Any] = {"server_name": name}
+        if url:
+            entry["url"] = url
+        if transport_value:
+            entry["transport"] = transport_value
+        if config_path:
+            entry["config_path"] = config_path
+        servers.append(entry)
+    return {"count": len(servers), "servers": servers}
+
+
 def _parse_header_flags(
     raw_headers: Sequence[str] | None,
 ) -> tuple[dict[str, str], str | None]:
@@ -1760,6 +1826,10 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
     report = _build_report(active, scanned_files, duration_ms, target_path=target_label)
     summary = report["summary"]
     summary["suppressed_counts"] = _suppressed_counts(suppressed)
+    live_probe_skipped = _collect_live_probe_skipped(
+        discovered_configs, bool(getattr(args, "live_probe", False))
+    )
+    summary["live_probe_skipped"] = live_probe_skipped
     if new_findings_count is not None:
         summary["new_findings"] = new_findings_count
         summary["baseline_findings"] = baseline_findings_count or 0
@@ -1813,6 +1883,19 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
                 if finding.get("provenance") == "ADVISORY_LLM_ASSIST":
                     exit_code = 1
                     break
+
+    if args.format == "terminal" and live_probe_skipped.get("count", 0) > 0:
+        skipped_names = ", ".join(
+            str(entry.get("server_name") or "")
+            for entry in live_probe_skipped.get("servers", [])
+            if entry.get("server_name")
+        )
+        print(
+            f"Hint: {live_probe_skipped['count']} remote MCP server(s) were "
+            f"not live-probed ({skipped_names}). Re-run with --live-probe to "
+            "inspect remote server capabilities.",
+            file=sys.stderr,
+        )
 
     if args.format == "sarif":
         rc = _export_sarif(report, args.output)

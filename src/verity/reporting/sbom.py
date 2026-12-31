@@ -9,6 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import verity
+
 INVENTORY_SCHEMA_VERSION = 1
 
 OWASP_MCP_CATEGORIES: dict[str, str] = {
@@ -400,7 +402,7 @@ def render_scan_cyclonedx(
                 {
                     "vendor": "Verity",
                     "name": "Verity MCP Security Scanner",
-                    "version": "0.2.1",
+                    "version": verity.__version__,
                 }
             ],
         },
@@ -461,7 +463,7 @@ def render_scan_spdx(
             "created": datetime.now(UTC)
             .isoformat()
             .replace("+00:00", "Z"),
-            "creators": ["Tool: Verity-0.2.1"],
+            "creators": [f"Tool: Verity-{verity.__version__}"],
         },
         "packages": packages,
         "relationships": relationships,
