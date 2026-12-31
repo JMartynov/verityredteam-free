@@ -163,6 +163,9 @@ def _normalize_durations(text: str) -> str:
         r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?", "<TS>", text
     )
     text = re.sub(r"\d+(?:\.\d+)?\s*(?:ms|s)\b", "<DUR>", text)
+    text = re.sub(
+        r"([│|]\s*)\d+\.\d+(\s*[│|])", r"\g<1><DUR>\g<2>", text
+    )
     return text
 
 
