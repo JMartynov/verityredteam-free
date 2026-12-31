@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.metadata
 import json
 from pathlib import Path
 
@@ -11,6 +12,7 @@ import verity
 from verity import cli
 from verity.discovery import auditor as auditor_module
 from verity.discovery.models import FindingSeverity, ServerAuditRecord
+from verity.reporting.sbom import render_scan_cyclonedx, render_scan_spdx
 
 REMOTE_SERVERS = {
     "remote-http": {"url": "http://example.com/mcp"},
@@ -112,6 +114,32 @@ def test_exporter_version_parity(tmp_path, capsys, patch_auditor, fmt):
     else:
         creators = doc["creationInfo"]["creators"]
         assert f"Tool: Verity-{verity.__version__}" in creators
+
+
+def test_sbom_prefers_importlib_metadata_over_shadowed_version(monkeypatch):
+    monkeypatch.setattr(verity, "__version__", "0.2.25")
+    monkeypatch.setattr(
+        importlib.metadata,
+        "version",
+        lambda pkg: "9.8.7" if pkg == "verity-redteam-core" else "0.0.0",
+    )
+    cdx = render_scan_cyclonedx([])
+    spdx = render_scan_spdx([])
+    assert cdx["metadata"]["tools"][0]["version"] == "9.8.7"
+    assert "Tool: Verity-9.8.7" in spdx["creationInfo"]["creators"]
+
+
+def test_sbom_falls_back_to_verity_version_when_package_not_found(monkeypatch):
+    monkeypatch.setattr(verity, "__version__", "0.2.25")
+
+    def raise_not_found(pkg: str) -> str:
+        raise importlib.metadata.PackageNotFoundError(pkg)
+
+    monkeypatch.setattr(importlib.metadata, "version", raise_not_found)
+    cdx = render_scan_cyclonedx([])
+    spdx = render_scan_spdx([])
+    assert cdx["metadata"]["tools"][0]["version"] == "0.2.25"
+    assert "Tool: Verity-0.2.25" in spdx["creationInfo"]["creators"]
 
 
 def test_live_probe_skipped_config_file_json(tmp_path, capsys, patch_auditor):
