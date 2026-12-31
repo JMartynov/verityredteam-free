@@ -1999,7 +1999,7 @@ def _append_legacy_protocol_result(results: list[dict[str, Any]]) -> None:
             results.append(
                 {
                     "name": "MCP-PROTO-LEGACY-STATEFUL",
-                    "status": "FAIL",
+                    "status": "INFO",
                     "message": (
                         "Server negotiated legacy stateful MCP protocol "
                         f"version {version}."
@@ -2390,14 +2390,15 @@ def _dast_findings_to_results(
             or payload.get("title")
             or "DAST probe reported a vulnerability."
         )
+        severity = _as_severity(payload.get("severity"))
         result: dict[str, Any] = {
             "name": f"{prober_name}:{rule_id}",
-            "status": "FAIL",
+            "status": "INFO" if severity == "INFO" else "FAIL",
             "message": message,
             "details": str(
                 payload.get("cwe_id") or payload.get("owasp_mcp_id") or ""
             ),
-            "severity": _as_severity(payload.get("severity")),
+            "severity": severity,
             "provenance": "DAST",
         }
         if payload.get("owasp_mcp_id"):
@@ -2707,7 +2708,8 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
             if rc:
                 rc_override = rc
         _run_dast_probers(args.url, args, results)
-        _append_legacy_protocol_result(results)
+        if getattr(args, "protocol_checks", False):
+            _append_legacy_protocol_result(results)
 
     if explicit_command:
         from verity.discovery.models import ClientType, DiscoveredServerConfig, TransportType
