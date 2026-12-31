@@ -621,7 +621,7 @@ wheels = [
 
 [[package]]
 name = "mcp-vulnerabilities"
-version = "1.9.5"
+version = "1.9.9"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -632,9 +632,9 @@ dependencies = [
     { name = "ruamel-yaml" },
     { name = "tomlkit" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b1/4e/5618cbcd84f1e1247e5f51f9d234c3380fce9f913892279345540ce2342a/mcp_vulnerabilities-1.9.5.tar.gz", hash = "sha256:4ffe6e4e021eda299d60bba2e54e7f35b07c4088c15b6d28633c72a916b03edb", size = 597751, upload-time = "2026-12-30T23:34:13.49Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f4/13/42e28ca5e5decbf01812935a9c09736d58669b7e3c3175224c8db1913b3c/mcp_vulnerabilities-1.9.9.tar.gz", hash = "sha256:f4efd676c84defa75c202b01b3edb00c704ecb7e2a5a08f2b97e438d11c249f9", size = 602595, upload-time = "2026-12-31T11:37:08.834Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c2/39/268fd8a321c6f98a9998a9c13ec3c1cbabf39a69b898df10a05c6b6cbc76/mcp_vulnerabilities-1.9.5-py3-none-any.whl", hash = "sha256:faf8bdb4162b0eaf36816ea5434b16dcea4997d37f775dd2539e7d8addeffdcc", size = 416057, upload-time = "2026-12-30T23:34:11.598Z" },
+    { url = "https://files.pythonhosted.org/packages/b3/d0/83761ee9744f303146e4ab6b40cb3982b6d53c0002987acd89f67bb5e2d9/mcp_vulnerabilities-1.9.9-py3-none-any.whl", hash = "sha256:76f62b10572d2ce76c2e125ccd0d97bab3b7dea043acbf896964bbde0c0f5c07", size = 421208, upload-time = "2026-12-31T11:37:07.25Z" },
 ]
 
 [[package]]
@@ -1426,7 +1426,7 @@ wheels = [
 
 [[package]]
 name = "verity-redteam-core"
-version = "0.8.9"
+version = "0.8.10"
 source = { editable = "." }
 dependencies = [
     { name = "agent-client-protocol" },
@@ -1461,7 +1461,7 @@ requires-dist = [
     { name = "agent-client-protocol", specifier = ">=1.1.0" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "mcp-fingerprints", specifier = ">=1.7.0" },
-    { name = "mcp-vulnerabilities", specifier = ">=1.9.5" },
+    { name = "mcp-vulnerabilities", specifier = ">=1.9.9" },
     { name = "mike", marker = "extra == 'dev'", specifier = ">=2.1" },
     { name = "mike", marker = "extra == 'docs'", specifier = ">=2.1" },
     { name = "mkdocs-material", marker = "extra == 'dev'", specifier = ">=9.5.0" },
