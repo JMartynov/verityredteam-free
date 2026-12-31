@@ -21,6 +21,7 @@ verity
 
 - Long options only. Both `--flag=value` and `--flag value` are accepted.
 - `--format` accepts `terminal`, `json`, `markdown`, `html`, `cyclonedx`, `spdx`, or `sarif` for `scan` (single-repo `sarif` is Free); `test` accepts `terminal`, `json`, `markdown`, or `html`.
+- `cyclonedx`, `spdx`, and `sarif` outputs all dynamically stamp `verity.__version__`: CycloneDX 1.6 `metadata.tools.components[].version`, SPDX 2.3 `creationInfo.creators` as `Tool: Verity-<verity.__version__>`, and SARIF 2.1.0 `runs[0].tool.driver.version`.
 - `terminal` is the default for both `scan` and `test`.
 - Color is enabled only when stderr is a TTY and `NO_COLOR` is unset.
 - Reports go to stdout (or `--output`); diagnostics and progress go to stderr.
@@ -153,7 +154,7 @@ Statically audits discovered MCP/LLM configuration files (across 17 clients with
 | `--no-inline-ignores` | flag | off | Disable in-source `# verity-ignore` and `# nosemgrep` directives |
 | `--no-default-ignores` | flag | off | Disable built-in default ignored directories (`.git`, `.venv`, `node_modules`, etc.) and auto-loaded `.verityignore` |
 | `--offline` | flag | off | Enable air-gapped offline mode using bundled snapshots. Sets `VERITY_OFFLINE=1` for the run |
-| `--live-probe` | flag | off | Permit outbound probes of endpoints referenced by discovered configs (and run cross-server `ToxicFlowAnalyzer`) |
+| `--live-probe` | flag | off | Permit outbound probes of endpoints referenced by discovered configs (and run cross-server `ToxicFlowAnalyzer`). Without it, remote HTTP/SSE servers are skipped and recorded in `summary.live_probe_skipped`; in `--format terminal`, when skipped count > 0, a hint is printed to stderr: `Hint: <N> remote MCP server(s) were not live-probed (...). Re-run with --live-probe to inspect remote server capabilities.` |
 | `--skills` | flag | off | Scan agent skill / instruction files (`SKILL.md`, `.cursorrules`, `.cursor/rules/*.mdc`, `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`) via `InstructionFileScanner` |
 | `--toxic-flows` | flag | off | Analyze tool profiles (`--schema-file` or `--live-probe`) for `VERITY-TOXIC-FLOW-LETHAL-TRIFECTA` and `VERITY-TOXIC-FLOW-POISONED-EXFIL` |
 | `--visualize-ansi-codes` | flag | off | Highlight escaped ANSI/Unicode sequences on human TTYs only (`sys.stdout.isatty()`); 4-layer sanitization (`[ANSI:...]`, `\uXXXX`, `<=240` chars, `<untrusted_evidence>` nonce framing) is always on, and this flag is a no-op in JSON, SARIF, MCP, and non-TTY outputs |
@@ -290,7 +291,7 @@ Envelope fields:
 | `scan.offline` | boolean | Whether egress was disabled |
 | `scan.live_probe` | boolean | Whether live probing was enabled |
 | `scan.duration_ms` | integer | Wall-clock duration |
-| `summary` | object | Counts per severity, `suppressed_counts` (`baseline`, `ignore_file`, `policy`, `inline`, `other`, `total`), optional `new_findings` / `baseline_findings` / `resolved_since_baseline`, and `expired_ignore_warnings` |
+| `summary` | object | Counts per severity, `suppressed_counts` (`baseline`, `ignore_file`, `policy`, `inline`, `other`, `total`), optional `new_findings` / `baseline_findings` / `resolved_since_baseline`, `expired_ignore_warnings`, and `live_probe_skipped` (`{"count": <int>, "servers": [{"server_name", "url"?, "transport"?, "config_path"?}, ...]}`, recording remote HTTP/SSE MCP servers skipped when `--live-probe` is not enabled; `{"count": 0, "servers": []}` when `--live-probe` is set or no remote servers are skipped) |
 | `findings` | array | Active finding objects (see below) |
 | `suppressed_findings` | array | Suppressed finding objects with `suppression` metadata (present when `--show-suppressed` is set) |
 
