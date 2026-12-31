@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "verity-redteam-core"
-version = "0.8.11"
+version = "0.8.12"
 description = "Verity RedTeam Free — Open-Core MCP Security Scanner, SQL AST Guard, and Audit Server"
 readme = "README.md"
 license = "Apache-2.0"
@@ -13,7 +13,7 @@ dependencies = [
     "packaging>=24.0",
     "sqlglot>=25.0.0",
     "mcp-fingerprints>=1.7.0",
-    "mcp-vulnerabilities>=1.9.9",
+    "mcp-vulnerabilities>=1.9.11",
     "rich>=13.7.0",
     "pyyaml>=6.0",
     "httpx>=0.29.0",
