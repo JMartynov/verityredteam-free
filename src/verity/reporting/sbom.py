@@ -93,8 +93,8 @@ def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
         return "MCP04", "LLM03:2025", OWASP_MCP_CATEGORIES["MCP04"]
     if "CONFLICT" in rule:
         return "MCP03", "LLM00", OWASP_MCP_CATEGORIES["MCP03"]
-    if "TOOL-POISONING" in rule or "TOOL_POISONING" in rule:
-        return "MCP03", "LLM00", OWASP_MCP_CATEGORIES["MCP03"]
+    if "POISON" in rule:
+        return "MCP09", "LLM00", OWASP_MCP_CATEGORIES["MCP09"]
     if "BOLA" in rule or "CWE-862" in cwe:
         return "MCP02", "LLM06:2025", OWASP_MCP_CATEGORIES["MCP02"]
     if "TRAVERSAL" in rule or "CWE-22" in cwe:

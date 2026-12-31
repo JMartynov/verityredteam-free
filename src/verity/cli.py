@@ -12,6 +12,7 @@ import re
 import shlex
 import sys
 import tempfile
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -759,6 +760,11 @@ def _normalize_finding(record: Any) -> dict[str, Any]:
         value = data.get(key)
         if value not in (None, ""):
             finding[key] = value
+    vulnerable_tools = data.get("vulnerable_tools")
+    if not vulnerable_tools:
+        vulnerable_tools = getattr(record, "vulnerable_tools", None)
+    if vulnerable_tools:
+        finding["affected_tools"] = [str(tool) for tool in vulnerable_tools]
     return finding
 
 
@@ -1339,6 +1345,7 @@ def _collect_scan_data(
     ignore_matcher: Any | None = None,
     min_reputation_score: int | None = None,
 ) -> tuple[list[dict[str, Any]], set[str], float, list[Any]]:
+    t0 = time.perf_counter()
     findings: list[dict[str, Any]] = []
     scanned_files: set[str] = set()
     duration_ms = 0.0
@@ -1448,6 +1455,7 @@ def _collect_scan_data(
         except Exception as exc:
             print(f"AST scan failed: {exc}", file=sys.stderr)
 
+    duration_ms = max(duration_ms, (time.perf_counter() - t0) * 1000.0)
     return findings, scanned_files, duration_ms, discovered_configs
 
 

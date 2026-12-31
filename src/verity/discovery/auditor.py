@@ -564,6 +564,10 @@ class ConsolidatedSecurityAuditor:
                     if isinstance(tool, dict) and not tool.get("annotations")
                 ]
                 if unannotated_tools:
+                    evidence_sample = ", ".join(unannotated_tools[:3])
+                    remaining = len(unannotated_tools) - 3
+                    if remaining > 0:
+                        evidence_sample += f" (+{remaining} more)"
                     findings.append(
                         SecurityAuditFinding(
                             issue_id="VERITY-MCP-TOOL-ANNOTATIONS-MISSING",
@@ -582,7 +586,7 @@ class ConsolidatedSecurityAuditor:
                                 "Declare tool annotations such as readOnlyHint "
                                 "and destructiveHint on every exposed tool."
                             ),
-                            redacted_evidence=", ".join(unannotated_tools[:8]),
+                            redacted_evidence=evidence_sample,
                             vulnerable_tools=tuple(unannotated_tools),
                         )
                     )
