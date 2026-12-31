@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://verity.dev/schemas/json_envelope_v1.json",
+  "title": "Verity CLI JSON Envelope v1.0",
+  "description": "Common JSON envelope emitted by `verity scan --format json` and `verity test --format json`.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "status",
+    "exit_code",
+    "command_succeeded"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "clean",
+        "findings_detected",
+        "execution_error"
+      ]
+    },
+    "exit_code": {
+      "type": "integer",
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "command_succeeded": {
+      "type": "boolean"
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/successEnvelope"
+    },
+    {
+      "$ref": "#/$defs/errorEnvelope"
+    }
+  ],
+  "$defs": {
+    "errorCode": {
+      "type": "string",
+      "enum": [
+        "ERR_MISSING_CREDENTIALS",
+        "ERR_MODEL_NOT_FOUND",
+        "ERR_RATE_LIMITED",
+        "ERR_MCP_SERVER_TIMEOUT",
+        "ERR_MCP_SCHEMA_DRIFT",
+        "ERR_CONFIG_PARSE"
+      ]
+    },
+    "errorObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "next_action"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/errorCode"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "next_action": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "controlMatrix": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "tested_passed",
+        "tested_failed",
+        "not_applicable_static"
+      ],
+      "properties": {
+        "tested_passed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tested_failed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not_applicable_static": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "compliance": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "standard": {
+          "type": "string"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "findings_count": {
+          "type": "integer"
+        },
+        "categories": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "control_matrix": {
+          "$ref": "#/$defs/controlMatrix"
+        }
+      }
+    },
+    "successEnvelope": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "schema_version",
+        "status",
+        "exit_code",
+        "command_succeeded"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "clean",
+            "findings_detected"
+          ]
+        },
+        "exit_code": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "command_succeeded": {
+          "type": "boolean",
+          "const": true
+        },
+        "summary": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "scanned_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suppressed_findings": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "compliance": {
+          "$ref": "#/$defs/compliance"
+        },
+        "inventory_drift": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "errorEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "status",
+        "exit_code",
+        "command_succeeded",
+        "error"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "status": {
+          "type": "string",
+          "const": "execution_error"
+        },
+        "exit_code": {
+          "type": "integer",
+          "const": 2
+        },
+        "command_succeeded": {
+          "type": "boolean",
+          "const": false
+        },
+        "error": {
+          "$ref": "#/$defs/errorObject"
+        }
+      }
+    }
+  }
+}
