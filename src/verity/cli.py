@@ -193,11 +193,20 @@ def _wrap_json_envelope(
     payload: dict[str, Any], exit_code: int
 ) -> dict[str, Any]:
     """Add LLM-safe envelope metadata while preserving every payload key."""
+    code = int(exit_code)
+    status = _json_status_for_exit_code(code)
+    if code == 0:
+        summary = payload.get("summary")
+        if (
+            isinstance(summary, dict)
+            and int(summary.get("total_findings", 0) or 0) > 0
+        ):
+            status = "findings_detected"
     envelope: dict[str, Any] = {
         "schema_version": JSON_ENVELOPE_SCHEMA_VERSION,
-        "status": _json_status_for_exit_code(exit_code),
-        "exit_code": int(exit_code),
-        "command_succeeded": int(exit_code) != 2,
+        "status": status,
+        "exit_code": code,
+        "command_succeeded": code != 2,
     }
     envelope.update(payload)
     return envelope
@@ -288,13 +297,9 @@ def _stdlib_sarif_exporter(report: dict[str, Any]) -> dict[str, Any]:
                 }
             )
 
-        severity = str(finding.get("severity") or "INFO").upper()
-        if severity in ("CRITICAL", "HIGH"):
-            level = "error"
-        elif severity in ("LOW", "INFO"):
-            level = "note"
-        else:
-            level = "warning"
+        from verity.discovery.auditor import sarif_level_for_severity
+
+        level = sarif_level_for_severity(finding.get("severity") or "INFO")
 
         result: dict[str, Any] = {
             "ruleId": rule_id,

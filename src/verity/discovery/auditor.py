@@ -70,6 +70,19 @@ def _parse_start_line(value: Any) -> int:
     return value if value > 0 else 1
 
 
+def sarif_level_for_severity(severity: Any) -> str:
+    """Map a severity value to a SARIF ``level`` (shared across exporters)."""
+    raw = getattr(severity, "value", severity)
+    text = str(raw or "").strip().upper()
+    if text in ("CRITICAL", "HIGH"):
+        return "error"
+    if text == "MEDIUM":
+        return "warning"
+    if text in ("LOW", "INFO"):
+        return "note"
+    return "warning"
+
+
 def _is_loopback_url(url: str | None) -> bool:
     if not isinstance(url, str) or "://" not in url:
         return False
@@ -1089,11 +1102,7 @@ class ConsolidatedSecurityAuditor:
                         }
                     )
 
-                sarif_level = (
-                    "error"
-                    if f.severity in (FindingSeverity.CRITICAL, FindingSeverity.HIGH)
-                    else "warning"
-                )
+                sarif_level = sarif_level_for_severity(f.severity)
                 results.append(
                     {
                         "ruleId": f.issue_id,
