@@ -111,7 +111,7 @@ verity scan [--config-file PATH [PATH ...]] [--schema-file PATH] [--path PATH [P
             [--fail-on-findings] [--fail-on-severity LEVEL] [--fail-on LEVEL]
             [--fail-on-new] [--save-baseline PATH] [--baseline PATH]
             [--show-suppressed] [--strict-policy] [--no-inline-ignores]
-            [--no-default-ignores] [--offline] [--live-probe]
+            [--no-default-ignores] [--offline] [--live-probe] [--protocol-checks]
             [--skills] [--toxic-flows] [--visualize-ansi-codes]
             [--llm-assist] [--llm-provider {ollama,deepseek,openai,anthropic,gemini}] [--llm-model MODEL] [--fail-on-advisory]
             [--explain]
@@ -154,6 +154,7 @@ Statically audits discovered MCP/LLM configuration files (across 17 clients with
 | `--no-inline-ignores` | flag | off | Disable in-source `# verity-ignore` and `# nosemgrep` directives |
 | `--no-default-ignores` | flag | off | Disable built-in default ignored directories (`.git`, `.venv`, `node_modules`, etc.) and auto-loaded `.verityignore` |
 | `--offline` | flag | off | Enable air-gapped offline mode using bundled snapshots. Sets `VERITY_OFFLINE=1` for the run |
+| `--protocol-checks` | flag | off | Enable active MCP protocol and unadvertised-hang checks on HTTP/SSE targets during `--live-probe` (off by default) |
 | `--live-probe` | flag | off | Permit outbound probes of endpoints referenced by discovered configs (and run cross-server `ToxicFlowAnalyzer`). Without it, remote HTTP/SSE servers are skipped and recorded in `summary.live_probe_skipped`; in `--format terminal`, when skipped count > 0, a hint is printed to stderr: `Hint: <N> remote MCP server(s) were not live-probed (...). Re-run with --live-probe to inspect remote server capabilities.` |
 | `--skills` | flag | off | Scan agent skill / instruction files (`SKILL.md`, `.cursorrules`, `.cursor/rules/*.mdc`, `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`) via `InstructionFileScanner` |
 | `--toxic-flows` | flag | off | Analyze tool profiles (`--schema-file` or `--live-probe`) for `VERITY-TOXIC-FLOW-LETHAL-TRIFECTA` and `VERITY-TOXIC-FLOW-POISONED-EXFIL` |
@@ -408,7 +409,7 @@ Single-repo OASIS SARIF 2.1.0 export (`verity scan --format sarif`) works in Ope
 ~~~text
 verity test [--demo] [--target NAME]
             [--sql QUERY --dialect DIALECT]
-            [--url URL --target FIELD]
+            [--url URL --target FIELD] [--protocol-checks]
             [--header 'Name: Value' ...] [--bearer-token TOKEN]
             [--identify-as CLIENT] [--detect-bait-and-switch]
             [--active-probe --canary-collection NAME]
@@ -429,6 +430,7 @@ Runs isolated payload tests for CWE-89 (SQL injection), CWE-639 (insecure direct
 | `--sql` | string | — | SQL statement under test |
 | `--dialect` | enum | `postgres` | `postgres`, `mysql`, `sqlite`, `duckdb`, `tsql`, `bigquery`, or `snowflake` |
 | `--url` | URL | — | Live MCP Streamable HTTP / SSE endpoint to probe |
+| `--protocol-checks` | flag | off | Enable active MCP protocol and unadvertised-hang checks on HTTP/SSE targets (off by default) |
 | `--header` | string (repeatable) | — | Additional HTTP header (`'Name: Value'`) sent on remote `--url` probes; malformed headers exit `2` and values are scrubbed from all outputs |
 | `--bearer-token` | string | — | Bearer token sent as `Authorization: Bearer <token>` on remote `--url` probes (unless `Authorization` is already supplied via `--header`); scrubbed from all outputs |
 | `--identify-as` | string | `VerityDiscovery` | Override `initialize.params.clientInfo.name` across both Streamable HTTP/SSE (`--url`) and `stdio` (`--command`) probes |

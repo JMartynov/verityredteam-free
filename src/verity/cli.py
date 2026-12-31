@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import importlib.metadata
+import inspect
 import json
 import logging
 import os
@@ -965,6 +966,7 @@ def _collect_config_findings(
     config_file: str | Sequence[str] | None,
     offline: bool = False,
     live_probe: bool = False,
+    protocol_checks: bool = False,
     *,
     scrub: bool = True,
     scan_workstation: bool = True,
@@ -1253,6 +1255,15 @@ def _collect_config_findings(
                     finding["_redaction_secrets"] = list(secrets)
                 findings.append(finding)
 
+            if live_probe and _is_remote_server_config(config):
+                remote_url = _remote_url_for_config(config)
+                if remote_url:
+                    findings.extend(
+                        _collect_scan_dast_findings(
+                            remote_url, server_name, protocol_checks
+                        )
+                    )
+
             if is_stale:
                 for stale_finding in findings[config_finding_start:]:
                     stale_finding["stale_config"] = True
@@ -1391,6 +1402,9 @@ def _collect_scan_data(
                     all_config_paths or None,
                     offline=getattr(args, "offline", False),
                     live_probe=getattr(args, "live_probe", False),
+                    protocol_checks=bool(
+                        getattr(args, "protocol_checks", False)
+                    ),
                     scrub=False,
                     scan_workstation=scan_workstation,
                     ignore_matcher=ignore_matcher,
@@ -1962,6 +1976,41 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         return rc
 
 
+_CURRENT_PROTOCOL_FLOOR = "2026-07-28"
+
+
+def _protocol_version_is_legacy(version: Any) -> bool:
+    """Return True when a negotiated MCP protocol version precedes the floor."""
+    text = str(version or "").strip()
+    if not text:
+        return False
+    return text < _CURRENT_PROTOCOL_FLOOR
+
+
+def _append_legacy_protocol_result(results: list[dict[str, Any]]) -> None:
+    """Emit MCP-PROTO-LEGACY-STATEFUL once when not already reported."""
+    for result in results:
+        haystack = f"{result.get('name', '')} {result.get('message', '')}"
+        if "MCP-PROTO-LEGACY-STATEFUL" in haystack:
+            return
+    for result in results:
+        version = result.get("protocol_version")
+        if _protocol_version_is_legacy(version):
+            results.append(
+                {
+                    "name": "MCP-PROTO-LEGACY-STATEFUL",
+                    "status": "FAIL",
+                    "message": (
+                        "Server negotiated legacy stateful MCP protocol "
+                        f"version {version}."
+                    ),
+                    "details": None,
+                    "severity": "INFO",
+                }
+            )
+            return
+
+
 def _probe_config(config: Any, transport: Any, name: str) -> dict[str, Any]:
     from verity.scanner.static_rules import StaticRuleEvaluator
 
@@ -2219,6 +2268,107 @@ def _invoke_dast_prober(prober: Any, url: str, **kwargs: Any) -> Any:
     return []
 
 
+def _accepts_protocol_checks(prober: Any) -> bool:
+    """Return True when a prober accepts explicit ``protocol_checks``."""
+    for method_name in ("probe", "run", "scan", "execute", "analyze"):
+        method = getattr(prober, method_name, None)
+        if not callable(method):
+            continue
+        try:
+            signature = inspect.signature(method)
+        except (TypeError, ValueError):
+            return True
+        if any(
+            param.kind is inspect.Parameter.VAR_KEYWORD
+            or param.name == "protocol_checks"
+            for param in signature.parameters.values()
+        ):
+            return True
+    return False
+
+
+def _make_http_dast_prober(http_cls: Any, protocol_checks: bool) -> Any:
+    """Instantiate ``HttpDastProber``, forwarding ``protocol_checks`` safely."""
+    if protocol_checks:
+        try:
+            return http_cls(protocol_checks=True)
+        except TypeError:
+            pass
+    return http_cls()
+
+
+def _execute_dast_probe(prober: Any, url: str, protocol_checks: bool) -> Any:
+    """Invoke a DAST prober, forwarding ``protocol_checks`` only when enabled."""
+    if protocol_checks and _accepts_protocol_checks(prober):
+        return _invoke_dast_prober(prober, url, protocol_checks=True)
+    return _invoke_dast_prober(prober, url)
+
+
+def _dast_payload(finding: Any) -> dict[str, Any]:
+    """Normalize a DAST finding object or mapping into a dict."""
+    if hasattr(finding, "to_dict"):
+        return dict(finding.to_dict())
+    if isinstance(finding, dict):
+        return dict(finding)
+    return dict(getattr(finding, "__dict__", {}))
+
+
+def _dast_findings_to_scan_findings(
+    findings: Any, server_name: str, url: str
+) -> list[dict[str, Any]]:
+    """Normalize DAST prober findings into scan finding payloads."""
+    items = findings
+    if not isinstance(items, (list, tuple)):
+        items = getattr(findings, "findings", None) or []
+    out: list[dict[str, Any]] = []
+    for finding in items:
+        payload = _dast_payload(finding)
+        rule_id = str(
+            payload.get("rule_id") or payload.get("title") or "dast-finding"
+        )
+        out.append(
+            {
+                "rule_id": rule_id,
+                "cwe_id": str(
+                    payload.get("cwe_id") or payload.get("owasp_mcp_id") or ""
+                ),
+                "severity": _as_severity(payload.get("severity")),
+                "title": str(payload.get("title") or rule_id),
+                "message": str(
+                    payload.get("message")
+                    or payload.get("title")
+                    or "DAST probe reported a vulnerability."
+                ),
+                "file_path": url,
+                "line_number": "-",
+                "remediation": str(payload.get("remediation") or ""),
+                "server_name": server_name,
+                "source": "DAST",
+            }
+        )
+    return out
+
+
+def _collect_scan_dast_findings(
+    url: str, server_name: str, protocol_checks: bool
+) -> list[dict[str, Any]]:
+    """Run ``HttpDastProber`` for a remote server during ``--live-probe``."""
+    try:
+        from mcp_vulnerabilities import probe as dast_probe
+    except Exception:
+        return []
+    http_cls = getattr(dast_probe, "HttpDastProber", None)
+    if http_cls is None:
+        return []
+    try:
+        prober = _make_http_dast_prober(http_cls, protocol_checks)
+        raw = _execute_dast_probe(prober, url, protocol_checks)
+    except Exception as exc:
+        logger.debug("HTTP DAST probe failed: %s", exc)
+        return []
+    return _dast_findings_to_scan_findings(raw, server_name, url)
+
+
 def _dast_findings_to_results(
     findings: Any, prober_name: str
 ) -> list[dict[str, Any]]:
@@ -2267,10 +2417,12 @@ def _run_dast_probers(
     except Exception:
         return
 
+    protocol_checks = bool(getattr(args, "protocol_checks", False))
     http_cls = getattr(dast_probe, "HttpDastProber", None)
     if http_cls is not None:
         try:
-            raw = _invoke_dast_prober(http_cls(), url)
+            prober = _make_http_dast_prober(http_cls, protocol_checks)
+            raw = _execute_dast_probe(prober, url, protocol_checks)
             results.extend(_dast_findings_to_results(raw, "http_dast_probe"))
         except Exception as exc:
             logger.debug("HTTP DAST probe failed: %s", exc)
@@ -2555,6 +2707,7 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
             if rc:
                 rc_override = rc
         _run_dast_probers(args.url, args, results)
+        _append_legacy_protocol_result(results)
 
     if explicit_command:
         from verity.discovery.models import ClientType, DiscoveredServerConfig, TransportType
@@ -3685,6 +3838,16 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     scan.add_argument(
+        "--protocol-checks",
+        dest="protocol_checks",
+        action="store_true",
+        default=False,
+        help=(
+            "Enable active MCP protocol and unadvertised-hang checks on "
+            "HTTP/SSE targets during --live-probe."
+        ),
+    )
+    scan.add_argument(
         "--allow-untrusted-exec",
         dest="allow_untrusted_exec",
         action="store_true",
@@ -3885,6 +4048,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="SQL dialect for --sql validation (default: postgres).",
     )
     test.add_argument("--url", default=None, help="SSE endpoint to probe.")
+    test.add_argument(
+        "--protocol-checks",
+        dest="protocol_checks",
+        action="store_true",
+        default=False,
+        help=(
+            "Enable active MCP protocol and unadvertised-hang checks on "
+            "HTTP/SSE targets."
+        ),
+    )
     test.add_argument(
         "--command",
         dest="command",

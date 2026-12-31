@@ -698,6 +698,13 @@ verity scan --schema-file vendor_tools.json --toxic-flows --fail-on-findings
 verity test --url http://127.0.0.1:8000/sse --bearer-token "$TOKEN" --header "X-Tenant: acme" --identify-as claude-desktop --detect-bait-and-switch
 ```
 
+- **MCP protocol / unadvertised-hang checks (`--protocol-checks`)**: Pass `--protocol-checks` to `verity test --url` or `verity scan --live-probe` to enable active MCP protocol validation (DNS rebinding, legacy stateful protocol, and unadvertised-hang probes) against HTTP/SSE endpoints. The flag is off by default and is only forwarded to the DAST prober when explicitly set.
+
+```bash
+verity scan --config-file .mcp.json --live-probe --protocol-checks
+verity test --url http://127.0.0.1:8000/sse --protocol-checks
+```
+
 ### Tier 2 Active DAST Probes (`--active-probe`, `--canary-collection`)
 
 `verity test` extends its single-turn Tier 1 probes with opt-in Tier 2 active DAST checks. Enabling them requires a canary marker scope, so the two flags always travel together:
