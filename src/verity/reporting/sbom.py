@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.metadata
 import json
 import re
 import uuid
@@ -73,6 +74,14 @@ _REACHABILITY_STATE: dict[str, str] = {
     "UNREACHABLE_IMPORT": "not_affected",
     "UNKNOWN": "unknown",
 }
+
+
+def _verity_core_version() -> str:
+    """Return installed verity-redteam-core version, falling back to package version."""
+    try:
+        return importlib.metadata.version("verity-redteam-core")
+    except importlib.metadata.PackageNotFoundError:
+        return verity.__version__
 
 
 def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
@@ -402,7 +411,7 @@ def render_scan_cyclonedx(
                 {
                     "vendor": "Verity",
                     "name": "Verity MCP Security Scanner",
-                    "version": verity.__version__,
+                    "version": _verity_core_version(),
                 }
             ],
         },
@@ -463,7 +472,7 @@ def render_scan_spdx(
             "created": datetime.now(UTC)
             .isoformat()
             .replace("+00:00", "Z"),
-            "creators": [f"Tool: Verity-{verity.__version__}"],
+            "creators": [f"Tool: Verity-{_verity_core_version()}"],
         },
         "packages": packages,
         "relationships": relationships,
