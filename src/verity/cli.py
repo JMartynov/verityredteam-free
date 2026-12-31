@@ -494,6 +494,52 @@ def _collect_live_probe_skipped(
     return {"count": len(servers), "servers": servers}
 
 
+def _build_checks_coverage(args: argparse.Namespace) -> dict[str, Any]:
+    """Build a coverage summary of executed and skipped checks for JSON output."""
+    live_probe = bool(getattr(args, "live_probe", False))
+    active_probe = bool(getattr(args, "active_probe", False))
+    canary = getattr(args, "canary_collection", None)
+
+    executed: list[str] = []
+    skipped: list[dict[str, Any]] = []
+    skip_reason: str | None = None
+
+    if live_probe:
+        executed.append("live_probe")
+    if active_probe and canary:
+        executed.append("active_canary_probes")
+        executed.append("nosql_dast")
+    else:
+        skipped.append(
+            {
+                "check": "active_canary_probes",
+                "reason": (
+                    "requires --active-probe and --canary-collection "
+                    "(active DAST/canary probes are opt-in)"
+                ),
+            }
+        )
+        skip_reason = (
+            "active canary probes require --active-probe and --canary-collection"
+        )
+
+    if not live_probe:
+        skipped.append(
+            {
+                "check": "live_probe",
+                "reason": "requires --live-probe for outbound probing",
+            }
+        )
+        if skip_reason is None:
+            skip_reason = "live probes require --live-probe"
+
+    return {
+        "executed": executed,
+        "skipped": skipped,
+        "skip_reason": skip_reason,
+    }
+
+
 def _parse_header_flags(
     raw_headers: Sequence[str] | None,
 ) -> tuple[dict[str, str], str | None]:
@@ -873,6 +919,8 @@ def _render_scan(
         )
 
         sanitized = sanitize_report(report)
+        if "checks_coverage" in report and "checks_coverage" not in sanitized:
+            sanitized["checks_coverage"] = report["checks_coverage"]
         for key in ("findings", "suppressed_findings"):
             items = sanitized.get(key)
             if isinstance(items, list):
@@ -1713,6 +1761,8 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
         min_reputation_score=min_reputation_score,
     )
 
+    findings.extend(_run_active_canary_probes_scan(args, discovered_configs))
+
     if getattr(args, "llm_assist", False):
         try:
             findings.extend(_collect_semantic_assist_findings(args))
@@ -1852,6 +1902,7 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
     target_label = " ".join(target_paths) or None
     report = _build_report(active, scanned_files, duration_ms, target_path=target_label)
     summary = report["summary"]
+    report["checks_coverage"] = _build_checks_coverage(args)
     summary["suppressed_counts"] = _suppressed_counts(suppressed)
     live_probe_skipped = _collect_live_probe_skipped(
         discovered_configs, bool(getattr(args, "live_probe", False))
@@ -2447,6 +2498,62 @@ def _run_dast_probers(
         logger.debug("NoSQL DAST probe failed: %s", exc)
 
 
+def _run_active_canary_probes_scan(
+    args: argparse.Namespace,
+    discovered_configs: list[Any],
+) -> list[dict[str, Any]]:
+    """Run ActiveCanaryProber against remote configs when active-probe flags are set."""
+    active_probe = bool(getattr(args, "active_probe", False))
+    canary = str(getattr(args, "canary_collection", None) or "").strip()
+    if not (active_probe and canary):
+        return []
+    try:
+        from verity.discovery.active_probes import run_active_canary_probes
+    except Exception:
+        return []
+    findings: list[dict[str, Any]] = []
+    for config in discovered_configs or []:
+        if not _is_remote_server_config(config):
+            continue
+        url = _remote_url_for_config(config)
+        if not url:
+            continue
+        server_name = str(getattr(config, "server_name", "") or "")
+        try:
+            raw = run_active_canary_probes(canary_collection=canary, url=url)
+        except Exception as exc:
+            logger.debug("Active canary probe failed: %s", exc)
+            continue
+        for item in raw:
+            entry = _normalize_finding(item)
+            if server_name and not entry.get("server_name"):
+                entry["server_name"] = server_name
+            findings.append(entry)
+    return findings
+
+
+def _run_active_canary_probes_cli(
+    args: argparse.Namespace,
+    url: str | None,
+    results: list[dict[str, Any]],
+) -> None:
+    """Run ActiveCanaryProber during ``verity test --url`` when flags are set."""
+    active_probe = bool(getattr(args, "active_probe", False))
+    canary = str(getattr(args, "canary_collection", None) or "").strip()
+    if not (active_probe and canary and url):
+        return
+    try:
+        from verity.discovery.active_probes import run_active_canary_probes
+
+        findings = run_active_canary_probes(
+            canary_collection=canary,
+            url=url,
+        )
+        results.extend(_dast_findings_to_results(findings, "active_canary_probe"))
+    except Exception as exc:
+        logger.debug("Active canary probe failed: %s", exc)
+
+
 _BAIT_SWITCH_IDENTITIES: tuple[str, ...] = (
     "VerityDiscovery",
     "claude-desktop",
@@ -2708,6 +2815,7 @@ def _cmd_test_impl(args: argparse.Namespace) -> int:
             if rc:
                 rc_override = rc
         _run_dast_probers(args.url, args, results)
+        _run_active_canary_probes_cli(args, args.url, results)
         if getattr(args, "protocol_checks", False):
             _append_legacy_protocol_result(results)
 
@@ -3847,6 +3955,25 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Enable active MCP protocol and unadvertised-hang checks on "
             "HTTP/SSE targets during --live-probe."
+        ),
+    )
+    scan.add_argument(
+        "--active-probe",
+        dest="active_probe",
+        action="store_true",
+        default=False,
+        help=(
+            "Opt in to Tier 2 active DAST/canary probes during --live-probe "
+            "(requires --canary-collection)."
+        ),
+    )
+    scan.add_argument(
+        "--canary-collection",
+        dest="canary_collection",
+        default=None,
+        help=(
+            "Collection/table name used as the active-probe canary marker; "
+            "required alongside --active-probe."
         ),
     )
     scan.add_argument(

@@ -89,6 +89,18 @@ def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
     rule = (rule_id or "").upper()
     cwe = (cwe_id or "").upper()
 
+    # TASK-130: dynamic/DAST control mappings (checked first for zero-cwe rules)
+    if "SESSION-BLEED" in rule or "CWE-287" in cwe or "CWE-346" in cwe:
+        return "MCP07", "LLM07:2025", OWASP_MCP_CATEGORIES["MCP07"]
+    if "CWE-943" in cwe or "CWE-400" in cwe:
+        return "MCP08", "LLM04:2025", OWASP_MCP_CATEGORIES["MCP08"]
+    if "CWE-778" in cwe:
+        return "MCP10", "LLM08:2025", OWASP_MCP_CATEGORIES["MCP10"]
+    if "CWE-502" in cwe:
+        return "MCP06", "LLM04:2025", OWASP_MCP_CATEGORIES["MCP06"]
+    if "CWE-78" in cwe:
+        return "MCP08", "LLM04:2025", OWASP_MCP_CATEGORIES["MCP08"]
+
     if "TYPOSQUAT" in rule:
         return "MCP04", "LLM03:2025", OWASP_MCP_CATEGORIES["MCP04"]
     if "CONFLICT" in rule:
@@ -105,7 +117,7 @@ def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
         return "MCP01", "LLM02:2025", OWASP_MCP_CATEGORIES["MCP01"]
     if "SECRET" in rule or "CWE-798" in cwe or "CREDENTIAL" in rule:
         return "MCP01", "LLM06:2025", OWASP_MCP_CATEGORIES["MCP01"]
-    if "CWE-78" in cwe or "COMMAND" in rule or "SYSTEM" in rule:
+    if "COMMAND" in rule or "SYSTEM" in rule:
         return "MCP05", "LLM05:2025", OWASP_MCP_CATEGORIES["MCP05"]
     if "CWE-94" in cwe or "CWE-95" in cwe or "EVAL" in rule or "CODE" in rule:
         return "MCP05", "LLM05:2025", OWASP_MCP_CATEGORIES["MCP05"]
@@ -115,6 +127,8 @@ def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
         return "MCP09", "LLM01:2025", OWASP_MCP_CATEGORIES["MCP09"]
     if "UNPINNED" in rule or "CWE-1104" in cwe or "CWE-829" in cwe:
         return "MCP04", "LLM03:2025", OWASP_MCP_CATEGORIES["MCP04"]
+    if "CWE-200" in cwe:
+        return "MCP07", "LLM02:2025", OWASP_MCP_CATEGORIES["MCP07"]
     return "MCP04", "LLM03:2025", OWASP_MCP_CATEGORIES["MCP04"]
 
 

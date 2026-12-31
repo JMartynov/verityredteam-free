@@ -707,13 +707,14 @@ verity test --url http://127.0.0.1:8000/sse --protocol-checks
 
 ### Tier 2 Active DAST Probes (`--active-probe`, `--canary-collection`)
 
-`verity test` extends its single-turn Tier 1 probes with opt-in Tier 2 active DAST checks. Enabling them requires a canary marker scope, so the two flags always travel together:
+`verity test` and `verity scan --live-probe` extend their single-turn Tier 1 probes with opt-in Tier 2 active DAST checks. Enabling them requires a canary marker scope, so the two flags always travel together:
 
-- **`--active-probe`** — enable Tier 2 active DAST probes during `verity test` (requires `--canary-collection`).
+- **`--active-probe`** — enable Tier 2 active DAST/canary probes during `verity test` or `verity scan --live-probe` (requires `--canary-collection`).
 - **`--canary-collection`** — collection or table name used as the active-probe canary marker; required alongside `--active-probe`.
 
 ```bash
 verity test --url http://127.0.0.1:8000/sse --active-probe --canary-collection canary_table
+verity scan --path . --live-probe --active-probe --canary-collection verity_canary
 ```
 
 Active DAST results are `MCP06`–`MCP10` findings that are **dynamically fed into compliance reporting**: OWASP MCP Top 10 scorecards (`--compliance owasp-mcp-top-10`) and SBOM compliance output reflect the executed probes, moving covered controls out of `not_applicable_static` into `tested_passed` or `tested_failed`.
