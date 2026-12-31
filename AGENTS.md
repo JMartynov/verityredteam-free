@@ -13,8 +13,8 @@
 
 ### Core Product Principles
 1. **5-Second Magic Moment (Zero Docker, Zero API Keys)**:
-   - `verity scan`: Audits 9 local AI client configs (Claude Desktop, Cursor, VS Code Cline/Roo, Windsurf, Zed, Continue, LibreChat, workspace `.mcp.json`) for leaked secrets, screens MCP tool schemas with the 13-rule `StaticRuleEvaluator` (<0.2ms/tool), fingerprints servers against 3,903+ passports (`mcp-fingerprints`), and checks 508+ OSV advisories (`mcp-vulnerabilities`).
-   - `verity test`: Probes local `stdio` or `HTTP/SSE` MCP servers deterministically and includes 4 zero-Docker in-memory demo targets (`verity test --demo`).
+   - `verity scan`: Audits 9 local AI client configs (Claude Desktop, Cursor, VS Code Cline/Roo, Windsurf, Zed, Continue, LibreChat, workspace `.mcp.json`) for leaked secrets, screens MCP tool schemas with the 17-rule `StaticRuleEvaluator` (<0.2ms/tool), fingerprints servers against 3,903+ passports (`mcp-fingerprints`), and checks 508+ OSV advisories (`mcp-vulnerabilities`).
+   - `verity test`: Probes local `stdio` or `HTTP/SSE` MCP servers deterministically and includes 4 zero-Docker in-memory demo targets (`verity test --demo`). Opt-in Tier 2 active DAST canary probes (`--active-probe` with `--canary-collection <name>`, accepted by both `verity test` and `verity scan --live-probe`) run the NoSQL-injection, bounds-bypass, credential/URI-redaction, and dual-session connect-isolation probes; their `MCP06`–`MCP10` results are promoted out of `not_applicable_static` in compliance scorecards, and both commands emit a `checks_coverage` (`executed` / `skipped` / `skip_reason`) block in JSON output.
    - `verity serve`: Runs the zero-framework pure-stdlib JSON-RPC 2.0 MCP server so external IDE agents (Antigravity, Cursor, Claude Desktop, Codex) can invoke `verity_security_scan` and `verity_database_guard`.
 2. **Clean Open-Core Plugin Boundary (Method 1)**:
    - Discovers commercial extensions dynamically via `importlib.metadata.entry_points(group="verity.plugins")` in `src/verity/mcp_server/plugin_loader.py`.
