@@ -403,3 +403,41 @@ def test_ac_130_5_paired_benign_control() -> None:
     assert "list_connections" in called
     query_called = called & {"find", "aggregate", "query"}
     assert query_called, f"query probes were not attempted: {called}"
+
+
+def test_scan_active_probe_requires_live_probe(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """AC-130.6: scan --active-probe without --live-probe fails closed."""
+    from verity.cli import main
+    from verity.discovery import active_probes
+
+    calls: list[dict[str, Any]] = []
+
+    def _record(*args: Any, **kwargs: Any) -> list[dict[str, Any]]:
+        calls.append({"args": args, "kwargs": kwargs})
+        return []
+
+    monkeypatch.setattr(
+        active_probes, "run_active_canary_probes", _record, raising=False
+    )
+
+    clean = tmp_path / "clean.py"
+    clean.write_text("x = 1\n", encoding="utf-8")
+
+    rc = main(
+        [
+            "scan",
+            "--path",
+            str(clean),
+            "--active-probe",
+            "--canary-collection",
+            "canary.docs",
+        ]
+    )
+    captured = capsys.readouterr()
+    assert rc == 2
+    assert "--active-probe requires --live-probe" in captured.err
+    assert calls == []

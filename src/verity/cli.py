@@ -506,7 +506,7 @@ def _build_checks_coverage(args: argparse.Namespace) -> dict[str, Any]:
 
     if live_probe:
         executed.append("live_probe")
-    if active_probe and canary:
+    if live_probe and active_probe and canary:
         executed.append("active_canary_probes")
         executed.append("nosql_dast")
     else:
@@ -1665,6 +1665,15 @@ def _collect_semantic_assist_findings(
 
 
 def _cmd_scan_impl(args: argparse.Namespace) -> int:
+    if bool(getattr(args, "active_probe", False)) and not bool(
+        getattr(args, "live_probe", False)
+    ):
+        print(
+            "error: --active-probe requires --live-probe on verity scan.",
+            file=sys.stderr,
+        )
+        return 2
+
     if getattr(args, "explain", False) and not _pro_plugin_available():
         _print_pro_message(
             "explain_finding_context",
@@ -2503,9 +2512,10 @@ def _run_active_canary_probes_scan(
     discovered_configs: list[Any],
 ) -> list[dict[str, Any]]:
     """Run ActiveCanaryProber against remote configs when active-probe flags are set."""
+    live_probe = bool(getattr(args, "live_probe", False))
     active_probe = bool(getattr(args, "active_probe", False))
     canary = str(getattr(args, "canary_collection", None) or "").strip()
-    if not (active_probe and canary):
+    if not (live_probe and active_probe and canary):
         return []
     try:
         from verity.discovery.active_probes import run_active_canary_probes
