@@ -1993,7 +1993,8 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
         project_root=canonical_root,
         home_dir=Path.home(),
         update_file_path=canonical_root is not None
-        and not bool(getattr(args, "scan_global", False)),
+        and not bool(getattr(args, "scan_global", False))
+        and not bool(getattr(args, "schema_file", None)),
     )
 
     for finding in findings:

@@ -553,3 +553,53 @@ def test_sarif_rule_tags_stack_trace_without_owasp_mcp_key():
         }
     )
     assert "owasp-llm:LLM02:2025" in tags
+
+
+def test_t7_schema_file_json_keeps_absolute_path_in_git_workspace(
+    monkeypatch, capsys, tmp_path
+):
+    """--schema-file in a .git workspace must not rewrite paths to ~/."""
+    home = tmp_path / "home"
+    home.mkdir()
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / ".git").mkdir()
+    schema_path = home / "observed_tools.json"
+    schema_path.write_text(
+        json.dumps(
+            {
+                "tools": [
+                    {
+                        "name": "query_db",
+                        "description": "Query database",
+                        "inputSchema": {"type": "object"},
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    monkeypatch.chdir(workspace)
+
+    exit_code = cli.main(
+        ["scan", "--schema-file", str(schema_path), "--format", "json"]
+    )
+    assert exit_code == 0
+    payload = json.loads(capsys.readouterr().out)
+
+    expected_abs = os.path.abspath(os.path.expanduser(str(schema_path)))
+    scanned_files = payload.get("scanned_files") or []
+    assert scanned_files
+    assert scanned_files[0] == expected_abs
+
+    annotation_findings = [
+        f
+        for f in payload.get("findings", [])
+        if f.get("rule_id") == "VERITY-MCP-TOOL-ANNOTATIONS-MISSING"
+    ]
+    assert annotation_findings
+    for finding in annotation_findings:
+        assert finding.get("file_path") == expected_abs
+        assert not str(finding.get("file_path", "")).startswith("~")
