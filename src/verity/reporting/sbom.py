@@ -77,11 +77,24 @@ _REACHABILITY_STATE: dict[str, str] = {
 
 
 def _verity_core_version() -> str:
-    """Return installed verity-redteam-core version, falling back to package version."""
+    """Return installed verity-redteam-core version, falling back to package version.
+
+    When the source tree carries a newer ``verity.__version__`` than the
+    installed distribution (a common dev/PYTHONPATH setup), prefer the
+    source-tree version so that every exporter reports the same value.
+    """
     try:
-        return importlib.metadata.version("verity-redteam-core")
+        installed = importlib.metadata.version("verity-redteam-core")
     except importlib.metadata.PackageNotFoundError:
         return verity.__version__
+    try:
+        from packaging.version import parse as _parse_version
+
+        if _parse_version(verity.__version__) > _parse_version(installed):
+            return verity.__version__
+    except Exception:  # pragma: no cover - defensive
+        pass
+    return installed
 
 
 def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
@@ -139,6 +152,8 @@ def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
         return "", "LLM02:2025", "Sensitive Information Disclosure"
     if "CWE-200" in cwe:
         return "MCP07", "LLM02:2025", OWASP_MCP_CATEGORIES["MCP07"]
+    if "LOOPBACK-DEV" in rule:
+        return "", "", ""
     return "MCP04", "LLM03:2025", OWASP_MCP_CATEGORIES["MCP04"]
 
 

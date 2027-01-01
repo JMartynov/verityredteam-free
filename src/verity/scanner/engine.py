@@ -43,7 +43,18 @@ SEVERITY_ORDER = {
 }
 
 VALID_SCANNERS: frozenset[str] = frozenset(
-    {"all", "config", "vuln", "secret", "ast", "taint", "typosquat", "conflict"}
+    {
+        "all",
+        "config",
+        "vuln",
+        "secret",
+        "ast",
+        "taint",
+        "typosquat",
+        "conflict",
+        "protocol",
+        "dast",
+    }
 )
 
 DEFAULT_OFFLINE_SCANNERS: frozenset[str] = frozenset(

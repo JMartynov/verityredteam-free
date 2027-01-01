@@ -57,7 +57,7 @@ def _finding(
         "title": title,
         "message": message,
         "file_path": url,
-        "line_number": "-",
+        "line_number": None,
         "server_name": server_name,
         "source": "PROTOCOL",
         "remediation": remediation,

@@ -913,7 +913,7 @@ def _draft_to_finding(
         "tool_name": tool_name,
         "server_name": tool_name,
         "file_path": "",
-        "line_number": "-",
+        "line_number": None,
         "remediation": (
             "Manually review the tool for the reported semantic mismatch."
         ),

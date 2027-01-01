@@ -280,14 +280,20 @@ def _sarif_rule_tags(finding: dict[str, Any]) -> list[str]:
     rule_id = str(finding.get("rule_id") or "")
     cwe_id = str(finding.get("cwe_id") or finding.get("cwe") or "")
     mcp_id = str(finding.get("owasp_mcp_id") or "")
-    if not mcp_id and rule_id:
+    llm_id = str(finding.get("owasp_llm_id") or "")
+    if (not mcp_id or not llm_id) and rule_id:
         enriched = enrich_findings_with_owasp(
             [{"rule_id": rule_id, "cwe_id": cwe_id}]
         )[0]
-        mcp_id = str(enriched.get("owasp_mcp_id") or "")
+        if not mcp_id:
+            mcp_id = str(enriched.get("owasp_mcp_id") or "")
+        if not llm_id:
+            llm_id = str(enriched.get("owasp_llm_id") or "")
     tags: list[str] = []
     if mcp_id:
         tags.append(f"owasp-mcp-top-10:{mcp_id}")
+    if llm_id:
+        tags.append(f"owasp-llm:{llm_id}")
     if cwe_id:
         tags.append(f"cwe:{cwe_id}")
     return tags
@@ -314,6 +320,8 @@ def _scanner_for_finding(finding: dict[str, Any]) -> str:
         return "conflict"
     if rule.startswith("VERITY-STATIC-") or rule.startswith("SEC-STATIC-"):
         return "config"
+    if rule.startswith("VERITY-MCP-"):
+        return "config"
     source = str(finding.get("source") or "").upper()
     if source == "DAST":
         return "dast"
@@ -329,11 +337,27 @@ def _filter_findings_by_scanners(
     """Filter findings to those attributed to an explicitly selected scanner."""
     if not scanner_set or "all" in scanner_set:
         return findings
-    return [
-        finding
-        for finding in findings
-        if _scanner_for_finding(finding) in scanner_set
-    ]
+    selected = set(scanner_set)
+    retained: list[dict[str, Any]] = []
+    for finding in findings:
+        scanner = _scanner_for_finding(finding)
+        if scanner in selected:
+            retained.append(finding)
+            continue
+        source = str(finding.get("source") or "").upper()
+        if source != "PROTOCOL":
+            continue
+        if "protocol" in selected:
+            retained.append(finding)
+            continue
+        if "vuln" in selected:
+            cwe = str(
+                finding.get("cwe_id") or finding.get("cwe") or ""
+            ).strip()
+            severity = _as_severity(finding.get("severity"))
+            if cwe and severity in ("MEDIUM", "HIGH", "CRITICAL"):
+                retained.append(finding)
+    return retained
 
 
 def _stdlib_sarif_exporter(report: dict[str, Any]) -> dict[str, Any]:
@@ -912,7 +936,7 @@ def _normalize_finding(record: Any) -> dict[str, Any]:
                 "server_name",
             )
         ),
-        "line_number": _field(data, "line_number", "line", default="-") or "-",
+        "line_number": _field(data, "line_number", "line", default=None),
         "remediation": str(_field(data, "remediation")),
     }
     for key in (
@@ -940,15 +964,27 @@ def _normalize_finding(record: Any) -> dict[str, Any]:
     vulnerable_tools = data.get("vulnerable_tools")
     if not vulnerable_tools:
         vulnerable_tools = getattr(record, "vulnerable_tools", None)
+    if not vulnerable_tools:
+        vulnerable_tools = data.get("affected_tools")
     if vulnerable_tools:
         finding["affected_tools"] = [str(tool) for tool in vulnerable_tools]
     if finding.get("rule_id") == "VERITY-MCP-TOOL-ANNOTATIONS-MISSING":
         finding["title"] = "MCP Tools Missing Safety Annotations"
         finding["line_number"] = 1
+        finding["remediation"] = (
+            "Add MCP tool annotations (readOnlyHint, destructiveHint, "
+            "openWorldHint) to describe tool behaviour."
+        )
+        annotations_tools = finding.get("affected_tools") or []
+        if annotations_tools:
+            finding["message"] = (
+                f"{len(annotations_tools)} tool(s) missing annotations: "
+                f"{', '.join(str(t) for t in annotations_tools)}"
+            )
         file_path = str(finding.get("file_path") or "")
         if file_path:
-            finding["file_path"] = str(
-                Path(file_path).expanduser().resolve()
+            finding["file_path"] = os.path.abspath(
+                os.path.expanduser(file_path)
             )
         finding.pop("vulnerable_tools", None)
         finding.pop("snippet", None)
@@ -1515,7 +1551,9 @@ def _collect_schema_findings(
                     f"{joined}"
                 ),
                 "evidence": joined,
-                "file_path": str(Path(schema_file).expanduser().resolve()),
+                "file_path": os.path.abspath(
+                    os.path.expanduser(str(schema_file))
+                ),
                 "line_number": 1,
                 "remediation": (
                     "Add MCP tool annotations (readOnlyHint, "
@@ -2624,7 +2662,7 @@ def _dast_findings_to_scan_findings(
                     or "DAST probe reported a vulnerability."
                 ),
                 "file_path": url,
-                "line_number": "-",
+                "line_number": None,
                 "remediation": str(payload.get("remediation") or ""),
                 "server_name": server_name,
                 "source": "DAST",
