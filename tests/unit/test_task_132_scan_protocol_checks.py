@@ -11,6 +11,10 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from mcp_fingerprints.transport.contract import (
+    DiscoveryResult,
+    HttpExchangeDiagnostic,
+)
 
 MCP_URL = "http://127.0.0.1:8765/mcp"
 LEGACY_PROTOCOL_VERSION = "2025-03-26"
@@ -734,3 +738,328 @@ def test_scan_checks_coverage_skips_protocol_checks_for_stdio_only_target(
     assert _skip_reason_for(coverage, "protocol_checks")
     assert not called
     assert rc in (0, 1)
+
+
+class RealContractMcpHttpClient:
+    """Stand-in matching the real ``McpHttpClient`` transport contract."""
+
+    def __init__(
+        self,
+        *,
+        allow_private_ips: bool = False,
+        insecure: bool = False,
+        client_name: str = "mcp-fingerprints",
+        default_headers: dict[str, str] | None = None,
+        protocol_version: str = CURRENT_PROTOCOL_VERSION,
+        discovery_findings: list[dict[str, Any]] | None = None,
+        unadvertised_hangs: bool = False,
+        origin_status: int = 403,
+        host_status: int = 403,
+    ) -> None:
+        self.allow_private_ips = allow_private_ips
+        self.insecure = insecure
+        self.client_name = client_name
+        self.default_headers = dict(default_headers or {})
+        self.protocol_version = protocol_version
+        self.discovery_findings = list(discovery_findings or [])
+        self.unadvertised_hangs = unadvertised_hangs
+        self.origin_status = origin_status
+        self.host_status = host_status
+        self.calls: list[dict[str, Any]] = []
+
+    def _record(self, name: str, **kwargs: Any) -> None:
+        self.calls.append({"name": name, **kwargs})
+
+    def discover(
+        self,
+        url: str,
+        *,
+        headers: dict[str, str] | None = None,
+        timeout: float = 10.0,
+        probe_unadvertised: bool = False,
+    ) -> DiscoveryResult:
+        self._record(
+            "discover",
+            url=url,
+            headers=headers,
+            timeout=timeout,
+            probe_unadvertised=probe_unadvertised,
+        )
+        if probe_unadvertised and self.unadvertised_hangs:
+            raise TimeoutError("unadvertised endpoint timed out")
+        return DiscoveryResult(
+            protocol_version=self.protocol_version,
+            server_info={"name": "stub", "version": "1.0.0"},
+            findings=list(self.discovery_findings),
+        )
+
+    def call_rpc(
+        self,
+        url: str | None = None,
+        method: str = "",
+        params: dict[str, Any] | None = None,
+        *,
+        request_id: int | str | None = None,
+        headers: dict[str, str] | None = None,
+        session_id: str | None = None,
+        strip_headers: Any = None,
+        override_host: str | None = None,
+        timeout: float = 10.0,
+    ) -> dict[str, Any]:
+        self._record(
+            "call_rpc",
+            url=url,
+            method=method,
+            params=params,
+            strip_headers=strip_headers,
+            override_host=override_host,
+        )
+        if (
+            method in ("prompts/list", "resources/list")
+            and self.unadvertised_hangs
+        ):
+            raise TimeoutError(f"{method} timed out")
+        return {
+            "jsonrpc": "2.0",
+            "id": request_id or 1,
+            "result": {"ok": True},
+        }
+
+    def raw_request(
+        self,
+        url: str,
+        method: str = "POST",
+        *,
+        headers: dict[str, str] | None = None,
+        body: Any = None,
+        timeout: float = 10.0,
+        strip_headers: Any = None,
+        override_host: str | None = None,
+    ) -> HttpExchangeDiagnostic:
+        self._record(
+            "raw_request",
+            url=url,
+            method=method,
+            headers=headers,
+            body=body,
+            strip_headers=strip_headers,
+            override_host=override_host,
+        )
+        if headers and any(str(k).lower() == "origin" for k in headers):
+            return HttpExchangeDiagnostic(
+                status_code=self.origin_status,
+                body_preview="",
+                error=None,
+            )
+        if override_host is not None:
+            return HttpExchangeDiagnostic(
+                status_code=self.host_status,
+                body_preview="",
+                error=None,
+            )
+        return HttpExchangeDiagnostic(
+            status_code=200,
+            body_preview="",
+            error=None,
+        )
+
+
+_JAVA_STACKTRACE_FINDING: dict[str, Any] = {
+    "rule_id": "MCP-HTTP-STACK-TRACE-LEAK",
+    "cwe": "CWE-209",
+    "severity": "MEDIUM",
+    "indicators": ["java-stacktrace"],
+    "evidence": ["java-stacktrace"],
+    "status_code": 400,
+    "url": MCP_URL,
+}
+
+
+def _run_real_contract_checks(
+    client: RealContractMcpHttpClient,
+) -> list[dict[str, Any]]:
+    from verity.discovery.protocol_checks import run_http_protocol_checks
+
+    return list(
+        run_http_protocol_checks(
+            url=MCP_URL,
+            server_name="remote",
+            client=client,
+        )
+    )
+
+
+def test_real_contract_client_reports_all_vulnerable_rules() -> None:
+    """A vulnerable server triggers all protocol checks via the contract."""
+    client = RealContractMcpHttpClient(
+        protocol_version=LEGACY_PROTOCOL_VERSION,
+        discovery_findings=[dict(_JAVA_STACKTRACE_FINDING)],
+        unadvertised_hangs=True,
+        origin_status=200,
+        host_status=200,
+    )
+    findings = _run_real_contract_checks(client)
+    rules = _rule_ids(findings)
+    for rule in TARGET_RULES:
+        assert rule in rules, f"missing {rule}: {findings}"
+    cwes = _cwe_ids(findings)
+    for cwe in ("CWE-209", "CWE-400", "CWE-346", "CWE-1104"):
+        assert cwe in cwes, f"missing {cwe}: {findings}"
+
+    stack_findings = [
+        f
+        for f in findings
+        if f.get("rule_id") == STACK_TRACE_RULE
+    ]
+    assert len(stack_findings) == 1, stack_findings
+    assert str(stack_findings[0].get("severity")) == "MEDIUM"
+
+    legacy = [
+        f
+        for f in findings
+        if f.get("rule_id") == LEGACY_STATEFUL_RULE
+    ]
+    assert legacy, findings
+    assert str(legacy[0].get("severity")) == "INFO"
+
+    raw_calls = [
+        call for call in client.calls if call["name"] == "raw_request"
+    ]
+    origin_calls = [
+        call
+        for call in raw_calls
+        if call.get("headers")
+        and any(
+            str(key).lower() == "origin"
+            for key in call["headers"]
+        )
+    ]
+    host_calls = [
+        call
+        for call in raw_calls
+        if call.get("override_host") == "evil.example"
+    ]
+    assert origin_calls, client.calls
+    assert host_calls, client.calls
+
+
+def test_real_contract_client_clean_server_emits_no_target_rules() -> None:
+    """A strict current-protocol server produces no target findings."""
+    client = RealContractMcpHttpClient(
+        protocol_version=CURRENT_PROTOCOL_VERSION,
+        discovery_findings=[],
+        unadvertised_hangs=False,
+        origin_status=403,
+        host_status=403,
+    )
+    findings = _run_real_contract_checks(client)
+    assert not (_rule_ids(findings) & TARGET_RULES), findings
+
+
+def test_real_contract_client_legacy_and_java_stack_trace_only() -> None:
+    """Live Studio 3T shape emits legacy and stack trace only."""
+    client = RealContractMcpHttpClient(
+        protocol_version="2025-03-26",
+        discovery_findings=[dict(_JAVA_STACKTRACE_FINDING)],
+        unadvertised_hangs=False,
+        origin_status=403,
+        host_status=403,
+    )
+    findings = _run_real_contract_checks(client)
+    rules = _rule_ids(findings)
+    assert LEGACY_STATEFUL_RULE in rules
+    assert STACK_TRACE_RULE in rules
+    assert DNS_ORIGIN_RULE not in rules
+    assert DNS_HOST_RULE not in rules
+    assert UNADVERTISED_HANG_RULE not in rules
+
+    legacy = [
+        f for f in findings if f.get("rule_id") == LEGACY_STATEFUL_RULE
+    ]
+    assert str(legacy[0].get("severity")) == "INFO"
+    stack = [
+        f for f in findings if f.get("rule_id") == STACK_TRACE_RULE
+    ]
+    assert str(stack[0].get("severity")) == "MEDIUM"
+
+
+def test_real_contract_client_dns_rebinding_origin_only_via_raw_request() -> (
+    None
+):
+    """Only the accepted Origin probe yields a DNS rebinding finding."""
+    client = RealContractMcpHttpClient(
+        protocol_version=CURRENT_PROTOCOL_VERSION,
+        discovery_findings=[],
+        unadvertised_hangs=False,
+        origin_status=200,
+        host_status=403,
+    )
+    findings = _run_real_contract_checks(client)
+    rules = _rule_ids(findings)
+    assert DNS_ORIGIN_RULE in rules
+    assert DNS_HOST_RULE not in rules
+
+
+def test_real_contract_client_unadvertised_hang_deduplicated() -> None:
+    """Unadvertised timeouts yield exactly one hang finding."""
+    client = RealContractMcpHttpClient(
+        protocol_version=CURRENT_PROTOCOL_VERSION,
+        discovery_findings=[],
+        unadvertised_hangs=True,
+        origin_status=403,
+        host_status=403,
+    )
+    findings = _run_real_contract_checks(client)
+    hang_findings = [
+        f for f in findings if f.get("rule_id") == UNADVERTISED_HANG_RULE
+    ]
+    assert len(hang_findings) == 1, hang_findings
+    assert hang_findings[0].get("cwe") == "CWE-400"
+
+
+def test_real_contract_client_default_construction_keyword_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Default construction uses keyword-only ``McpHttpClient`` args."""
+    from verity.discovery import protocol_checks
+
+    created: list[RealContractMcpHttpClient] = []
+
+    class TrackingRealContractClient(RealContractMcpHttpClient):
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            if args:
+                raise TypeError(
+                    "McpHttpClient must be constructed with keywords"
+                )
+            kwargs.setdefault(
+                "protocol_version", LEGACY_PROTOCOL_VERSION
+            )
+            kwargs.setdefault("discovery_findings", [])
+            kwargs.setdefault("origin_status", 403)
+            kwargs.setdefault("host_status", 403)
+            super().__init__(**kwargs)
+            created.append(self)
+
+    transport_module = types.ModuleType("mcp_fingerprints.transport")
+    transport_module.McpHttpClient = (  # type: ignore[attr-defined]
+        TrackingRealContractClient
+    )
+    package_module = types.ModuleType("mcp_fingerprints")
+    package_module.transport = transport_module  # type: ignore[attr-defined]
+    monkeypatch.setitem(
+        sys.modules, "mcp_fingerprints.transport", transport_module
+    )
+    monkeypatch.setitem(sys.modules, "mcp_fingerprints", package_module)
+    if hasattr(protocol_checks, "McpHttpClient"):
+        monkeypatch.setattr(
+            protocol_checks,
+            "McpHttpClient",
+            TrackingRealContractClient,
+        )
+
+    findings = protocol_checks.run_http_protocol_checks(
+        url=MCP_URL,
+        server_name="remote",
+    )
+    assert created, "McpHttpClient was not constructed"
+    assert LEGACY_STATEFUL_RULE in _rule_ids(findings), findings
