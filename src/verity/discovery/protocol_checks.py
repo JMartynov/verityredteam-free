@@ -23,6 +23,7 @@ def _finding(
     server_name: str,
     remediation: str = "",
 ) -> dict[str, Any]:
+    """Build a normalized protocol-check finding payload."""
     return {
         "rule_id": rule_id,
         "cwe": cwe,
@@ -38,6 +39,7 @@ def _finding(
 
 
 def _payload(response: Any) -> dict[str, Any]:
+    """Return a dict view of ``response``, tolerating any payload shape."""
     if response is None:
         return {}
     if isinstance(response, dict):
@@ -53,6 +55,7 @@ def _payload(response: Any) -> dict[str, Any]:
 
 
 def _status_code(response: Any) -> int | None:
+    """Return the integer HTTP status code, or ``None`` when unavailable."""
     if response is None:
         return None
     code = getattr(response, "status_code", None)
@@ -65,6 +68,7 @@ def _status_code(response: Any) -> int | None:
 
 
 def _response_text(response: Any) -> str:
+    """Return the raw response text, or an empty string when absent."""
     if response is None:
         return ""
     text = getattr(response, "text", None)
@@ -72,6 +76,7 @@ def _response_text(response: Any) -> str:
 
 
 def _response_success(response: Any) -> bool:
+    """Return True when ``response`` reports a successful 2xx/ok outcome."""
     code = _status_code(response)
     if code is not None:
         return 200 <= code < 300
@@ -84,6 +89,7 @@ def _response_success(response: Any) -> bool:
 def _check_legacy_protocol(
     client: Any, url: str, server_name: str
 ) -> list[dict[str, Any]]:
+    """Emit an INFO finding when the server negotiates a legacy protocol."""
     findings: list[dict[str, Any]] = []
     try:
         response = client.discover()
@@ -116,6 +122,7 @@ def _check_legacy_protocol(
 def _check_stack_trace_leak(
     client: Any, url: str, server_name: str
 ) -> list[dict[str, Any]]:
+    """Detect a Python traceback leaked in an HTTP response body."""
     findings: list[dict[str, Any]] = []
     try:
         if hasattr(client, "call_rpc"):
@@ -159,6 +166,7 @@ def _check_stack_trace_leak(
 def _check_unadvertised_hang(
     client: Any, url: str, server_name: str
 ) -> list[dict[str, Any]]:
+    """Detect timeouts on unadvertised endpoints (single-finding dedup)."""
     findings: list[dict[str, Any]] = []
     timed_out = False
 
@@ -206,6 +214,7 @@ def _dns_rebinding_probe(
     header_value: str,
     rule_id: str,
 ) -> list[dict[str, Any]]:
+    """Emit a finding when the server accepts an untrusted header value."""
     findings: list[dict[str, Any]] = []
     headers = {header_name: header_value}
     response = None
