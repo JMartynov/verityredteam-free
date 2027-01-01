@@ -494,11 +494,17 @@ def _collect_live_probe_skipped(
     return {"count": len(servers), "servers": servers}
 
 
-def _build_checks_coverage(args: argparse.Namespace) -> dict[str, Any]:
+def _build_checks_coverage(
+    args: argparse.Namespace,
+    *,
+    protocol_checks_executed: bool | None = None,
+    protocol_checks_reason: str | None = None,
+) -> dict[str, Any]:
     """Build a coverage summary of executed and skipped checks for JSON output."""
     live_probe = bool(getattr(args, "live_probe", False))
     active_probe = bool(getattr(args, "active_probe", False))
     canary = getattr(args, "canary_collection", None)
+    protocol_checks = bool(getattr(args, "protocol_checks", False))
 
     executed: list[str] = []
     skipped: list[dict[str, Any]] = []
@@ -522,6 +528,32 @@ def _build_checks_coverage(args: argparse.Namespace) -> dict[str, Any]:
         skip_reason = (
             "active canary probes require --active-probe and --canary-collection"
         )
+
+    if protocol_checks_executed is None:
+        protocol_checks_executed = live_probe and protocol_checks
+
+    if protocol_checks_executed:
+        executed.append("protocol_checks")
+    else:
+        if protocol_checks_reason is None:
+            if not protocol_checks:
+                protocol_checks_reason = "requires --protocol-checks"
+            elif not live_probe:
+                protocol_checks_reason = (
+                    "requires --live-probe and --protocol-checks"
+                )
+            else:
+                protocol_checks_reason = (
+                    "no HTTP/SSE targets eligible for HTTP protocol checks"
+                )
+        skipped.append(
+            {
+                "check": "protocol_checks",
+                "reason": protocol_checks_reason,
+            }
+        )
+        if skip_reason is None:
+            skip_reason = protocol_checks_reason
 
     if not live_probe:
         skipped.append(
@@ -1911,7 +1943,31 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
     target_label = " ".join(target_paths) or None
     report = _build_report(active, scanned_files, duration_ms, target_path=target_label)
     summary = report["summary"]
-    report["checks_coverage"] = _build_checks_coverage(args)
+    _pc_flag = bool(getattr(args, "protocol_checks", False))
+    _lp_flag = bool(getattr(args, "live_probe", False))
+    _has_http_targets = any(
+        _is_remote_server_config(c) and bool(_remote_url_for_config(c))
+        for c in (discovered_configs or [])
+    )
+    _pc_executed: bool | None = None
+    _pc_reason: str | None = None
+    if _pc_flag:
+        if _lp_flag and _has_http_targets:
+            _pc_executed = True
+        elif not _lp_flag:
+            _pc_executed = False
+            _pc_reason = "requires --live-probe and --protocol-checks"
+        else:
+            _pc_executed = False
+            _pc_reason = (
+                "no HTTP/SSE targets (stdio-only targets do not support "
+                "HTTP protocol checks)"
+            )
+    report["checks_coverage"] = _build_checks_coverage(
+        args,
+        protocol_checks_executed=_pc_executed,
+        protocol_checks_reason=_pc_reason,
+    )
     summary["suppressed_counts"] = _suppressed_counts(suppressed)
     live_probe_skipped = _collect_live_probe_skipped(
         discovered_configs, bool(getattr(args, "live_probe", False))
@@ -2413,20 +2469,38 @@ def _collect_scan_dast_findings(
     url: str, server_name: str, protocol_checks: bool
 ) -> list[dict[str, Any]]:
     """Run ``HttpDastProber`` for a remote server during ``--live-probe``."""
+    findings: list[dict[str, Any]] = []
+
     try:
         from mcp_vulnerabilities import probe as dast_probe
     except Exception:
-        return []
-    http_cls = getattr(dast_probe, "HttpDastProber", None)
-    if http_cls is None:
-        return []
-    try:
-        prober = _make_http_dast_prober(http_cls, protocol_checks)
-        raw = _execute_dast_probe(prober, url, protocol_checks)
-    except Exception as exc:
-        logger.debug("HTTP DAST probe failed: %s", exc)
-        return []
-    return _dast_findings_to_scan_findings(raw, server_name, url)
+        dast_probe = None
+
+    if dast_probe is not None:
+        http_cls = getattr(dast_probe, "HttpDastProber", None)
+        if http_cls is not None:
+            try:
+                prober = _make_http_dast_prober(http_cls, protocol_checks)
+                raw = _execute_dast_probe(prober, url, protocol_checks)
+                findings.extend(
+                    _dast_findings_to_scan_findings(raw, server_name, url)
+                )
+            except Exception as exc:
+                logger.debug("HTTP DAST probe failed: %s", exc)
+
+    if protocol_checks:
+        try:
+            from verity.discovery.protocol_checks import (
+                run_http_protocol_checks,
+            )
+
+            findings.extend(
+                run_http_protocol_checks(url=url, server_name=server_name)
+            )
+        except Exception as exc:
+            logger.debug("Protocol checks failed: %s", exc)
+
+    return findings
 
 
 def _dast_findings_to_results(
