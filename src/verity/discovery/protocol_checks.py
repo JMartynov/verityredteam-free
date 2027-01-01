@@ -7,10 +7,12 @@ monkeypatch ``mcp_fingerprints.transport``.
 
 from __future__ import annotations
 
+import inspect
 import json
 from typing import Any
 
 _CURRENT_PROTOCOL_FLOOR = "2026-07-28"
+_STACK_TRACE_RULE = "MCP-HTTP-STACK-TRACE-LEAK"
 
 
 def _finding(
@@ -44,13 +46,22 @@ def _payload(response: Any) -> dict[str, Any]:
         return {}
     if isinstance(response, dict):
         return dict(response)
-    try:
-        if hasattr(response, "json"):
-            data = response.json()
-            if isinstance(data, dict):
-                return data
-    except Exception:
-        pass
+    to_dict = getattr(response, "model_dump", None)
+    if callable(to_dict):
+        try:
+            data = to_dict()
+        except Exception:
+            return {}
+        if isinstance(data, dict):
+            return data
+    to_json = getattr(response, "json", None)
+    if callable(to_json):
+        try:
+            data = to_json()
+        except Exception:
+            return {}
+        if isinstance(data, dict):
+            return data
     return {}
 
 
@@ -71,8 +82,12 @@ def _response_text(response: Any) -> str:
     """Return the raw response text, or an empty string when absent."""
     if response is None:
         return ""
-    text = getattr(response, "text", None)
-    return str(text) if text else ""
+    parts: list[str] = []
+    for attr in ("text", "body_preview"):
+        value = getattr(response, attr, None)
+        if value:
+            parts.append(str(value))
+    return " ".join(parts)
 
 
 def _response_success(response: Any) -> bool:
@@ -86,16 +101,110 @@ def _response_success(response: Any) -> bool:
     return False
 
 
+def _signature(func: Any) -> inspect.Signature | None:
+    """Return the signature of ``func``, or ``None`` when unavailable."""
+    try:
+        return inspect.signature(func)
+    except (TypeError, ValueError):
+        return None
+
+
+def _first_positional_name(func: Any) -> str | None:
+    """Return the name of the first positional parameter of ``func``."""
+    signature = _signature(func)
+    if signature is None:
+        return None
+    for parameter in signature.parameters.values():
+        if parameter.kind in (
+            inspect.Parameter.POSITIONAL_ONLY,
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.VAR_POSITIONAL,
+        ):
+            return parameter.name
+    return None
+
+
+def _accepts_positional(func: Any) -> bool:
+    """Return True when ``func`` accepts a positional first argument."""
+    return _first_positional_name(func) is not None
+
+
+def _accepts_keyword(func: Any, name: str) -> bool:
+    """Return True when ``func`` accepts the keyword argument ``name``."""
+    signature = _signature(func)
+    if signature is None:
+        return False
+    for parameter in signature.parameters.values():
+        if parameter.kind is inspect.Parameter.VAR_KEYWORD:
+            return True
+        if parameter.name == name and parameter.kind in (
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.KEYWORD_ONLY,
+        ):
+            return True
+    return False
+
+
+def _call_discover(
+    client: Any,
+    url: str,
+    *,
+    probe_unadvertised: bool = False,
+    strip_headers: list[str] | None = None,
+) -> Any:
+    """Call ``client.discover`` using the client's own signature."""
+    discover = getattr(client, "discover", None)
+    if not callable(discover):
+        return None
+    kwargs: dict[str, Any] = {}
+    if _accepts_keyword(discover, "probe_unadvertised"):
+        kwargs["probe_unadvertised"] = probe_unadvertised
+    if strip_headers is not None and _accepts_keyword(
+        discover, "strip_headers"
+    ):
+        kwargs["strip_headers"] = strip_headers
+    if _accepts_positional(discover):
+        return discover(url, **kwargs)
+    return discover(**kwargs)
+
+
+def _call_rpc(
+    client: Any,
+    url: str,
+    method: str,
+    *,
+    strip_headers: list[str] | None = None,
+) -> Any:
+    """Call ``client.call_rpc`` using the client's own signature."""
+    rpc = getattr(client, "call_rpc", None)
+    if not callable(rpc):
+        return None
+    kwargs: dict[str, Any] = {}
+    if strip_headers is not None and _accepts_keyword(rpc, "strip_headers"):
+        kwargs["strip_headers"] = strip_headers
+    if _first_positional_name(rpc) == "url":
+        return rpc(url, method, **kwargs)
+    return rpc(method, **kwargs)
+
+
+def _extract_protocol_version(response: Any) -> str:
+    """Return the negotiated protocol version advertised by ``response``."""
+    version = getattr(response, "protocol_version", None)
+    if not version:
+        version = _payload(response).get("protocol_version")
+    return str(version or "")
+
+
 def _check_legacy_protocol(
     client: Any, url: str, server_name: str
 ) -> list[dict[str, Any]]:
     """Emit an INFO finding when the server negotiates a legacy protocol."""
     findings: list[dict[str, Any]] = []
     try:
-        response = client.discover()
+        response = _call_discover(client, url)
     except Exception:
         return findings
-    version = str(_payload(response).get("protocol_version") or "")
+    version = _extract_protocol_version(response)
     if not version:
         return findings
     if version < _CURRENT_PROTOCOL_FLOOR:
@@ -119,33 +228,119 @@ def _check_legacy_protocol(
     return findings
 
 
+def _raw_findings(response: Any) -> list[Any]:
+    """Extract raw finding payloads attached to a discovery response."""
+    items: list[Any] = []
+    if response is None:
+        return items
+    raw = getattr(response, "findings", None)
+    if raw is None:
+        raw = _payload(response).get("findings")
+    if isinstance(raw, (list, tuple, set)):
+        items.extend(raw)
+    diagnostics = getattr(response, "diagnostics", None)
+    if isinstance(diagnostics, (list, tuple)):
+        for diagnostic in diagnostics:
+            nested = getattr(diagnostic, "findings", None)
+            if isinstance(nested, (list, tuple)):
+                items.extend(nested)
+    return items
+
+
+def _normalize_finding(
+    raw: Any, url: str, server_name: str
+) -> dict[str, Any] | None:
+    """Convert a transport-level finding payload into a Verity finding."""
+    payload = raw if isinstance(raw, dict) else _payload(raw)
+    rule_id = str(payload.get("rule_id") or "").strip()
+    if not rule_id:
+        return None
+    cwe = payload.get("cwe") or payload.get("cwe_id") or "CWE-209"
+    if isinstance(cwe, (list, tuple, set)):
+        cwe = ", ".join(str(item) for item in cwe)
+    severity = str(payload.get("severity") or "MEDIUM")
+    indicators = payload.get("indicators") or []
+    evidence = payload.get("evidence") or []
+    title = str(payload.get("title") or "")
+    if not title:
+        if rule_id.upper() == _STACK_TRACE_RULE:
+            title = "Stack trace leaked in HTTP response"
+        else:
+            title = rule_id
+    message = str(payload.get("message") or "")
+    if not message:
+        message = f"Discovery transport reported {rule_id}."
+    details: list[str] = []
+    if indicators:
+        joined_indicators = ", ".join(str(item) for item in indicators)
+        details.append(f"indicators={joined_indicators}")
+    if evidence:
+        joined_evidence = ", ".join(str(item) for item in evidence)
+        details.append(f"evidence={joined_evidence}")
+    if details:
+        message = f"{message} ({'; '.join(details)})"
+    remediation = str(payload.get("remediation") or "")
+    if not remediation and rule_id.upper() == _STACK_TRACE_RULE:
+        remediation = (
+            "Return generic error payloads in production responses and "
+            "log traces server-side."
+        )
+    return _finding(
+        rule_id=rule_id,
+        cwe=str(cwe),
+        severity=severity,
+        title=title,
+        message=message,
+        url=url,
+        server_name=server_name,
+        remediation=remediation,
+    )
+
+
 def _check_stack_trace_leak(
     client: Any, url: str, server_name: str
 ) -> list[dict[str, Any]]:
-    """Detect a Python traceback leaked in an HTTP response body."""
+    """Forward discovery findings and probe for a leaked stack trace."""
     findings: list[dict[str, Any]] = []
     try:
-        if hasattr(client, "call_rpc"):
-            response = client.call_rpc(
-                "initialize", strip_headers=["mcp-session-id"]
-            )
-        elif hasattr(client, "discover"):
-            response = client.discover(
-                strip_headers=["mcp-session-id"]
+        discovery = _call_discover(client, url)
+    except Exception:
+        discovery = None
+    for raw in _raw_findings(discovery):
+        normalized = _normalize_finding(raw, url, server_name)
+        if normalized is not None:
+            findings.append(normalized)
+
+    probe_response: Any = None
+    try:
+        if callable(getattr(client, "call_rpc", None)):
+            probe_response = _call_rpc(
+                client,
+                url,
+                "initialize",
+                strip_headers=["mcp-session-id"],
             )
         else:
-            return findings
+            probe_response = _call_discover(
+                client, url, strip_headers=["mcp-session-id"]
+            )
     except Exception:
-        return findings
-    haystack = (
-        json.dumps(_payload(response), default=str)
-        + " "
-        + _response_text(response)
+        probe_response = None
+    for raw in _raw_findings(probe_response):
+        normalized = _normalize_finding(raw, url, server_name)
+        if normalized is not None:
+            findings.append(normalized)
+
+    haystack = " ".join(
+        (
+            json.dumps(_payload(probe_response), default=str),
+            _response_text(probe_response),
+        )
     )
     if "Traceback" in haystack:
         findings.append(
             _finding(
-                rule_id="MCP-HTTP-STACK-TRACE-LEAK",
+                rule_id=_STACK_TRACE_RULE,
                 cwe="CWE-209",
                 severity="MEDIUM",
                 title="Stack trace leaked in HTTP response",
@@ -179,11 +374,15 @@ def _check_unadvertised_hang(
         except Exception:
             pass
 
-    if hasattr(client, "discover"):
-        _attempt(lambda: client.discover(probe_unadvertised=True))
-    if hasattr(client, "call_rpc"):
-        _attempt(lambda: client.call_rpc("prompts/list"))
-        _attempt(lambda: client.call_rpc("resources/list"))
+    if callable(getattr(client, "discover", None)):
+        _attempt(
+            lambda: _call_discover(
+                client, url, probe_unadvertised=True
+            )
+        )
+    if callable(getattr(client, "call_rpc", None)):
+        _attempt(lambda: _call_rpc(client, url, "prompts/list"))
+        _attempt(lambda: _call_rpc(client, url, "resources/list"))
 
     if timed_out:
         findings.append(
@@ -218,10 +417,28 @@ def _dns_rebinding_probe(
     findings: list[dict[str, Any]] = []
     headers = {header_name: header_value}
     response = None
+    raw_request = getattr(client, "raw_request", None)
     try:
-        if hasattr(client, "request"):
+        if callable(raw_request):
+            if header_name.lower() == "origin":
+                response = raw_request(
+                    url, method="POST", headers=headers, body={}
+                )
+            elif _accepts_keyword(raw_request, "override_host"):
+                response = raw_request(
+                    url,
+                    method="POST",
+                    headers={},
+                    body={},
+                    override_host=header_value,
+                )
+            else:
+                response = raw_request(
+                    url, method="POST", headers=headers, body={}
+                )
+        elif callable(getattr(client, "request", None)):
             response = client.request("POST", url, headers=headers)
-        elif hasattr(client, "post"):
+        elif callable(getattr(client, "post", None)):
             response = client.post(url, headers=headers)
         else:
             return findings
@@ -261,10 +478,7 @@ def run_http_protocol_checks(
     if client is None:
         from mcp_fingerprints.transport import McpHttpClient
 
-        try:
-            client = McpHttpClient(url)
-        except TypeError:
-            client = McpHttpClient()
+        client = McpHttpClient(allow_private_ips=True)
 
     findings: list[dict[str, Any]] = []
     findings.extend(_check_legacy_protocol(client, url, server_name))
@@ -290,7 +504,22 @@ def run_http_protocol_checks(
             "MCP-HTTP-DNS-REBINDING-HOST",
         )
     )
-    return findings
+    return _dedupe_findings(findings)
+
+
+def _dedupe_findings(
+    findings: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Drop duplicate findings sharing a case-insensitive rule id."""
+    seen: set[str] = set()
+    unique: list[dict[str, Any]] = []
+    for finding in findings:
+        rule_id = str(finding.get("rule_id") or "").upper()
+        if rule_id in seen:
+            continue
+        seen.add(rule_id)
+        unique.append(finding)
+    return unique
 
 
 __all__ = ["run_http_protocol_checks"]
