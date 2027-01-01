@@ -499,6 +499,7 @@ def _build_checks_coverage(
     *,
     protocol_checks_executed: bool | None = None,
     protocol_checks_reason: str | None = None,
+    protocol_probes: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build a coverage summary of executed and skipped checks for JSON output."""
     live_probe = bool(getattr(args, "live_probe", False))
@@ -565,10 +566,38 @@ def _build_checks_coverage(
         if skip_reason is None:
             skip_reason = "live probes require --live-probe"
 
+    if protocol_probes is None:
+        if protocol_checks_executed:
+            protocol_probes_out = {
+                "origin_check": "executed",
+                "host_check": "executed",
+                "stack_trace_check": "executed",
+                "unadvertised_methods_check": "executed",
+            }
+        else:
+            protocol_probes_out = {
+                "origin_check": "skipped",
+                "host_check": "skipped",
+                "stack_trace_check": "skipped",
+                "unadvertised_methods_check": "skipped",
+            }
+    else:
+        protocol_probes_out = {
+            "origin_check": protocol_probes.get("origin_check", "skipped"),
+            "host_check": protocol_probes.get("host_check", "skipped"),
+            "stack_trace_check": protocol_probes.get(
+                "stack_trace_check", "skipped"
+            ),
+            "unadvertised_methods_check": protocol_probes.get(
+                "unadvertised_methods_check", "skipped"
+            ),
+        }
+
     return {
         "executed": executed,
         "skipped": skipped,
         "skip_reason": skip_reason,
+        "protocol_probes": protocol_probes_out,
     }
 
 
@@ -783,7 +812,7 @@ def _normalize_finding(record: Any) -> dict[str, Any]:
     if isinstance(cwe_ids, (list, tuple)) and cwe_ids:
         cwe_id = ", ".join(str(c) for c in cwe_ids if c)
     else:
-        cwe_id = str(_field(data, "cwe_id", "cve_id"))
+        cwe_id = str(_field(data, "cwe_id", "cwe", "cve_id"))
 
     base_message = str(_field(data, "message", "description"))
     evidence = str(_field(data, "redacted_evidence", "evidence"))
@@ -1386,6 +1415,40 @@ def _collect_schema_findings(
             for match in evaluator.scan_tool(tool):
                 findings.append(_normalize_finding(match))
 
+    unannotated_tools: list[str] = []
+    for tool in tools:
+        if not isinstance(tool, dict):
+            continue
+        if not tool.get("annotations"):
+            name = str(tool.get("name") or "").strip()
+            if name:
+                unannotated_tools.append(name)
+    if unannotated_tools:
+        joined = ", ".join(unannotated_tools)
+        findings.append(
+            {
+                "rule_id": "VERITY-MCP-TOOL-ANNOTATIONS-MISSING",
+                "cwe_id": "CWE-1059",
+                "severity": "LOW",
+                "title": "MCP tool annotations missing",
+                "message": (
+                    f"{len(unannotated_tools)} tool(s) missing annotations: "
+                    f"{joined}"
+                ),
+                "evidence": joined,
+                "snippet": joined,
+                "file_path": str(schema_file),
+                "line_number": 1,
+                "remediation": (
+                    "Add MCP tool annotations (readOnlyHint, "
+                    "destructiveHint, openWorldHint) to describe tool "
+                    "behaviour."
+                ),
+                "affected_tools": list(unannotated_tools),
+                "vulnerable_tools": list(unannotated_tools),
+            }
+        )
+
     if toxic_flows:
         from verity.ucp.engine import UnknownCapabilityProfiler
         from verity.ucp.toxic_flows import ToxicFlowAnalyzer
@@ -1963,10 +2026,21 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
                 "no HTTP/SSE targets (stdio-only targets do not support "
                 "HTTP protocol checks)"
             )
+    _pc_probes: dict[str, Any] | None = None
+    if _pc_executed:
+        try:
+            from verity.discovery.protocol_checks import (
+                last_protocol_probes,
+            )
+
+            _pc_probes = last_protocol_probes() or None
+        except Exception:
+            _pc_probes = None
     report["checks_coverage"] = _build_checks_coverage(
         args,
         protocol_checks_executed=_pc_executed,
         protocol_checks_reason=_pc_reason,
+        protocol_probes=_pc_probes,
     )
     summary["suppressed_counts"] = _suppressed_counts(suppressed)
     live_probe_skipped = _collect_live_probe_skipped(

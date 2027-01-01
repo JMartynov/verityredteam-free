@@ -91,7 +91,7 @@ def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
 
     # TASK-130: dynamic/DAST control mappings (checked first for zero-cwe rules)
     if "SESSION-BLEED" in rule or "CWE-287" in cwe or "CWE-346" in cwe:
-        return "MCP07", "LLM07:2025", OWASP_MCP_CATEGORIES["MCP07"]
+        return "MCP07", "", OWASP_MCP_CATEGORIES["MCP07"]
     if "CWE-943" in cwe or "CWE-400" in cwe:
         return "MCP08", "LLM04:2025", OWASP_MCP_CATEGORIES["MCP08"]
     if "CWE-778" in cwe:
@@ -103,7 +103,7 @@ def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
 
     # TASK-133: auth / tool-annotation hygiene mappings
     if "UNAUTHENTICATED-LOOPBACK" in rule or "CWE-306" in cwe:
-        return "MCP07", "LLM07:2025", OWASP_MCP_CATEGORIES["MCP07"]
+        return "MCP07", "", OWASP_MCP_CATEGORIES["MCP07"]
     if "TOOL-ANNOTATIONS-MISSING" in rule or "CWE-1059" in cwe:
         return "MCP02", "LLM06:2025", OWASP_MCP_CATEGORIES["MCP02"]
 
@@ -147,7 +147,12 @@ def enrich_findings_with_owasp(
         new_finding: dict[str, Any] = dict(finding)
         mcp_id, llm_id, category = _rule_to_owasp(
             str(finding.get("rule_id") or finding.get("issue_id") or ""),
-            str(finding.get("cwe_id") or finding.get("cwe_ids") or ""),
+            str(
+                finding.get("cwe_id")
+                or finding.get("cwe")
+                or finding.get("cwe_ids")
+                or ""
+            ),
         )
         new_finding.setdefault("owasp_mcp_id", mcp_id)
         new_finding.setdefault("owasp_llm_id", llm_id)
@@ -196,7 +201,12 @@ def _build_control_matrix(
         if control_id not in tested_set:
             control_id = _rule_to_owasp(
                 str(finding.get("rule_id") or finding.get("issue_id") or ""),
-                str(finding.get("cwe_id") or finding.get("cwe_ids") or ""),
+                str(
+                    finding.get("cwe_id")
+                    or finding.get("cwe")
+                    or finding.get("cwe_ids")
+                    or ""
+                ),
             )[owasp_index]
         if control_id in tested_set:
             failed_ids.add(control_id)
@@ -255,7 +265,12 @@ def build_compliance_scorecard(
         if mcp_id not in categories:
             mcp_id = _rule_to_owasp(
                 str(finding.get("rule_id") or finding.get("issue_id") or ""),
-                str(finding.get("cwe_id") or finding.get("cwe_ids") or ""),
+                str(
+                    finding.get("cwe_id")
+                    or finding.get("cwe")
+                    or finding.get("cwe_ids")
+                    or ""
+                ),
             )[0]
         if mcp_id not in categories:
             mcp_id = "MCP04"
@@ -380,7 +395,11 @@ def _cyclonedx_vulns(
             "id": vuln_id,
             "analysis": {"state": state},
         }
-        cwes = _parse_cwe_ids(finding.get("cwe_id"))
+        cwes = _parse_cwe_ids(
+            finding.get("cwe_id")
+            or finding.get("cwe")
+            or finding.get("cwe_ids")
+        )
         if cwes:
             entry["cwes"] = cwes
         title = finding.get("title")

@@ -119,7 +119,7 @@ def render_scan_markdown(
                 "| {sev} | {rule} | {cwe} | {title} | {loc} | {rem} |".format(
                     sev=_cell(finding.get("severity", "INFO")),
                     rule=_cell(_field(finding, "rule_id")),
-                    cwe=_cell(_field(finding, "cwe_id")),
+                    cwe=_cell(_field(finding, "cwe_id", "cwe")),
                     title=_cell(_field(finding, "title", "message", "description")),
                     loc=_cell(f"{path}:{line}"),
                     rem=_cell(_field(finding, "remediation")),

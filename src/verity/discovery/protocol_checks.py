@@ -13,6 +13,19 @@ from typing import Any
 
 _CURRENT_PROTOCOL_FLOOR = "2026-07-28"
 _STACK_TRACE_RULE = "MCP-HTTP-STACK-TRACE-LEAK"
+_PROBE_TIMEOUT = 1.5
+
+_LAST_PROBES: dict[str, Any] = {
+    "origin_check": "skipped",
+    "host_check": "skipped",
+    "stack_trace_check": "skipped",
+    "unadvertised_methods_check": "skipped",
+}
+
+
+def last_protocol_probes() -> dict[str, Any]:
+    """Return a copy of the most recent per-probe protocol check outcomes."""
+    return dict(_LAST_PROBES)
 
 
 def _finding(
@@ -29,6 +42,7 @@ def _finding(
     return {
         "rule_id": rule_id,
         "cwe": cwe,
+        "cwe_id": cwe,
         "severity": severity,
         "title": title,
         "message": message,
@@ -151,6 +165,7 @@ def _call_discover(
     *,
     probe_unadvertised: bool = False,
     strip_headers: list[str] | None = None,
+    timeout: float | None = None,
 ) -> Any:
     """Call ``client.discover`` using the client's own signature."""
     discover = getattr(client, "discover", None)
@@ -163,6 +178,8 @@ def _call_discover(
         discover, "strip_headers"
     ):
         kwargs["strip_headers"] = strip_headers
+    if timeout is not None and _accepts_keyword(discover, "timeout"):
+        kwargs["timeout"] = timeout
     if _accepts_positional(discover):
         return discover(url, **kwargs)
     return discover(**kwargs)
@@ -174,6 +191,7 @@ def _call_rpc(
     method: str,
     *,
     strip_headers: list[str] | None = None,
+    timeout: float | None = None,
 ) -> Any:
     """Call ``client.call_rpc`` using the client's own signature."""
     rpc = getattr(client, "call_rpc", None)
@@ -182,9 +200,62 @@ def _call_rpc(
     kwargs: dict[str, Any] = {}
     if strip_headers is not None and _accepts_keyword(rpc, "strip_headers"):
         kwargs["strip_headers"] = strip_headers
+    if timeout is not None and _accepts_keyword(rpc, "timeout"):
+        kwargs["timeout"] = timeout
     if _first_positional_name(rpc) == "url":
         return rpc(url, method, **kwargs)
     return rpc(method, **kwargs)
+
+
+def _is_timeout_text(value: Any) -> bool:
+    """Return True when ``value`` mentions a timeout/timed-out condition."""
+    text = str(value or "").lower()
+    return "timed out" in text or "timeout" in text
+
+
+def _response_error_text(response: Any) -> str:
+    """Extract a textual error value from a discovery/rpc response object."""
+    if response is None:
+        return ""
+    error = getattr(response, "error", None)
+    if error is None and isinstance(response, dict):
+        error = response.get("error")
+    if error is None:
+        payload = _payload(response)
+        if isinstance(payload, dict):
+            error = payload.get("error")
+    if error is None:
+        return ""
+    if isinstance(error, str):
+        return error
+    if isinstance(error, dict):
+        return " ".join(str(value) for value in error.values())
+    return str(error)
+
+
+def _rpc_parts(result: Any) -> tuple[Any, Any]:
+    """Split an rpc result into ``(response, diagnostic)``."""
+    if isinstance(result, dict):
+        if "response" in result or "diagnostic" in result:
+            return result.get("response"), result.get("diagnostic")
+        return result, None
+    return (
+        getattr(result, "response", result),
+        getattr(result, "diagnostic", None),
+    )
+
+
+def _rpc_error_code(response: Any) -> Any:
+    """Return the JSON-RPC error ``code`` if present, else ``None``."""
+    if response is None:
+        return None
+    payload = response if isinstance(response, dict) else _payload(response)
+    error = payload.get("error") if isinstance(payload, dict) else None
+    if error is None:
+        error = getattr(response, "error", None)
+    if isinstance(error, dict):
+        return error.get("code")
+    return getattr(error, "code", None)
 
 
 def _extract_protocol_version(response: Any) -> str:
@@ -196,14 +267,22 @@ def _extract_protocol_version(response: Any) -> str:
 
 
 def _check_legacy_protocol(
-    client: Any, url: str, server_name: str
+    client: Any,
+    url: str,
+    server_name: str,
+    *,
+    discovery: Any = None,
+    use_cache: bool = False,
 ) -> list[dict[str, Any]]:
     """Emit an INFO finding when the server negotiates a legacy protocol."""
     findings: list[dict[str, Any]] = []
-    try:
-        response = _call_discover(client, url)
-    except Exception:
-        return findings
+    if use_cache:
+        response = discovery
+    else:
+        try:
+            response = _call_discover(client, url, timeout=_PROBE_TIMEOUT)
+        except Exception:
+            return findings
     version = _extract_protocol_version(response)
     if not version:
         return findings
@@ -298,15 +377,25 @@ def _normalize_finding(
 
 
 def _check_stack_trace_leak(
-    client: Any, url: str, server_name: str
+    client: Any,
+    url: str,
+    server_name: str,
+    *,
+    discovery: Any = None,
+    use_cache: bool = False,
 ) -> list[dict[str, Any]]:
     """Forward discovery findings and probe for a leaked stack trace."""
     findings: list[dict[str, Any]] = []
-    try:
-        discovery = _call_discover(client, url)
-    except Exception:
-        discovery = None
-    for raw in _raw_findings(discovery):
+    if use_cache:
+        discovery_response = discovery
+    else:
+        try:
+            discovery_response = _call_discover(
+                client, url, timeout=_PROBE_TIMEOUT
+            )
+        except Exception:
+            discovery_response = None
+    for raw in _raw_findings(discovery_response):
         normalized = _normalize_finding(raw, url, server_name)
         if normalized is not None:
             findings.append(normalized)
@@ -319,10 +408,14 @@ def _check_stack_trace_leak(
                 url,
                 "initialize",
                 strip_headers=["mcp-session-id"],
+                timeout=_PROBE_TIMEOUT,
             )
         else:
             probe_response = _call_discover(
-                client, url, strip_headers=["mcp-session-id"]
+                client,
+                url,
+                strip_headers=["mcp-session-id"],
+                timeout=_PROBE_TIMEOUT,
             )
     except Exception:
         probe_response = None
@@ -359,32 +452,74 @@ def _check_stack_trace_leak(
 
 
 def _check_unadvertised_hang(
-    client: Any, url: str, server_name: str
+    client: Any,
+    url: str,
+    server_name: str,
+    *,
+    discovery: Any = None,
+    discovery_hang: bool = False,
+    probe_discover: bool = True,
 ) -> list[dict[str, Any]]:
-    """Detect timeouts on unadvertised endpoints (single-finding dedup)."""
+    """Detect timeouts or unexpected answers on unadvertised endpoints."""
     findings: list[dict[str, Any]] = []
-    timed_out = False
+    timed_out = bool(discovery_hang)
+    unexpected_error = False
 
-    def _attempt(call: Any) -> None:
-        nonlocal timed_out
+    if probe_discover and callable(getattr(client, "discover", None)):
+        result: Any = None
         try:
-            call()
+            result = _call_discover(
+                client,
+                url,
+                probe_unadvertised=True,
+                timeout=_PROBE_TIMEOUT,
+            )
         except TimeoutError:
             timed_out = True
-        except Exception:
-            pass
+        except Exception as exc:
+            if _is_timeout_text(exc):
+                timed_out = True
+        if result is not None and _is_timeout_text(
+            _response_error_text(result)
+        ):
+            timed_out = True
+    elif (
+        not probe_discover
+        and discovery is not None
+        and _is_timeout_text(_response_error_text(discovery))
+    ):
+        timed_out = True
 
-    if callable(getattr(client, "discover", None)):
-        _attempt(
-            lambda: _call_discover(
-                client, url, probe_unadvertised=True
-            )
-        )
     if callable(getattr(client, "call_rpc", None)):
-        _attempt(lambda: _call_rpc(client, url, "prompts/list"))
-        _attempt(lambda: _call_rpc(client, url, "resources/list"))
+        for method in ("prompts/list", "resources/list"):
+            rpc_result: Any = None
+            try:
+                rpc_result = _call_rpc(
+                    client, url, method, timeout=_PROBE_TIMEOUT
+                )
+            except TimeoutError:
+                timed_out = True
+                continue
+            except Exception as exc:
+                if _is_timeout_text(exc):
+                    timed_out = True
+                continue
+            if rpc_result is None:
+                continue
+            response, diagnostic = _rpc_parts(rpc_result)
+            if diagnostic is not None and _is_timeout_text(
+                _response_error_text(diagnostic)
+            ):
+                timed_out = True
+            if response is not None and _is_timeout_text(
+                _response_error_text(response)
+            ):
+                timed_out = True
+            code = _rpc_error_code(response)
+            if code is not None and code != -32601:
+                unexpected_error = True
 
-    if timed_out:
+    if timed_out or unexpected_error:
         findings.append(
             _finding(
                 rule_id="MCP-HTTP-UNADVERTISED-HANG",
@@ -392,7 +527,8 @@ def _check_unadvertised_hang(
                 severity="MEDIUM",
                 title="Unadvertised endpoint request hangs",
                 message=(
-                    "Server hung on an unadvertised endpoint request."
+                    "Server hung or returned an unexpected error on an "
+                    "unadvertised endpoint request."
                 ),
                 url=url,
                 server_name=server_name,
@@ -420,9 +556,12 @@ def _dns_rebinding_probe(
     raw_request = getattr(client, "raw_request", None)
     try:
         if callable(raw_request):
+            extra: dict[str, Any] = {}
+            if _accepts_keyword(raw_request, "timeout"):
+                extra["timeout"] = _PROBE_TIMEOUT
             if header_name.lower() == "origin":
                 response = raw_request(
-                    url, method="POST", headers=headers, body={}
+                    url, method="POST", headers=headers, body={}, **extra
                 )
             elif _accepts_keyword(raw_request, "override_host"):
                 response = raw_request(
@@ -431,15 +570,26 @@ def _dns_rebinding_probe(
                     headers={},
                     body={},
                     override_host=header_value,
+                    **extra,
                 )
             else:
                 response = raw_request(
-                    url, method="POST", headers=headers, body={}
+                    url, method="POST", headers=headers, body={}, **extra
                 )
         elif callable(getattr(client, "request", None)):
-            response = client.request("POST", url, headers=headers)
+            request_fn = client.request
+            request_extra: dict[str, Any] = {}
+            if _accepts_keyword(request_fn, "timeout"):
+                request_extra["timeout"] = _PROBE_TIMEOUT
+            response = request_fn(
+                "POST", url, headers=headers, **request_extra
+            )
         elif callable(getattr(client, "post", None)):
-            response = client.post(url, headers=headers)
+            post_fn = client.post
+            post_extra: dict[str, Any] = {}
+            if _accepts_keyword(post_fn, "timeout"):
+                post_extra["timeout"] = _PROBE_TIMEOUT
+            response = post_fn(url, headers=headers, **post_extra)
         else:
             return findings
     except Exception:
@@ -473,6 +623,8 @@ def run_http_protocol_checks(
     url: str,
     server_name: str,
     client: Any | None = None,
+    *,
+    probes_out: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Run HTTP protocol hygiene checks against ``url`` and return findings."""
     if client is None:
@@ -480,30 +632,105 @@ def run_http_protocol_checks(
 
         client = McpHttpClient(allow_private_ips=True)
 
+    probes: dict[str, Any] = {
+        "origin_check": "skipped",
+        "host_check": "skipped",
+        "stack_trace_check": "skipped",
+        "unadvertised_methods_check": "skipped",
+    }
+
+    can_discover = callable(getattr(client, "discover", None))
+    discovery: Any = None
+    discover_hang = False
+    if can_discover:
+        try:
+            discovery = _call_discover(
+                client,
+                url,
+                probe_unadvertised=True,
+                timeout=_PROBE_TIMEOUT,
+            )
+        except TimeoutError:
+            discover_hang = True
+        except Exception as exc:
+            if _is_timeout_text(exc):
+                discover_hang = True
+        if discovery is None:
+            try:
+                discovery = _call_discover(
+                    client, url, timeout=_PROBE_TIMEOUT
+                )
+            except TimeoutError:
+                discover_hang = True
+            except Exception as exc:
+                if _is_timeout_text(exc):
+                    discover_hang = True
+        if discovery is not None and _is_timeout_text(
+            _response_error_text(discovery)
+        ):
+            discover_hang = True
+
     findings: list[dict[str, Any]] = []
-    findings.extend(_check_legacy_protocol(client, url, server_name))
-    findings.extend(_check_stack_trace_leak(client, url, server_name))
-    findings.extend(_check_unadvertised_hang(client, url, server_name))
     findings.extend(
-        _dns_rebinding_probe(
+        _check_legacy_protocol(
             client,
             url,
             server_name,
-            "Origin",
-            "https://evil.example",
-            "MCP-HTTP-DNS-REBINDING-ORIGIN",
+            discovery=discovery,
+            use_cache=can_discover,
         )
     )
-    findings.extend(
-        _dns_rebinding_probe(
-            client,
-            url,
-            server_name,
-            "Host",
-            "evil.example",
-            "MCP-HTTP-DNS-REBINDING-HOST",
-        )
+    stack_findings = _check_stack_trace_leak(
+        client,
+        url,
+        server_name,
+        discovery=discovery,
+        use_cache=can_discover,
     )
+    findings.extend(stack_findings)
+    probes["stack_trace_check"] = "finding" if stack_findings else "clean"
+
+    hang_findings = _check_unadvertised_hang(
+        client,
+        url,
+        server_name,
+        discovery=discovery,
+        discovery_hang=discover_hang,
+        probe_discover=False,
+    )
+    findings.extend(hang_findings)
+    probes["unadvertised_methods_check"] = (
+        "finding" if hang_findings else "clean"
+    )
+
+    origin_findings = _dns_rebinding_probe(
+        client,
+        url,
+        server_name,
+        "Origin",
+        "https://evil.example",
+        "MCP-HTTP-DNS-REBINDING-ORIGIN",
+    )
+    findings.extend(origin_findings)
+    probes["origin_check"] = "finding" if origin_findings else "clean"
+
+    host_findings = _dns_rebinding_probe(
+        client,
+        url,
+        server_name,
+        "Host",
+        "evil.example",
+        "MCP-HTTP-DNS-REBINDING-HOST",
+    )
+    findings.extend(host_findings)
+    probes["host_check"] = "finding" if host_findings else "clean"
+
+    _LAST_PROBES.clear()
+    _LAST_PROBES.update(probes)
+    if probes_out is not None:
+        probes_out.clear()
+        probes_out.update(probes)
+
     return _dedupe_findings(findings)
 
 
@@ -522,4 +749,4 @@ def _dedupe_findings(
     return unique
 
 
-__all__ = ["run_http_protocol_checks"]
+__all__ = ["last_protocol_probes", "run_http_protocol_checks"]

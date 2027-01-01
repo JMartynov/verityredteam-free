@@ -111,7 +111,7 @@ def render_scan_html(
                 "<tr>"
                 f"<td>{_severity_badge(finding.get('severity'))}</td>"
                 f"<td>{_e(_field(finding, 'rule_id'))}</td>"
-                f"<td>{_e(_field(finding, 'cwe_id'))}</td>"
+                f"<td>{_e(_field(finding, 'cwe_id', 'cwe'))}</td>"
                 f"<td>{_e(_field(finding, 'title', 'message', 'description'))}</td>"
                 f"<td>{_e(f'{path}:{line}')}</td>"
                 f"<td>{_e(_field(finding, 'remediation'))}</td>"
