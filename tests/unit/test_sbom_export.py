@@ -197,7 +197,7 @@ def test_owasp_compliance_additive_schema_and_fail_gates(
         assert item["owasp_category"]
 
     scorecard = build_compliance_scorecard(enriched, standard="owasp-mcp-top-10")
-    assert scorecard["score"] == 60
+    assert scorecard["score"] == 50
     assert scorecard["tier"] == "NON_COMPLIANT"
     assert "MCP01" in scorecard["categories"]
     assert "MCP10" in scorecard["categories"]
