@@ -607,16 +607,16 @@ wheels = [
 
 [[package]]
 name = "mcp-fingerprints"
-version = "1.7.0"
+version = "1.7.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "packaging" },
     { name = "pyyaml" },
     { name = "tenacity" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/36/15/3a793e52fba8c008cfcb1756f406bb61be08d4c58ac0cc9e0f6de356a074/mcp_fingerprints-1.7.0.tar.gz", hash = "sha256:feec16da66088c4d79078897e2c858c4f7e3ef5b0ddb84aac232a9b1b7760fe0", size = 9291325, upload-time = "2026-12-30T22:39:37.241Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e5/15/0703c201012b859de60a422571ecac114e128d7a1bda3ef976b23cc054ee/mcp_fingerprints-1.7.3.tar.gz", hash = "sha256:75390f052ba657beb94b4679bf27f110967def71f0b448ecc4ab4b2dd765af56", size = 9296352, upload-time = "2027-01-01T01:05:37.025Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4c/1d/f0096b853136d50f54769c5bbad452cde4f2f347724395cc9418e344a196/mcp_fingerprints-1.7.0-py3-none-any.whl", hash = "sha256:7d68b8e45bd18929ad0266ecd733532b69cccab7ce9c79f6d841528d4f3ef8a8", size = 239624, upload-time = "2026-12-30T22:39:35.607Z" },
+    { url = "https://files.pythonhosted.org/packages/cd/d5/cc95a2c9dd2c6cc5032c7a94e228bb2e11ab1dfac8d771abf722cf780dd5/mcp_fingerprints-1.7.3-py3-none-any.whl", hash = "sha256:57d12ff42d2eb8b1f5ba35d4eaf19324f4b8dcc18e4bea5c06dad12c0445a44d", size = 241509, upload-time = "2027-01-01T01:05:35.487Z" },
 ]
 
 [[package]]
@@ -1460,7 +1460,7 @@ otel = [
 requires-dist = [
     { name = "agent-client-protocol", specifier = ">=1.1.0" },
     { name = "httpx", specifier = ">=0.29.0" },
-    { name = "mcp-fingerprints", specifier = ">=1.7.0" },
+    { name = "mcp-fingerprints", specifier = ">=1.7.3" },
     { name = "mcp-vulnerabilities", specifier = ">=1.9.13" },
     { name = "mike", marker = "extra == 'dev'", specifier = ">=2.1" },
     { name = "mike", marker = "extra == 'docs'", specifier = ">=2.1" },

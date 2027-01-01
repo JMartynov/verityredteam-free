@@ -12,7 +12,7 @@ requires-python = ">=3.12,<3.15"
 dependencies = [
     "packaging>=24.0",
     "sqlglot>=25.0.0",
-    "mcp-fingerprints>=1.7.0",
+    "mcp-fingerprints>=1.7.3",
     "mcp-vulnerabilities>=1.9.13",
     "rich>=13.7.0",
     "pyyaml>=6.0",
