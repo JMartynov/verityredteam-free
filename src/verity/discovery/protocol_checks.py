@@ -586,7 +586,7 @@ def _host_attack_value(url: str) -> str:
     """Return the spoofed Host value for DNS-rebinding probes."""
     from urllib.parse import urlsplit
 
-    host = "attacker.example"
+    host = "evil.example"
     try:
         parsed = urlsplit(url)
         port = parsed.port
@@ -666,13 +666,16 @@ def _dns_rebinding_probe(
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Emit a finding when the server accepts an untrusted header value."""
     findings: list[dict[str, Any]] = []
-    override_host = (
-        header_value if header_name.lower() == "host" else None
-    )
+    override_host: str | None = None
+    if header_name.lower() == "host":
+        # ``override_host`` carries the rebinding hostname without the port;
+        # the Host header value itself keeps the port for RFC compliance.
+        override_host = header_value.split(":", 1)[0]
     response = _send_raw_request(
         client,
         url,
         {header_name: header_value},
+        body=_INITIALIZE_BODY,
         override_host=override_host,
     )
     status_code = _status_code(response)

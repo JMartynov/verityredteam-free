@@ -944,6 +944,7 @@ def _normalize_finding(record: Any) -> dict[str, Any]:
         finding["affected_tools"] = [str(tool) for tool in vulnerable_tools]
     if finding.get("rule_id") == "VERITY-MCP-TOOL-ANNOTATIONS-MISSING":
         finding["title"] = "MCP Tools Missing Safety Annotations"
+        finding["line_number"] = 1
         file_path = str(finding.get("file_path") or "")
         if file_path:
             finding["file_path"] = str(

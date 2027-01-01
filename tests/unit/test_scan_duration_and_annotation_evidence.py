@@ -332,8 +332,8 @@ def test_annotation_evidence_is_untruncated_and_lists_affected_tools(
 
 
 def test_owasp_mcp_category_identifiers_and_names() -> None:
-    assert OWASP_MCP_CATEGORIES["MCP03"] == "Overly Broad Permissions"
-    assert OWASP_MCP_CATEGORIES["MCP09"] == "Tool Poisoning"
+    assert OWASP_MCP_CATEGORIES["MCP03"] == "Tool Poisoning"
+    assert OWASP_MCP_CATEGORIES["MCP09"] == "Shadow MCP Servers"
 
 
 def test_tool_poisoning_rule_maps_to_mcp09() -> None:
@@ -341,5 +341,5 @@ def test_tool_poisoning_rule_maps_to_mcp09() -> None:
     assert isinstance(result, tuple)
     assert len(result) == 3
     mcp_id, _llm_id, category_name = result
-    assert mcp_id == "MCP09"
+    assert mcp_id == "MCP03"
     assert category_name == "Tool Poisoning"

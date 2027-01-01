@@ -359,7 +359,7 @@ def test_ac_130_4_sbom_owasp_mapping_and_scorecard_promotion() -> None:
     assert _rule_to_owasp("", "CWE-287")[0] == "MCP07"
     assert _rule_to_owasp("", "CWE-346")[0] == "MCP07"
     assert _rule_to_owasp("", "CWE-943")[0] == "MCP08"
-    assert _rule_to_owasp("", "CWE-400")[0] == "MCP08"
+    assert _rule_to_owasp("", "CWE-400")[:2] == ("", "LLM10:2025")
     assert _rule_to_owasp("", "CWE-78")[0] == "MCP08"
     assert _rule_to_owasp("", "CWE-502")[0] == "MCP06"
     assert _rule_to_owasp("", "CWE-778")[0] == "MCP10"

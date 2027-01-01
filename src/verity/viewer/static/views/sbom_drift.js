@@ -11,16 +11,16 @@ import {
 } from "../dom.js";
 
 const MCP_LABELS = {
-  MCP01: "Insecure Credential Management",
-  MCP02: "Excessive Agency",
-  MCP03: "Overly Broad Permissions",
-  MCP04: "Supply Chain Compromise",
-  MCP05: "Command Injection",
-  MCP06: "Insecure Deserialization",
-  MCP07: "Authentication Bypass",
-  MCP08: "Insufficient Sandboxing",
-  MCP09: "Tool Poisoning",
-  MCP10: "Insufficient Logging & Monitoring",
+  MCP01: "Token Mismanagement & Secret Exposure",
+  MCP02: "Privilege Escalation via Scope Creep",
+  MCP03: "Tool Poisoning",
+  MCP04: "Software Supply Chain Attacks & Dependency Tampering",
+  MCP05: "Command Injection & Execution",
+  MCP06: "Intent Flow Subversion",
+  MCP07: "Insufficient Authentication & Authorization",
+  MCP08: "Lack of Audit and Telemetry",
+  MCP09: "Shadow MCP Servers",
+  MCP10: "Context Injection & Over-Sharing",
 };
 
 function tierFor(score) {

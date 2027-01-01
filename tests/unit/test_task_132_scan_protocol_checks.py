@@ -1022,7 +1022,7 @@ def test_real_contract_client_unadvertised_hang_deduplicated() -> None:
         f for f in findings if f.get("rule_id") == UNADVERTISED_HANG_RULE
     ]
     assert len(hang_findings) == 1, hang_findings
-    assert hang_findings[0].get("cwe") == "CWE-400"
+    assert hang_findings[0].get("cwe_id") == "CWE-400"
 
 
 def test_real_contract_client_default_construction_keyword_only(

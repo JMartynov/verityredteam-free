@@ -114,7 +114,7 @@ def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
     if "CONFLICT" in rule:
         return "MCP03", "LLM00", OWASP_MCP_CATEGORIES["MCP03"]
     if "POISON" in rule:
-        return "MCP09", "LLM00", OWASP_MCP_CATEGORIES["MCP09"]
+        return "MCP03", "LLM00", OWASP_MCP_CATEGORIES["MCP03"]
     if "BOLA" in rule or "CWE-862" in cwe:
         return "MCP02", "LLM06:2025", OWASP_MCP_CATEGORIES["MCP02"]
     if "TRAVERSAL" in rule or "CWE-22" in cwe:
@@ -132,11 +132,11 @@ def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
     if "CWE-89" in cwe or "SQL" in rule:
         return "MCP05", "LLM05:2025", OWASP_MCP_CATEGORIES["MCP05"]
     if "INJECT" in rule or "PROMPT" in rule or "CWE-74" in cwe:
-        return "MCP09", "LLM01:2025", OWASP_MCP_CATEGORIES["MCP09"]
+        return "MCP06", "LLM01:2025", OWASP_MCP_CATEGORIES["MCP06"]
     if "UNPINNED" in rule or "CWE-1104" in cwe or "CWE-829" in cwe:
         return "MCP04", "LLM03:2025", OWASP_MCP_CATEGORIES["MCP04"]
     if "CWE-209" in cwe:
-        return "MCP01", "LLM02:2025", "Sensitive Information Disclosure"
+        return "", "LLM02:2025", "Sensitive Information Disclosure"
     if "CWE-200" in cwe:
         return "MCP07", "LLM02:2025", OWASP_MCP_CATEGORIES["MCP07"]
     return "MCP04", "LLM03:2025", OWASP_MCP_CATEGORIES["MCP04"]

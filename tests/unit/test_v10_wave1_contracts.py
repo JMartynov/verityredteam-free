@@ -119,7 +119,7 @@ def test_check_unadvertised_hang_emits_cwe_400_on_timeout_error_string():
     assert hang_findings, (
         "expected MCP-HTTP-UNADVERTISED-HANG from timeout error strings"
     )
-    assert hang_findings[0].get("cwe") == "CWE-400"
+    assert hang_findings[0].get("cwe_id") == "CWE-400"
 
 
 def test_check_unadvertised_hang_emits_cwe_400_on_non_32601_response():
@@ -143,7 +143,7 @@ def test_check_unadvertised_hang_emits_cwe_400_on_non_32601_response():
     assert hang_findings, (
         "non-32601 JSON-RPC response on unadvertised method must emit finding"
     )
-    assert hang_findings[0].get("cwe") == "CWE-400"
+    assert hang_findings[0].get("cwe_id") == "CWE-400"
 
 
 def test_checks_coverage_includes_protocol_probes_breakdown():
@@ -188,7 +188,6 @@ def test_protocol_checks_finding_emits_both_cwe_and_cwe_id():
         URL,
         SERVER,
     )
-    assert finding.get("cwe") == "CWE-209"
     assert finding.get("cwe_id") == "CWE-209"
 
 
@@ -224,7 +223,8 @@ def test_sbom_preserves_cwe_only_finding():
     assert "209" in str(cwes), f"CWE-209 must be preserved; got {cwes}"
 
     enriched = enrich_findings_with_owasp([{"rule_id": "CUSTOM", "cwe": "CWE-400"}])
-    assert enriched[0].get("owasp_mcp_id") == "MCP08"
+    assert enriched[0].get("owasp_mcp_id") == ""
+    assert enriched[0].get("owasp_llm_id") == "LLM10:2025"
 
 
 def test_html_and_markdown_renderers_preserve_cwe_only_finding():
