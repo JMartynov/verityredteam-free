@@ -1984,10 +1984,19 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
     if inventory_drift is not None:
         report["inventory_drift"] = inventory_drift
     if getattr(args, "compliance", None):
-        from verity.reporting.sbom import build_compliance_scorecard
+        from verity.reporting.sbom import (
+            MAPPED_MCP_CONTROLS,
+            build_compliance_scorecard,
+        )
 
+        compliance_standard = str(args.compliance)
+        compliance_kwargs: dict[str, Any] = {"standard": compliance_standard}
+        if _has_http_targets and "llm" not in compliance_standard.lower():
+            compliance_kwargs["tested_controls"] = sorted(
+                set(MAPPED_MCP_CONTROLS) | {"MCP07"}
+            )
         report["compliance"] = build_compliance_scorecard(
-            active, standard=args.compliance
+            active, **compliance_kwargs
         )
 
     if getattr(args, "explain", False) and _pro_plugin_available():

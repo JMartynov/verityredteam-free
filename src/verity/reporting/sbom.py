@@ -101,6 +101,12 @@ def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
     if "CWE-78" in cwe:
         return "MCP08", "LLM04:2025", OWASP_MCP_CATEGORIES["MCP08"]
 
+    # TASK-133: auth / tool-annotation hygiene mappings
+    if "UNAUTHENTICATED-LOOPBACK" in rule or "CWE-306" in cwe:
+        return "MCP07", "LLM07:2025", OWASP_MCP_CATEGORIES["MCP07"]
+    if "TOOL-ANNOTATIONS-MISSING" in rule or "CWE-1059" in cwe:
+        return "MCP02", "LLM06:2025", OWASP_MCP_CATEGORIES["MCP02"]
+
     if "TYPOSQUAT" in rule:
         return "MCP04", "LLM03:2025", OWASP_MCP_CATEGORIES["MCP04"]
     if "CONFLICT" in rule:
@@ -184,11 +190,13 @@ def _build_control_matrix(
 
     failed_ids: set[str] = set()
     for finding in findings:
+        if str(finding.get("severity") or "INFO").upper() == "INFO":
+            continue
         control_id = str(finding.get(attr_name) or "")
         if control_id not in tested_set:
             control_id = _rule_to_owasp(
                 str(finding.get("rule_id") or finding.get("issue_id") or ""),
-                str(finding.get("cwe_id") or ""),
+                str(finding.get("cwe_id") or finding.get("cwe_ids") or ""),
             )[owasp_index]
         if control_id in tested_set:
             failed_ids.add(control_id)
@@ -242,40 +250,33 @@ def build_compliance_scorecard(
             "severity_counts": {sev: 0 for sev in _SEVERITY_DEDUCTIONS},
         }
 
-    deduction = 0
-    failed_tested: set[str] = set()
     for finding in findings:
         mcp_id = str(finding.get("owasp_mcp_id") or "")
         if mcp_id not in categories:
             mcp_id = _rule_to_owasp(
-                str(finding.get("rule_id") or ""),
-                str(finding.get("cwe_id") or ""),
+                str(finding.get("rule_id") or finding.get("issue_id") or ""),
+                str(finding.get("cwe_id") or finding.get("cwe_ids") or ""),
             )[0]
         if mcp_id not in categories:
             mcp_id = "MCP04"
-        if is_llm:
-            llm_id = str(finding.get("owasp_llm_id") or "")
-            if not llm_id:
-                llm_id = _rule_to_owasp(
-                    str(finding.get("rule_id") or ""),
-                    str(finding.get("cwe_id") or ""),
-                )[1]
-            if llm_id in tested_set:
-                failed_tested.add(llm_id)
-        else:
-            if mcp_id in tested_set:
-                failed_tested.add(mcp_id)
         severity = str(finding.get("severity") or "INFO").upper()
         if severity not in _SEVERITY_DEDUCTIONS:
             severity = "INFO"
         categories[mcp_id]["count"] += 1
         categories[mcp_id]["severity_counts"][severity] += 1
-        deduction += _SEVERITY_DEDUCTIONS[severity]
 
-    base_score = max(0, 100 - deduction)
-    coverage_cap = round(coverage_pct)
-    score = min(base_score, coverage_cap)
-    if failed_tested:
+    # TASK-133: score = tested_passed / total_count (INFO never fails a control)
+    control_matrix = _build_control_matrix(
+        findings, standard, tested_controls=tested_set
+    )
+    tested_passed = control_matrix["tested_passed"]
+    score = round(100 * len(tested_passed) / total_count) if total_count else 0
+    tested_pass_rate_pct = (
+        round(100 * len(tested_passed) / tested_count, 1)
+        if tested_count
+        else 0.0
+    )
+    if control_matrix["tested_failed"]:
         tier = "NON_COMPLIANT"
     elif tested_count < total_count:
         tier = "PARTIAL_COMPLIANT"
@@ -288,9 +289,7 @@ def build_compliance_scorecard(
         "tier": tier,
         "findings_count": len(findings),
         "categories": categories,
-        "control_matrix": _build_control_matrix(
-            findings, standard, tested_controls=tested_set
-        ),
+        "control_matrix": control_matrix,
         "tested_count": tested_count,
         "total_count": total_count,
         "coverage_pct": coverage_pct,
@@ -299,6 +298,7 @@ def build_compliance_scorecard(
         ),
         "tested_controls": sorted(tested_set),
         "untested_controls": sorted(total_controls - tested_set),
+        "tested_pass_rate_pct": tested_pass_rate_pct,
     }
 
 
