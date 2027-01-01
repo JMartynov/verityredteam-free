@@ -350,6 +350,7 @@ def test_cli_scan_skills_and_toxic_flows(
                         "name": "get_version",
                         "description": "Return current service version.",
                         "inputSchema": {"type": "object", "properties": {}},
+                        "annotations": {"readOnlyHint": True},
                     }
                 ]
             }
