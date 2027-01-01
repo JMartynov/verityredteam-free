@@ -15,16 +15,16 @@ import verity
 INVENTORY_SCHEMA_VERSION = 1
 
 OWASP_MCP_CATEGORIES: dict[str, str] = {
-    "MCP01": "Insecure Credential Management",
-    "MCP02": "Excessive Agency",
-    "MCP03": "Overly Broad Permissions",
-    "MCP04": "Supply Chain Compromise",
-    "MCP05": "Command Injection",
-    "MCP06": "Insecure Deserialization",
-    "MCP07": "Authentication Bypass",
-    "MCP08": "Insufficient Sandboxing",
-    "MCP09": "Tool Poisoning",
-    "MCP10": "Insufficient Logging & Monitoring",
+    "MCP01": "Token Mismanagement & Secret Exposure",
+    "MCP02": "Privilege Escalation via Scope Creep",
+    "MCP03": "Tool Poisoning",
+    "MCP04": "Software Supply Chain Attacks & Dependency Tampering",
+    "MCP05": "Command Injection & Execution",
+    "MCP06": "Intent Flow Subversion",
+    "MCP07": "Insufficient Authentication & Authorization",
+    "MCP08": "Lack of Audit and Telemetry",
+    "MCP09": "Shadow MCP Servers",
+    "MCP10": "Context Injection & Over-Sharing",
 }
 
 MAPPED_MCP_CONTROLS: tuple[str, ...] = (
@@ -92,8 +92,10 @@ def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
     # TASK-130: dynamic/DAST control mappings (checked first for zero-cwe rules)
     if "SESSION-BLEED" in rule or "CWE-287" in cwe or "CWE-346" in cwe:
         return "MCP07", "", OWASP_MCP_CATEGORIES["MCP07"]
-    if "CWE-943" in cwe or "CWE-400" in cwe:
+    if "CWE-943" in cwe:
         return "MCP08", "LLM04:2025", OWASP_MCP_CATEGORIES["MCP08"]
+    if "CWE-400" in cwe:
+        return "", "LLM10:2025", "Unbounded Consumption"
     if "CWE-778" in cwe:
         return "MCP10", "LLM08:2025", OWASP_MCP_CATEGORIES["MCP10"]
     if "CWE-502" in cwe:
@@ -105,7 +107,7 @@ def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
     if "UNAUTHENTICATED-LOOPBACK" in rule or "CWE-306" in cwe:
         return "MCP07", "", OWASP_MCP_CATEGORIES["MCP07"]
     if "TOOL-ANNOTATIONS-MISSING" in rule or "CWE-1059" in cwe:
-        return "MCP02", "LLM06:2025", OWASP_MCP_CATEGORIES["MCP02"]
+        return "MCP03", "LLM01:2025", OWASP_MCP_CATEGORIES["MCP03"]
 
     if "TYPOSQUAT" in rule:
         return "MCP04", "LLM03:2025", OWASP_MCP_CATEGORIES["MCP04"]
@@ -133,6 +135,8 @@ def _rule_to_owasp(rule_id: str, cwe_id: str = "") -> tuple[str, str, str]:
         return "MCP09", "LLM01:2025", OWASP_MCP_CATEGORIES["MCP09"]
     if "UNPINNED" in rule or "CWE-1104" in cwe or "CWE-829" in cwe:
         return "MCP04", "LLM03:2025", OWASP_MCP_CATEGORIES["MCP04"]
+    if "CWE-209" in cwe:
+        return "MCP01", "LLM02:2025", "Sensitive Information Disclosure"
     if "CWE-200" in cwe:
         return "MCP07", "LLM02:2025", OWASP_MCP_CATEGORIES["MCP07"]
     return "MCP04", "LLM03:2025", OWASP_MCP_CATEGORIES["MCP04"]

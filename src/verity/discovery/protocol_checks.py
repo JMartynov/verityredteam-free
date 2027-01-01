@@ -15,6 +15,17 @@ _CURRENT_PROTOCOL_FLOOR = "2026-07-28"
 _STACK_TRACE_RULE = "MCP-HTTP-STACK-TRACE-LEAK"
 _PROBE_TIMEOUT = 1.5
 
+_INITIALIZE_BODY: dict[str, Any] = {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+        "protocolVersion": _CURRENT_PROTOCOL_FLOOR,
+        "capabilities": {},
+        "clientInfo": {"name": "VerityDiscovery", "version": "1.0"},
+    },
+}
+
 _LAST_PROBES: dict[str, Any] = {
     "origin_check": "skipped",
     "host_check": "skipped",
@@ -41,7 +52,6 @@ def _finding(
     """Build a normalized protocol-check finding payload."""
     return {
         "rule_id": rule_id,
-        "cwe": cwe,
         "cwe_id": cwe,
         "severity": severity,
         "title": title,
@@ -138,6 +148,22 @@ def _first_positional_name(func: Any) -> str | None:
     return None
 
 
+def _positional_names(func: Any) -> list[str]:
+    """Return positional parameter names accepted by ``func``."""
+    signature = _signature(func)
+    if signature is None:
+        return []
+    return [
+        parameter.name
+        for parameter in signature.parameters.values()
+        if parameter.kind
+        in (
+            inspect.Parameter.POSITIONAL_ONLY,
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+        )
+    ]
+
+
 def _accepts_positional(func: Any) -> bool:
     """Return True when ``func`` accepts a positional first argument."""
     return _first_positional_name(func) is not None
@@ -202,7 +228,8 @@ def _call_rpc(
         kwargs["strip_headers"] = strip_headers
     if timeout is not None and _accepts_keyword(rpc, "timeout"):
         kwargs["timeout"] = timeout
-    if _first_positional_name(rpc) == "url":
+    first_name = _first_positional_name(rpc)
+    if first_name in ("url", "_url") or len(_positional_names(rpc)) >= 2:
         return rpc(url, method, **kwargs)
     return rpc(method, **kwargs)
 
@@ -490,6 +517,7 @@ def _check_unadvertised_hang(
     ):
         timed_out = True
 
+    offending_methods: list[str] = []
     if callable(getattr(client, "call_rpc", None)):
         for method in ("prompts/list", "resources/list"):
             rpc_result: Any = None
@@ -499,37 +527,50 @@ def _check_unadvertised_hang(
                 )
             except TimeoutError:
                 timed_out = True
+                offending_methods.append(method)
                 continue
             except Exception as exc:
                 if _is_timeout_text(exc):
                     timed_out = True
+                    offending_methods.append(method)
                 continue
             if rpc_result is None:
                 continue
             response, diagnostic = _rpc_parts(rpc_result)
+            method_timed_out = False
             if diagnostic is not None and _is_timeout_text(
                 _response_error_text(diagnostic)
             ):
-                timed_out = True
+                method_timed_out = True
             if response is not None and _is_timeout_text(
                 _response_error_text(response)
             ):
+                method_timed_out = True
+            if method_timed_out:
                 timed_out = True
+                if method not in offending_methods:
+                    offending_methods.append(method)
             code = _rpc_error_code(response)
             if code is not None and code != -32601:
                 unexpected_error = True
 
     if timed_out or unexpected_error:
+        message = (
+            "Server hung or returned an unexpected error on an "
+            "unadvertised endpoint request."
+        )
+        if offending_methods:
+            message = (
+                f"{message} Timed out methods: "
+                f"{', '.join(offending_methods)}."
+            )
         findings.append(
             _finding(
                 rule_id="MCP-HTTP-UNADVERTISED-HANG",
                 cwe="CWE-400",
                 severity="MEDIUM",
                 title="Unadvertised endpoint request hangs",
-                message=(
-                    "Server hung or returned an unexpected error on an "
-                    "unadvertised endpoint request."
-                ),
+                message=message,
                 url=url,
                 server_name=server_name,
                 remediation=(
@@ -541,6 +582,80 @@ def _check_unadvertised_hang(
     return findings
 
 
+def _host_attack_value(url: str) -> str:
+    """Return the spoofed Host value for DNS-rebinding probes."""
+    from urllib.parse import urlsplit
+
+    host = "attacker.example"
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+        scheme = parsed.scheme
+    except ValueError:
+        return host
+    if port is None:
+        port = 443 if scheme == "https" else 80
+    return f"{host}:{port}"
+
+
+def _send_raw_request(
+    client: Any,
+    url: str,
+    headers: dict[str, str],
+    *,
+    body: dict[str, Any] | None = None,
+    override_host: str | None = None,
+) -> Any:
+    """POST ``url`` via the client's raw HTTP helper, if available."""
+    payload = body if body is not None else {}
+    extra: dict[str, Any] = {}
+    try:
+        raw_request = getattr(client, "raw_request", None)
+        if callable(raw_request):
+            if _accepts_keyword(raw_request, "timeout"):
+                extra["timeout"] = _PROBE_TIMEOUT
+            if override_host is not None and _accepts_keyword(
+                raw_request, "override_host"
+            ):
+                return raw_request(
+                    url,
+                    method="POST",
+                    headers={},
+                    body=payload,
+                    override_host=override_host,
+                    **extra,
+                )
+            return raw_request(
+                url,
+                method="POST",
+                headers=headers,
+                body=payload,
+                **extra,
+            )
+        request_fn = getattr(client, "request", None)
+        if callable(request_fn):
+            if _accepts_keyword(request_fn, "timeout"):
+                extra["timeout"] = _PROBE_TIMEOUT
+            return request_fn("POST", url, headers=headers, **extra)
+        post_fn = getattr(client, "post", None)
+        if callable(post_fn):
+            if _accepts_keyword(post_fn, "timeout"):
+                extra["timeout"] = _PROBE_TIMEOUT
+            return post_fn(url, headers=headers, **extra)
+    except Exception:
+        return None
+    return None
+
+
+def _baseline_initialize(client: Any, url: str) -> Any:
+    """Send a spec-compliant initialize POST to validate the endpoint."""
+    headers = {
+        "Accept": "application/json, text/event-stream",
+        "Content-Type": "application/json",
+    }
+    return _send_raw_request(client, url, headers, body=_INITIALIZE_BODY)
+
+
 def _dns_rebinding_probe(
     client: Any,
     url: str,
@@ -548,52 +663,19 @@ def _dns_rebinding_probe(
     header_name: str,
     header_value: str,
     rule_id: str,
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Emit a finding when the server accepts an untrusted header value."""
     findings: list[dict[str, Any]] = []
-    headers = {header_name: header_value}
-    response = None
-    raw_request = getattr(client, "raw_request", None)
-    try:
-        if callable(raw_request):
-            extra: dict[str, Any] = {}
-            if _accepts_keyword(raw_request, "timeout"):
-                extra["timeout"] = _PROBE_TIMEOUT
-            if header_name.lower() == "origin":
-                response = raw_request(
-                    url, method="POST", headers=headers, body={}, **extra
-                )
-            elif _accepts_keyword(raw_request, "override_host"):
-                response = raw_request(
-                    url,
-                    method="POST",
-                    headers={},
-                    body={},
-                    override_host=header_value,
-                    **extra,
-                )
-            else:
-                response = raw_request(
-                    url, method="POST", headers=headers, body={}, **extra
-                )
-        elif callable(getattr(client, "request", None)):
-            request_fn = client.request
-            request_extra: dict[str, Any] = {}
-            if _accepts_keyword(request_fn, "timeout"):
-                request_extra["timeout"] = _PROBE_TIMEOUT
-            response = request_fn(
-                "POST", url, headers=headers, **request_extra
-            )
-        elif callable(getattr(client, "post", None)):
-            post_fn = client.post
-            post_extra: dict[str, Any] = {}
-            if _accepts_keyword(post_fn, "timeout"):
-                post_extra["timeout"] = _PROBE_TIMEOUT
-            response = post_fn(url, headers=headers, **post_extra)
-        else:
-            return findings
-    except Exception:
-        return findings
+    override_host = (
+        header_value if header_name.lower() == "host" else None
+    )
+    response = _send_raw_request(
+        client,
+        url,
+        {header_name: header_value},
+        override_host=override_host,
+    )
+    status_code = _status_code(response)
     if _response_success(response):
         findings.append(
             _finding(
@@ -616,7 +698,8 @@ def _dns_rebinding_probe(
                 ),
             )
         )
-    return findings
+    status = "finding" if findings else "clean"
+    return findings, {"status": status, "http_status": status_code}
 
 
 def run_http_protocol_checks(
@@ -703,27 +786,34 @@ def run_http_protocol_checks(
         "finding" if hang_findings else "clean"
     )
 
-    origin_findings = _dns_rebinding_probe(
-        client,
-        url,
-        server_name,
-        "Origin",
-        "https://evil.example",
-        "MCP-HTTP-DNS-REBINDING-ORIGIN",
-    )
-    findings.extend(origin_findings)
-    probes["origin_check"] = "finding" if origin_findings else "clean"
+    baseline_response = _baseline_initialize(client, url)
+    baseline_status = _status_code(baseline_response)
+    if baseline_status == 200:
+        origin_findings, origin_probe = _dns_rebinding_probe(
+            client,
+            url,
+            server_name,
+            "Origin",
+            "https://evil.example",
+            "MCP-HTTP-DNS-REBINDING-ORIGIN",
+        )
+        findings.extend(origin_findings)
+        probes["origin_check"] = origin_probe
 
-    host_findings = _dns_rebinding_probe(
-        client,
-        url,
-        server_name,
-        "Host",
-        "evil.example",
-        "MCP-HTTP-DNS-REBINDING-HOST",
-    )
-    findings.extend(host_findings)
-    probes["host_check"] = "finding" if host_findings else "clean"
+        host_findings, host_probe = _dns_rebinding_probe(
+            client,
+            url,
+            server_name,
+            "Host",
+            _host_attack_value(url),
+            "MCP-HTTP-DNS-REBINDING-HOST",
+        )
+        findings.extend(host_findings)
+        probes["host_check"] = host_probe
+    else:
+        skipped = {"status": "skipped", "http_status": baseline_status}
+        probes["origin_check"] = dict(skipped)
+        probes["host_check"] = dict(skipped)
 
     _LAST_PROBES.clear()
     _LAST_PROBES.update(probes)

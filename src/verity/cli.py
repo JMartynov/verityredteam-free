@@ -273,6 +273,69 @@ def _parse_start_line(finding: dict[str, Any]) -> int:
     return 1
 
 
+def _sarif_rule_tags(finding: dict[str, Any]) -> list[str]:
+    """Return SARIF rule tags for a finding's OWASP and CWE mappings."""
+    from verity.reporting.sbom import enrich_findings_with_owasp
+
+    rule_id = str(finding.get("rule_id") or "")
+    cwe_id = str(finding.get("cwe_id") or finding.get("cwe") or "")
+    mcp_id = str(finding.get("owasp_mcp_id") or "")
+    if not mcp_id and rule_id:
+        enriched = enrich_findings_with_owasp(
+            [{"rule_id": rule_id, "cwe_id": cwe_id}]
+        )[0]
+        mcp_id = str(enriched.get("owasp_mcp_id") or "")
+    tags: list[str] = []
+    if mcp_id:
+        tags.append(f"owasp-mcp-top-10:{mcp_id}")
+    if cwe_id:
+        tags.append(f"cwe:{cwe_id}")
+    return tags
+
+
+def _scanner_for_finding(finding: dict[str, Any]) -> str:
+    """Best-effort scanner attribution for a finding payload."""
+    rule = str(finding.get("rule_id") or "").upper()
+    if finding.get("advisory_id") or finding.get("cve_id") or "VULN" in rule:
+        return "vuln"
+    if rule.startswith("VERITY-AST-"):
+        return "ast"
+    if rule.startswith("VERITY-TAINT-"):
+        return "taint"
+    if (
+        "SECRET" in rule
+        or "PEM-PRIVATE-KEY" in rule
+        or str(finding.get("category") or "").upper() == "SECRET"
+    ):
+        return "secret"
+    if "TYPOSQUAT" in rule:
+        return "typosquat"
+    if "CONFLICT" in rule:
+        return "conflict"
+    if rule.startswith("VERITY-STATIC-") or rule.startswith("SEC-STATIC-"):
+        return "config"
+    source = str(finding.get("source") or "").upper()
+    if source == "DAST":
+        return "dast"
+    if source == "PROTOCOL":
+        return "protocol"
+    return ""
+
+
+def _filter_findings_by_scanners(
+    findings: list[dict[str, Any]],
+    scanner_set: Any,
+) -> list[dict[str, Any]]:
+    """Filter findings to those attributed to an explicitly selected scanner."""
+    if not scanner_set or "all" in scanner_set:
+        return findings
+    return [
+        finding
+        for finding in findings
+        if _scanner_for_finding(finding) in scanner_set
+    ]
+
+
 def _stdlib_sarif_exporter(report: dict[str, Any]) -> dict[str, Any]:
     """Serialize a normalized scan report into SARIF v2.1.0."""
     from verity.reporting.visualize import sanitize_finding
@@ -281,23 +344,29 @@ def _stdlib_sarif_exporter(report: dict[str, Any]) -> dict[str, Any]:
     results: list[dict[str, Any]] = []
     seen_rules: set[str] = set()
 
-    for finding in report.get("findings", []) or []:
-        if isinstance(finding, dict):
-            finding = sanitize_finding(finding)
+    for raw_finding in report.get("findings", []) or []:
+        original = raw_finding if isinstance(raw_finding, dict) else {}
+        finding = (
+            sanitize_finding(raw_finding)
+            if isinstance(raw_finding, dict)
+            else raw_finding
+        )
         rule_id = str(finding.get("rule_id") or "UNKNOWN")
         title = str(finding.get("title") or rule_id)
         message = str(finding.get("message") or "")
         if rule_id not in seen_rules:
             seen_rules.add(rule_id)
-            rules.append(
-                {
-                    "id": rule_id,
-                    "name": title,
-                    "shortDescription": {"text": title},
-                    "fullDescription": {"text": message},
-                    "help": {"text": str(finding.get("remediation") or "")},
-                }
-            )
+            rule_entry: dict[str, Any] = {
+                "id": rule_id,
+                "name": title,
+                "shortDescription": {"text": title},
+                "fullDescription": {"text": message},
+                "help": {"text": str(finding.get("remediation") or "")},
+            }
+            tags = _sarif_rule_tags(original or finding)
+            if tags:
+                rule_entry["properties"] = {"tags": tags}
+            rules.append(rule_entry)
 
         from verity.discovery.auditor import sarif_level_for_severity
 
@@ -873,6 +942,15 @@ def _normalize_finding(record: Any) -> dict[str, Any]:
         vulnerable_tools = getattr(record, "vulnerable_tools", None)
     if vulnerable_tools:
         finding["affected_tools"] = [str(tool) for tool in vulnerable_tools]
+    if finding.get("rule_id") == "VERITY-MCP-TOOL-ANNOTATIONS-MISSING":
+        finding["title"] = "MCP Tools Missing Safety Annotations"
+        file_path = str(finding.get("file_path") or "")
+        if file_path:
+            finding["file_path"] = str(
+                Path(file_path).expanduser().resolve()
+            )
+        finding.pop("vulnerable_tools", None)
+        finding.pop("snippet", None)
     return finding
 
 
@@ -1430,14 +1508,13 @@ def _collect_schema_findings(
                 "rule_id": "VERITY-MCP-TOOL-ANNOTATIONS-MISSING",
                 "cwe_id": "CWE-1059",
                 "severity": "LOW",
-                "title": "MCP tool annotations missing",
+                "title": "MCP Tools Missing Safety Annotations",
                 "message": (
                     f"{len(unannotated_tools)} tool(s) missing annotations: "
                     f"{joined}"
                 ),
                 "evidence": joined,
-                "snippet": joined,
-                "file_path": str(schema_file),
+                "file_path": str(Path(schema_file).expanduser().resolve()),
                 "line_number": 1,
                 "remediation": (
                     "Add MCP tool annotations (readOnlyHint, "
@@ -1445,7 +1522,6 @@ def _collect_schema_findings(
                     "behaviour."
                 ),
                 "affected_tools": list(unannotated_tools),
-                "vulnerable_tools": list(unannotated_tools),
             }
         )
 
@@ -1983,6 +2059,7 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
         records = build_audit_records(discovered_configs)
         if args.format == "cyclonedx":
             raw_scanners = getattr(args, "scanners", None)
+            scanner_set: Any = None
             if raw_scanners:
                 try:
                     scanner_set = parse_scanners_arg(
@@ -1991,12 +2068,19 @@ def _cmd_scan_impl(args: argparse.Namespace) -> int:
                         has_path=bool(target_paths),
                     )
                 except ValueError:
-                    scanner_set = frozenset()
-                include_vulns = "vuln" in scanner_set
+                    scanner_set = None
+                include_vulns = bool(scanner_set and "vuln" in scanner_set)
             else:
                 include_vulns = False
+            cyclonedx_findings = (
+                _filter_findings_by_scanners(active, scanner_set)
+                if scanner_set is not None
+                else active
+            )
             payload: dict[str, Any] = render_scan_cyclonedx(
-                records, active, include_vulns=include_vulns
+                records,
+                cyclonedx_findings,
+                include_vulns=include_vulns,
             )
         else:
             payload = render_scan_spdx(records)
