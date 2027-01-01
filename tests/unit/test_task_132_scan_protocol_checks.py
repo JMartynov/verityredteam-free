@@ -787,11 +787,19 @@ class RealContractMcpHttpClient:
         )
         if probe_unadvertised and self.unadvertised_hangs:
             raise TimeoutError("unadvertised endpoint timed out")
-        return DiscoveryResult(
+        fields = getattr(DiscoveryResult, "__dataclass_fields__", {})
+        if "findings" in fields:
+            return DiscoveryResult(
+                protocol_version=self.protocol_version,
+                server_info={"name": "stub", "version": "1.0.0"},
+                findings=list(self.discovery_findings),
+            )
+        result = DiscoveryResult(
             protocol_version=self.protocol_version,
             server_info={"name": "stub", "version": "1.0.0"},
-            findings=list(self.discovery_findings),
         )
+        result.findings = list(self.discovery_findings)
+        return result
 
     def call_rpc(
         self,
